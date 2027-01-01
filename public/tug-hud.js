@@ -1,13 +1,14 @@
 // tug-hud.js - the controls of a match of "Tauziehen": clock and 20 s bar on top; money, workers, the eleven cards and the three emplacements at the bottom; pause and end.
 // It reads the match as it will be once the orders still on their way have arrived (rtPreview) and orders only through M.act (the way of the real match).
 import { TUG, TUG_TIER, TUG_TAGS, TUG_LVL, TUG_STRIKES, TUG_BONUS, lvlPrice, tugRules } from './tug-cards.js';
+import { statIcon } from './stat-icons.js';
 import { tugRate, tugNextUp, tugCheck, tugPrice, tugTakt, tugDue, tugBanned, tugLoadout } from './tug.js';
-import { reel, still, gearHtml, comboView, bonusStep, strikeView } from './tug-reel.js';
-import { tugStats } from './tug-stats.js';
-import { statsOf, UNITS, WEAPONS } from './sim.js';
+import { reel, still, comboView, bonusStep, strikeView } from './tug-reel.js';
+import { tugStats, TUG_ROLE } from './tug-stats.js';
+import { statsOf, UNITS, WEAPONS, EMP } from './sim.js';
 import { rtPreview } from './rt.js';
 import { tugName, cardTip, KEEP_WORDS, keepName, keepWhat, STRIKE_WORDS } from './tug-labels.js';
-import { createInfo, setTip, barsOf, cardNumbers, momentView, momentTips } from './tug-info.js';
+import { createInfo, setTip, barsOf, cardNumbers, momentView, momentTips, ICONS, chip, pips, mini, statBars, infoWin as win, unitWindow } from './tug-info.js';
 import { defaults, bindings, lookup, loadOwn, codeName } from './tug-keys.js';
 import { createKeyTab } from './tug-keymap.js';
 import { metres } from './metres.js';
@@ -24,34 +25,34 @@ const FORTS = Object.keys(TUG.forts);
 const kindOf = (k) => (UNITS[k]?.air ? 'air' : WEAPONS[k] || UNITS[k]?.foot || k === 'rek' ? 'foot' : 'veh');
 /** The words of the bar: the blocks, the kinds, the tiers, the parts of the house and the buttons in them. */
 const G = {
-  de: { blocks: ['Geld', 'Haus', 'Schläge', 'Dein Moment'], unlockWord: 'freischalten', foeTag: 'Gegner', send: 'Schick dagegen:', coming: 'Kommt auf dich zu.', kinds: { foot: ['Fußtruppen', 'Fußtruppe'], veh: ['Fahrzeuge', 'Fahrzeug'], air: ['Luft', 'Luft'] }, word: ['billig', 'Spezialisten', 'Panzer, Luft', 'die Stärksten'],
+  de: { blocks: ['Geld', 'Haus', 'Schläge', 'Moment'], build: 'Ausbauen', defence: 'Abwehr', voll: 'Fertig', foeTag: 'Gegner', send: 'Schick dagegen:', coming: 'Kommt auf dich zu.', kinds: { foot: ['Fußtruppen', 'Fußtruppe'], veh: ['Fahrzeuge', 'Fahrzeug'], air: ['Luft', 'Luft'] }, word: ['billig', 'Spezialisten', 'Panzer, Luft', 'die Stärksten'],
     chosen: 'gewählt ▶', open: 'freigeschaltet', lock: 'Frei\u00adschalten', ordered: (n) => `bestellt: ${n}`, badge: (n) => `${n} bestellt`, buyWorker: 'Arbeiter kaufen', upWorker: 'Arbeiter verbessern', of: (n, m) => `${n} von ${m}`, from: (n) => `ab Stufe ${n}`, done: 'alle fertig',
-    order: 'Klick auf die Kachel bestellt diese Einheit. Sie kommt mit jeder Lieferung wieder.', strong: 'Stark gegen', price: 'Preis', stronger: 'Stärker', maxed: 'Stärkste Stufe', strongerText: (p) => `„Stärker“ auf der Kachel: ${TUG_LVL.boost * 100} % mehr Leben und Schaden für diese Einheit, auch für die laufenden${p ? `, kostet ${p} $` : ''}.`,
-    less: 'Abbestellen', strikes: { salvo: '3 Salven', airstrike: '1 Bombe', emp: 'bremst alle', fire: 'setzt Feuer' }, click: 'Erst klicken, dann aufs Feld.', strike: 'Angriff aus der Ferne', tier: 'Stufe', show: 'Zeigt die Truppen dieser Stufe.',
+    stronger: 'Stärker', maxed: 'Stärkste Stufe',
+    less: 'Abbestellen', tier: 'Stufe', show: 'Zeigt die Truppen dieser Stufe.',
     house: 'Haus ausbauen', more: 'Mehr Abwehr', life: 'mehr Leben', parts: 'Alle Abwehrteile für dein Haus', count: (n) => `${n} Teile`, openIt: 'öffnen ▸', opened: 'geöffnet ◀', back: 'Zurück zu den Truppen', moreText: 'Zeigt alle Abwehrteile dort, wo sonst die Truppen stehen.',
-    fort: { mg: 'gegen Soldaten und Luft', pak: 'Kanone gegen Fahrzeuge', mor: 'gegen Gruppen' }, breakerLine: 'greift das Gegner\u00adhaus an', sealLine: 'Haus 8 s unver\u00adwundbar', wireLine: 'bremst alle am Boden', wireOff: 'Draht ent\u00adfernen', wireOn: 'Draht ziehen', ready: 'jetzt möglich', blocked: 'noch nicht' },
-  en: { blocks: ['Money', 'House', 'Strikes', 'Your moment'], unlockWord: 'unlock', foeTag: 'Enemy', send: 'Send against it:', coming: 'Coming your way.', kinds: { foot: ['Foot troops', 'Foot troop'], veh: ['Vehicles', 'Vehicle'], air: ['Air', 'Aircraft'] }, word: ['cheap', 'Specialists', 'Tanks, air', 'Strongest'],
+    wireOff: 'Draht ent\u00adfernen', wireOn: 'Draht ziehen', ready: 'jetzt möglich', blocked: 'noch nicht' },
+  en: { blocks: ['Money', 'House', 'Strikes', 'Moment'], build: 'Upgrade', defence: 'Defence', voll: 'Done', foeTag: 'Enemy', send: 'Send against it:', coming: 'Coming your way.', kinds: { foot: ['Foot troops', 'Foot troop'], veh: ['Vehicles', 'Vehicle'], air: ['Air', 'Aircraft'] }, word: ['cheap', 'Specialists', 'Tanks, air', 'Strongest'],
     chosen: 'chosen ▶', open: 'unlocked', lock: 'Unlock', ordered: (n) => `ordered: ${n}`, badge: (n) => `${n} ordered`, buyWorker: 'Buy worker', upWorker: 'Upgrade worker', of: (n, m) => `${n} of ${m}`, from: (n) => `from tier ${n}`, done: 'all done',
-    order: 'Click the tile to order this unit. It comes again with every delivery.', strong: 'Strong against', price: 'Price', stronger: 'Stronger', maxed: 'Top level', strongerText: (p) => `“Stronger” on the tile: ${TUG_LVL.boost * 100}% more health and damage for this unit, running ones too${p ? `, costs ${p} $` : ''}.`,
-    less: 'Cancel one', strikes: { salvo: '3 salvos', airstrike: '1 bomb', emp: 'slows all', fire: 'sets fire' }, click: 'Click, then click the field.', strike: 'Attack from afar', tier: 'Tier', show: 'Shows the troops of this tier.',
+    stronger: 'Stronger', maxed: 'Top level',
+    less: 'Cancel one', tier: 'Tier', show: 'Shows the troops of this tier.',
     house: 'Upgrade house', more: 'More defence', life: 'more health', parts: 'All defences for your house', count: (n) => `${n} parts`, openIt: 'open ▸', opened: 'open ◀', back: 'Back to the troops', moreText: 'Shows all defences where the troops stand.',
-    fort: { mg: 'against soldiers and air', pak: 'cannon against vehicles', mor: 'against groups' }, breakerLine: 'attacks the enemy house', sealLine: 'house untouch\u00adable for 8 s', wireLine: 'slows all on the ground', wireOff: 'Remove wire', wireOn: 'Put up wire', ready: 'ready now', blocked: 'not yet' },
+    wireOff: 'Remove wire', wireOn: 'Put up wire', ready: 'ready now', blocked: 'not yet' },
 };
 /** The words of the fortifications (new rules). */
 const K = {
   de: { stage: (n) => `Stufe ${n}`, pick: 'Richtung wählen (fest für die ganze Partie)', building: (s) => `Bau ${s} s`, top: 'Voll ausgebaut', breaker: 'Mauerbrecher', seal: 'Versiegeln', sealed: (s) => `Versiegelt ${s} s`, ready: (s) => `bereit in ${s} s`, soon: 'kommt mit der Lieferung', secs: 'Bauzeit 8 s', close: 'Schließen (Esc)',
-    foe: (name) => `Gegner baut: ${name}`, breakerTip: 'Fährt bis vor die Reichweite der Dachwaffen und schießt nur aufs Haus: 1.000 Schaden alle 5 s, legt Dachaufbauten 2 s lahm. Greift keine Einheiten an.', sealTip: '8 s nimmt dein Haus keinen Schaden (Mauerbrecher: halben).',
+    foe: (name) => `Gegner baut: ${name}`, breakerTip: 'Fährt bis vor die Reichweite der Dachwaffen und schießt nur aufs Haus: 2.800 Schaden alle 5 s, legt Dachaufbauten 2 s lahm. Greift keine Einheiten an.', sealTip: '8 s nimmt dein Haus keinen Schaden (Mauerbrecher: halben).',
     rule: 'Wallwerk (B): vier Ausbaustufen am Haus. Ab Stufe 2 wählst du eine Richtung (J, K, L). Gegen ein Haus ab Stufe 2 hilft der Mauerbrecher (N). Die Eisenfeste kann versiegeln (M).',
-    no: { building: 'Wird noch gebaut', keeptier: 'Erst eine höhere Einheitenstufe freikaufen', nokeep: 'Erst wenn das gegnerische Haus Stufe 2 hat', ordered: 'Schon bestellt', brkmax: 'Höchstens 2 Mauerbrecher', brkcool: 'Noch nicht wieder bestellbar', noseal: 'Nur mit der Eisenfeste', sealcool: 'Versiegeln lädt noch' } },
+    no: { building: 'Wird noch gebaut', keeptier: 'Erst höhere Stufe freikaufen', nokeep: 'Erst ab Gegnerhaus Stufe 2', ordered: 'Schon bestellt', brkmax: 'Höchstens 2 Mauerbrecher', brkcool: 'Noch nicht wieder bestellbar', noseal: 'Nur mit der Eisenfeste', sealcool: 'Versiegeln lädt noch' } },
   en: { stage: (n) => `Stage ${n}`, pick: 'Choose a direction (fixed for the whole match)', building: (s) => `Building ${s} s`, top: 'Fully built', breaker: 'Wall breaker', seal: 'Seal', sealed: (s) => `Sealed ${s} s`, ready: (s) => `ready in ${s} s`, soon: 'comes with the delivery', secs: 'Builds in 8 s', close: 'Close (Esc)',
-    foe: (name) => `Enemy is building: ${name}`, breakerTip: 'Drives up to just beyond the roof guns and shoots only at the house: 1,000 damage every 5 s, stuns the roof works for 2 s. Attacks no units.', sealTip: 'Your house takes no damage for 8 s (wall breakers: half).',
+    foe: (name) => `Enemy is building: ${name}`, breakerTip: 'Drives up to just beyond the roof guns and shoots only at the house: 2,800 damage every 5 s, stuns the roof works for 2 s. Attacks no units.', sealTip: 'Your house takes no damage for 8 s (wall breakers: half).',
     rule: 'Ramparts (B): four stages on your house. At stage 2 you pick a direction (J, K, L). The wall breaker (N) counters a house of stage 2 or more. The iron keep can seal (M).',
-    no: { building: 'Still building', keeptier: 'Unlock a higher unit tier first', nokeep: 'Only once the enemy house has stage 2', ordered: 'Already ordered', brkmax: '2 wall breakers at most', brkcool: 'Not yet available again', noseal: 'Only with the iron keep', sealcool: 'Seal still recharging' } },
+    no: { building: 'Still building', keeptier: 'Unlock a higher tier first', nokeep: 'Enemy house needs stage 2', ordered: 'Already ordered', brkmax: '2 wall breakers at most', brkcool: 'Not yet available again', noseal: 'Only with the iron keep', sealcool: 'Seal still recharging' } },
 };
 /** The levels of a card (test system). */
 const L = {
-  de: { max: 'max', tip: (n, name) => `${name} auf Stufe ${n}: +${TUG_LVL.boost * 100} % Leben und Schaden, auch für die laufenden Einheiten`, rule: `Jede Karte lässt sich für Geld auf Stufe 2 und 3 heben: je +${TUG_LVL.boost * 100} % Leben und Schaden, auch für schon laufende Einheiten („Stärker“ auf der Kachel).`, maxlvl: 'Höchste Stufe erreicht', level: 'Stärke ändern' },
-  en: { max: 'max', tip: (n, name) => `${name} to level ${n}: +${TUG_LVL.boost * 100}% health and damage, running units too`, rule: `Every card can be raised to level 2 and 3 for money: +${TUG_LVL.boost * 100}% health and damage each, running units too (“Stronger” on the tile).`, maxlvl: 'Highest level reached', level: 'Change strength' },
+  de: { max: 'max', tip: (n, name) => `${name} auf Stufe ${n}: +${TUG_LVL.boost * 100} % Leben und Schaden, auch für die laufenden Einheiten`, rule: `Jede Karte lässt sich für Geld auf Stufe 2 und 3 heben: je +${TUG_LVL.boost * 100} % Leben und Schaden, auch für schon laufende Einheiten (▲ auf der Kachel).`, maxlvl: 'Höchste Stufe erreicht', level: 'Stärke ändern' },
+  en: { max: 'max', tip: (n, name) => `${name} to level ${n}: +${TUG_LVL.boost * 100}% health and damage, running units too`, rule: `Every card can be raised to level 2 and 3 for money: +${TUG_LVL.boost * 100}% health and damage each, running units too (▲ on the tile).`, maxlvl: 'Highest level reached', level: 'Change strength' },
 };
 /** The words of bonus and boons; the names of the bonus draws are those of TUG_BONUS. */
 const B = {
@@ -83,12 +84,6 @@ const SPLITS = ['Hood|lum', 'Sturm|soldat', 'Gueril|lero', 'Guerril|lero', 'Rekr
 /** A word of a tile may break where SPLITS says (soft hyphen). */
 const ROMAN = ['I', 'II', 'III', 'IV'];
 const LOCK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 017 0v2H13v8H3V7h1.500zm1.8 0h3.400V5a1.7 1.7 0 00-3.400 0z"/></svg>';
-/** Health, damage and range as symbols (info window and the window at the pointer). */
-const STAT_ICON = {
-  hp: '<svg class="tg-ic-hp" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S1.500 10 1.500 5.500A3.300 3.300 0 018 3.800a3.300 3.300 0 016.500 1.7C14.500 10 8 14 8 14z"/></svg>',
-  dmg: '<svg class="tg-ic-dmg" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l2 4.500L15 4l-3 4 3 4-5-.500L8 16l-2-4.500L1 12l3-4-3-4 5 .500z"/></svg>',
-  range: '<svg class="tg-ic-range" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.500"/><path d="M8 0v5M8 11v5M0 8h5M11 8h5"/></svg>',
-};
 /** Which tag of a card (tug-cards.js TUG_TAGS) answers which kind of enemy. */
 const COUNTER = { veh: 'armor', air: 'air', foot: 'group' };
 /** The cut-out pictures have wide empty margins: cut to the figure, so that the whole of it fills its tile as large as possible. */
@@ -121,12 +116,12 @@ const fitArt = (node) => {
 };
 const soft = (text) => SPLITS.reduce((out, w) => out.split(w.replace('|', '')).join(w.replace('|', '\u00ad')), String(text));
 const T = {
-  de: { money: '$', one: '+1 Arbeiter', twice: 'Arbeiter doppelt ▲', keyWord: 'Taste', forever: (g) => `+${g} $/s für immer`, more: (g) => `+${g} $/s mehr`, blasts: 'Schläge', house: 'Haus', pick: 'Richtung wählen ▸', short: { mg: 'MG', pak: 'PaK', mor: 'Mörser' }, next: 'Neue Truppen in', goal: 'Zerstöre das gegnerische Haus. Deine Bestellung kommt alle 20 s wieder. Arbeiter bringen Geld, jedes Level verdoppelt.', max: 'max.', cpu: 'Computer', ghost: 'Geist', time: 'Dauer', own: 'Dein Haus', foe: 'Gegner', worker: 'Arbeiter', up: (n) => `Arbeiter auf Lv ${n}`, upNone: 'Arbeiter-Level', level: (n) => `Level ${n}! Stufe ${n} frei · Arbeiter bis Lv ${n}`, unlock: (n) => `Stufe ${n} freikaufen`, built: 'steht', build: 'Bauen?', less: 'Abbestellen', back: (p) => `${p} % zurück`, keys: (k) => `Taste ${k} · Umschalt: 5 · Alt: 1 zurück · halten wiederholt`, pause: 'Pause', on: 'Weiter', give: 'Aufgeben', sure: 'Wirklich aufgeben?', over: 'Verlängerung', win: 'Sieg', lose: 'Niederlage', draw: 'Unentschieden', again: 'Nochmal', cards: 'Karten ändern', menu: 'Zum Hauptmenü', help: 'Regeln', close: 'Weiter spielen', front: 'Tauzieh-Balken: wo die Front steht', g: 'G',
+  de: { money: '$', one: '+1 Arbeiter', twice: 'Arbeiter doppelt ▲', keyWord: 'Taste', forever: (g) => `+${g} $/s für immer`, more: (g) => `+${g} $/s mehr`, blasts: 'Schläge', house: 'Haus', pick: 'Richtung ▸', short: { mg: 'MG', pak: 'PaK', mor: 'Mörser' }, next: 'Neue Truppen in', goal: 'Zerstöre das gegnerische Haus. Deine Bestellung kommt alle 20 s wieder. Arbeiter bringen Geld, jedes Level verdoppelt.', max: 'max.', cpu: 'Computer', ghost: 'Geist', time: 'Dauer', own: 'Dein Haus', foe: 'Gegner', worker: 'Arbeiter', up: (n) => `Arbeiter auf Lv ${n}`, upNone: 'Arbeiter-Level', level: (n) => `Level ${n}! Stufe ${n} frei · Arbeiter bis Lv ${n}`, unlock: (n) => `Stufe ${n} freikaufen`, built: 'steht', build: 'Bauen?', less: 'Abbestellen', back: (p) => `${p} % zurück`, keys: (k) => `Taste ${k} · Umschalt: 5 · Alt: 1 zurück · halten wiederholt`, pause: 'Pause', on: 'Weiter', give: 'Aufgeben', sure: 'Wirklich aufgeben?', over: 'Verlängerung', win: 'Sieg', lose: 'Niederlage', draw: 'Unentschieden', again: 'Nochmal', cards: 'Karten ändern', menu: 'Zum Hauptmenü', help: 'Regeln', close: 'Weiter spielen', front: 'Tauzieh-Balken: wo die Front steht', g: 'G',
     resign: 'Aufgeben', rematch: 'Revanche', rematchWait: 'Warte auf den Gegner …', rematchOffer: 'Revanche annehmen', once: 'Nochmal!', wants: (n) => `${n} will Revanche`, foeLeft: 'Gegner ist weg',
     workerTip: (price, gain) => `Neuer Arbeiter: ${price} $, bringt +${gain} $ je Sekunde`, upTip: (gain) => `Ein Arbeiter-Level verdoppelt, was dieser Arbeiter bringt (+${gain} $/s). Höchstens so hoch wie die freigeschaltete Stufe.`, unlockTip: (n) => `Stufe ${n} freikaufen: ihre Karten werden bestellbar, Arbeiter dürfen bis Lv ${n}.`, late: 'Verlängerung: beide Häuser verlieren jede Sekunde 1 % ihrer Lebenspunkte.', lateSoon: (m) => `Ab ${m}:00 läuft die Verlängerung: beide Häuser verlieren dann Leben.`,
     rules: [`Zerstöre das gegnerische Haus. Alle 20 s geht deine Bestellung los und kommt dann immer wieder.`, 'Geld fließt von selbst. Arbeiter bringen mehr; jedes Level verdoppelt ihren Ertrag.', 'Stufe 2 bis 4 werden freigekauft. Höhere Stufen sind teurer und stärker.', 'MG-Nest, Panzerabwehr und Mörser auf dem Haus: erster Klick zeigt die Reichweite, zweiter baut.', 'Der Brandgraben in deiner Hälfte (Knopf über dem Tank oder Taste G) brennt 4 s und trifft gegnerische Bodeneinheiten; 75 s nach dem Zünden ist er wieder bereit.', 'Zurücknehmen mit „−“ oder Rechtsklick gibt 30 % zurück. Umschalt: 5 auf einmal.'], lateRule: (m) => `Ab ${m}:00 ist Verlängerung: beide Häuser verlieren jede Sekunde 1 % Leben. Wer mehr zerstört hat, gewinnt bei Gleichstand.`,
     no: { money: 'Zu wenig Geld', tier: 'Stufe noch gesperrt', level: 'Erst die nächste Stufe freikaufen', noworker: 'Erst einen Arbeiter bauen', none: 'Nichts bestellt', card: 'Nicht in deinen Karten', workers: `Höchstens ${TUG.maxWorkers} Arbeiter`, top: 'Höchste Stufe erreicht', built: 'Steht schon', cool: 'Brandgraben lädt noch', nofly: 'Flugverbot: keine Hubschrauber', over: 'Das Spiel ist vorbei', bad: 'Geht nicht' } },
-  en: { money: '$', one: '+1 worker', twice: 'Double a worker ▲', keyWord: 'Key', forever: (g) => `+${g} $/s for good`, more: (g) => `+${g} $/s more`, blasts: 'Strikes', house: 'House', pick: 'Pick direction ▸', short: { mg: 'MG', pak: 'AT gun', mor: 'Mortar' }, next: 'New troops in', goal: 'Destroy the enemy house. Your order comes again every 20 s. Workers earn money, every level doubles it.', max: 'max.', cpu: 'Computer', ghost: 'Ghost', time: 'Time', own: 'Your house', foe: 'Enemy', worker: 'Workers', up: (n) => `Worker to lv ${n}`, upNone: 'Worker level', level: (n) => `Level ${n}! Tier ${n} unlocked · workers up to lv ${n}`, unlock: (n) => `Unlock tier ${n}`, built: 'built', build: 'Build?', less: 'Cancel one', back: (p) => `${p}% back`, keys: (k) => `Key ${k} · Shift: 5 · Alt: 1 back · hold to repeat`, pause: 'Pause', on: 'Resume', give: 'Give up', sure: 'Really give up?', over: 'Overtime', win: 'Victory', lose: 'Defeat', draw: 'Draw', again: 'Again', cards: 'Change cards', menu: 'Main menu', help: 'Rules', close: 'Keep playing', front: 'Tug bar: where the front stands', g: 'G',
+  en: { money: '$', one: '+1 worker', twice: 'Double a worker ▲', keyWord: 'Key', forever: (g) => `+${g} $/s for good`, more: (g) => `+${g} $/s more`, blasts: 'Strikes', house: 'House', pick: 'Path ▸', short: { mg: 'MG', pak: 'AT gun', mor: 'Mortar' }, next: 'New troops in', goal: 'Destroy the enemy house. Your order comes again every 20 s. Workers earn money, every level doubles it.', max: 'max.', cpu: 'Computer', ghost: 'Ghost', time: 'Time', own: 'Your house', foe: 'Enemy', worker: 'Workers', up: (n) => `Worker to lv ${n}`, upNone: 'Worker level', level: (n) => `Level ${n}! Tier ${n} unlocked · workers up to lv ${n}`, unlock: (n) => `Unlock tier ${n}`, built: 'built', build: 'Build?', less: 'Cancel one', back: (p) => `${p}% back`, keys: (k) => `Key ${k} · Shift: 5 · Alt: 1 back · hold to repeat`, pause: 'Pause', on: 'Resume', give: 'Give up', sure: 'Really give up?', over: 'Overtime', win: 'Victory', lose: 'Defeat', draw: 'Draw', again: 'Again', cards: 'Change cards', menu: 'Main menu', help: 'Rules', close: 'Keep playing', front: 'Tug bar: where the front stands', g: 'G',
     resign: 'Give up', rematch: 'Rematch', rematchWait: 'Waiting for your opponent …', rematchOffer: 'Accept rematch', once: 'Again!', wants: (n) => `${n} wants a rematch`, foeLeft: 'Opponent has left',
     workerTip: (price, gain) => `New worker: ${price} $, earns +${gain} $ per second`, upTip: (gain) => `A worker level doubles what this worker earns (+${gain} $/s). Never above the unlocked tier.`, unlockTip: (n) => `Unlock tier ${n}: its cards can be ordered, workers may reach lv ${n}.`, late: 'Overtime: both houses lose 1% of their health every second.', lateSoon: (m) => `Overtime starts at ${m}:00: both houses then lose health.`,
     rules: ['Destroy the enemy house. Your order leaves every 20 s and then keeps coming.', 'Money flows by itself. Workers bring more; every level doubles their earnings.', 'Tiers 2 to 4 are unlocked for money. Higher tiers are dearer and stronger.', 'MG nest, anti-tank gun and mortar on the house: first click shows the range, the second builds.', 'The fire trench in your half (button over the tank or key G) burns for 4 s and hits enemy ground units; it is ready again 75 s after you light it.', 'Taking an order back with “−” or right click returns 30%. Shift: five at once.'], lateRule: (m) => `From ${m}:00 it is overtime: both houses lose 1% health every second. If both fall, whoever destroyed more wins.`,
@@ -151,16 +146,17 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   };
   const g_ = G[lang === 'de' ? 'de' : 'en'];
   const price = (n) => `<em>${n}</em>`;
-  const b_ = B[lang === 'de' ? 'de' : 'en'], gear = (k) => gearHtml(tugLoadout(M.b, k), 'tg-gear', true, lang === 'de' ? 'de' : 'en');
+  const b_ = B[lang === 'de' ? 'de' : 'en'];
   const cards = [1, 2, 3, 4].flatMap((n) => lo.filter((k) => TUG_TIER[k] === n)); // as they stand on the bar: the number keys
   const strikes = M.b.tug.strikes?.[team] ?? [], sw = (k) => STRIKE_WORDS[lang === 'de' ? 'de' : 'en'][k];
   const backTip = (k) => `${t.back(Math.round(TUG.refund * 100))} (+${refundOf(tugPrice(M.b, k)).toLocaleString(lang)} ${t.money})`;
     const R = tugRules(M.b.tug.v2); // the prices of this match (new rules differ)
   const head = (n) => `<b class="tg-head">${g_.blocks[n - 1]}</b>`;
-  const part = (attr, pic, name, line, value = '') => `<button type="button" class="tg-part${attr.includes('data-fort') ? ' tg-buy' : attr.includes('data-wire') ? ' tg-wire' : attr.includes('data-seal') ? ' tg-seal' : ' tg-breaker'}" ${attr}><kbd></kbd>${pic}<span>${name}</span><small>${line}</small><em>${value}</em></button>`;
-  const parts = FORTS.map((k) => part(`data-fort="${k}"`, art(k), soft(t.short[k]), g_.fort[k] ?? '', TUG.fortPrice)).join('')
-    + (keeps ? part('data-breaker="1"', art('plz'), soft(k_.breaker), g_.breakerLine, TUG.breaker.price) + part('data-seal="1"', '<i class="tg-shield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 3v7c0 5-4 9-9 10-5-1-9-5-9-10V5z"/></svg></i>', soft(k_.seal), g_.sealLine) : '')
-    + (wires ? part('data-wire="1"', art('wire'), lang === 'de' ? 'Draht' : 'Wire', g_.wireLine) : '');
+  const SHIELD = '<i class="tg-shield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 3v7c0 5-4 9-9 10-5-1-9-5-9-10V5z"/></svg></i>';
+  const part = (attr, pic, name, value = '') => `<button type="button" class="tg-part${attr.includes('data-fort') ? ' tg-buy' : attr.includes('data-wire') ? ' tg-wire' : attr.includes('data-seal') ? ' tg-seal' : ' tg-breaker'}" ${attr}><kbd></kbd>${pic}<span>${name}</span><small></small><em>${value}</em></button>`;
+  const parts = FORTS.map((k) => part(`data-fort="${k}"`, art(k), soft(t.short[k]), TUG.fortPrice)).join('')
+    + (keeps ? part('data-breaker="1"', art('plz'), soft(k_.breaker), TUG.breaker.price) + part('data-seal="1"', SHIELD, soft(k_.seal)) : '')
+    + (wires ? part('data-wire="1"', art('wire'), lang === 'de' ? 'Draht' : 'Wire') : '');
   const partCount = (parts.match(/<button/g) ?? []).length;
   root.innerHTML = `<div class="tg-top">` + (online ? `<button type="button" data-hud="quit" data-tip="${t.resign}" aria-label="${t.resign}">⚑</button>` : `<button type="button" data-hud="pause" data-tip="${t.pause}" aria-label="${t.pause}">❚❚</button>`) + `<b class="tg-clock"></b><span class="tg-takt"><i></i><s></s></span><button type="button" data-hud="help" data-tip="${t.help}" aria-label="${t.help}">?</button></div>`
     + `<div class="tg-front" role="img" aria-label="${t.front}" data-tip="${t.front}"><i></i><b></b></div>`
@@ -168,19 +164,19 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     + '<p class="tg-say" role="status" hidden></p><p class="tg-levelup" role="status" hidden></p>'
     + `<div class="tg-bottom"><div class="tg-guide"></div><div class="tg-blocks">`
     + `<div class="tg-bk tg-eco">${head(1)}<div class="tg-bkrow"><p class="tg-purse"><b class="tg-money"></b><small class="tg-rate"></small><s class="tg-boon tg-twice" hidden></s><s class="tg-boon tg-rage" hidden></s><s class="tg-boon tg-speed" hidden></s></p>`
-    + `<button type="button" class="tg-worker" data-worker="1">${art('worker')}<span><b></b><small></small></span>${price(R.workerPrice)}</button></div></div>`
+    + `<button type="button" class="tg-worker" data-worker="1">${art('worker')}<span></span>${price(R.workerPrice)}</button></div></div>`
     + `<div class="tg-bk tg-troops"><b class="tg-head tg-partshead" hidden>${g_.parts}</b><div class="tg-sets">${[1, 2, 3, 4].map((n) => {
       const list = cards.filter((k) => TUG_TIER[k] === n), cols = Math.ceil(list.length / 2);
-      return list.length ? `<div class="tg-set tg-tier${cols === 1 ? ' tg-one' : ''}" data-tier="${n}" style="--cols:${cols}"><button type="button" class="tg-stufe" data-n="${n}"><b></b><em></em></button><div class="tg-row">${list.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}"><span class="tg-name${tugName(k, lang).length > 14 ? ' tg-long' : ''}">${soft(tugName(k, lang))}</span>${art(k)}<kbd></kbd><b hidden></b><div>${price(tugPrice(M.b, k))}</div>${gear(k)}</button>`
-        + (lvls ? `<s class="tg-rank"></s><button type="button" class="tg-lvl" data-lvl="${k}"></button>` : '') + `<button type="button" class="tg-less" data-less="${k}">−</button></div>`).join('')}</div></div>` : '';
+      return list.length ? `<div class="tg-set tg-tier${cols === 1 ? ' tg-one' : ''}" data-tier="${n}" style="--cols:${cols}"><button type="button" class="tg-stufe" data-n="${n}"><b></b><em></em></button><div class="tg-row">${list.map((k) => `<div class="tg-card"><button type="button" class="tg-buy" data-buy="${k}">${art(k)}<kbd></kbd><b hidden></b><div>${price(tugPrice(M.b, k))}</div></button>`
+        + (lvls ? `<button type="button" class="tg-lvl" data-lvl="${k}"></button>` : '') + `<button type="button" class="tg-less" data-less="${k}">−</button></div>`).join('')}</div></div>` : '';
     }).join('')}</div>`
     + `<div class="tg-parts" hidden><button type="button" class="tg-part tg-back" data-back="1"><i class="tg-arrow">←</i><span>${g_.back}</span></button>${parts}</div></div>`
-    + `<div class="tg-bk tg-house">${head(2)}<div class="tg-bkrow">` + (keeps ? `<button type="button" class="tg-keep" data-keep="1"><kbd></kbd>${art('hq')}<span><b>${g_.house}</b><small></small></span><em></em></button>` : '')
-    + `<button type="button" class="tg-more" data-more="1">${art('mg')}<span><b>${g_.more}</b><small>${g_.count(partCount)}</small></span><s></s></button></div></div>`
-    + (strikes.length ? `<div class="tg-bk tg-blasts">${head(3)}<div class="tg-bkrow">${strikes.map((k) => `<button type="button" class="tg-blast" data-blast="${k}"><kbd></kbd>${art(k)}<span>${soft(sw(k)[0])}</span><small>${g_.strikes[k] ?? ''}</small>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div></div>` : '')
+    + `<div class="tg-bk tg-house">${head(2)}<div class="tg-bkrow">` + (keeps ? `<button type="button" class="tg-keep" data-keep="1"><kbd></kbd>${art('hq')}<b>${g_.build}</b><em></em></button>` : '')
+    + `<button type="button" class="tg-more" data-more="1">${art('mg')}<b>${g_.defence}</b><s></s></button></div></div>`
+    + (strikes.length ? `<div class="tg-bk tg-blasts">${head(3)}<div class="tg-bkrow">${strikes.map((k) => `<button type="button" class="tg-blast" data-blast="${k}"><kbd></kbd>${art(k)}<span>${soft(sw(k)[0])}</span>${price(TUG_STRIKES[k].price)}<b hidden></b></button>`).join('')}</div></div>` : '')
     + (moments ? `<div class="tg-bk tg-moment">${head(4)}<div class="tg-bkrow">`
-      + `<button type="button" class="tg-hold" data-hold="1"><kbd></kbd>${art(cards[0])}<b></b><small></small><span class="tg-slots">${'<s></s>'.repeat(TUG.v2.hold.max)}</span></button>`
-      + `<button type="button" class="tg-rush" data-rush="1"><kbd></kbd>${SWORDS}<b></b><small></small><span class="tg-meter"><u></u><s></s></span></button></div></div>` : '')
+      + `<button type="button" class="tg-hold" data-hold="1"><kbd></kbd><span class="tg-slots">${'<s></s>'.repeat(TUG.v2.hold.max)}</span><b></b></button>`
+      + `<button type="button" class="tg-rush" data-rush="1"><kbd></kbd>${SWORDS}<b></b><span class="tg-meter"><u></u></span></button></div></div>` : '')
     + `</div></div>`
     + (keeps ? `<div class="tg-choose" role="dialog" aria-label="${k_.pick}" hidden><h3>${k_.pick}</h3><div>${KEEP_DIRS.map((d, i) => `<button type="button" data-dir="${d}" class="tg-dir-${d}"><kbd>${'JKL'[i]}</kbd><b>${words[d][0]}</b><span>${[2, 3, 4].map((n) => `<u>${keepName(n, d, lang)}: ${keepWhat(n, d, lang)}</u>`).join('')}</span></button>`).join('')}</div><footer><em>${TUG.keep.price[2]}</em> · ${k_.secs} <button type="button" data-shut="1">${k_.close}</button></footer></div>` : '')
     + `<p class="tg-soon" role="timer" hidden><var>🎰</var><b></b><small>${b_.bonus}</small></p><div class="tg-bonus" role="status" hidden></div>`
@@ -191,7 +187,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const clock = $('.tg-clock'), takt = $('.tg-takt i'), left = $('.tg-takt s'), screen = $('.tg-screen'), say = $('.tg-say');
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const mark = (node, why, have = 0) => { // have: money / price, drawn as a gold fill while the money is missing
-    node.classList.toggle('tg-no', !!why); node.classList.toggle('tg-blocked', !!why && why !== 'money' && why !== 'wirecool' && why !== 'rushcool'); node.setAttribute('aria-disabled', !!why); node.dataset.why = why ? (why === 'wirecool' ? w_.cool : why === 'rushcool' ? mo.notFull : t.no[why] ?? k_.no[why] ?? l_[why]) : '';
+    node.classList.toggle('tg-no', !!why); node.classList.toggle('tg-blocked', !!why && why !== 'money' && why !== 'wirecool' && why !== 'rushcool'); node.setAttribute('aria-disabled', !!why); node.dataset.code = why ?? ''; node.dataset.why = why ? (why === 'wirecool' ? w_.cool : why === 'rushcool' ? mo.notFull : t.no[why] ?? k_.no[why] ?? l_[why]) : '';
     const fill = why === 'money' || (why === 'level' && node.classList.contains('tg-unlock')) ? String(Math.round(Math.max(0, Math.min(1, have)) * 50) / 50) : '0';
     if (node.dataset.have !== fill) { node.dataset.have = fill; node.style.setProperty('--have', fill); }
   };
@@ -215,54 +211,179 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
   const infoWin = createInfo(el, describe, root.querySelector('.tg-guide'), () => foeWindow(), fitArt);
   let partsOpen = false;
   let optOpen = false, optPaused = false;
-  /** The strip on top of the bar: it explains the button under the pointer (a unit with its numbers, every other one from its data-tip). */
+  /** The strip on top of the bar: one window per kind of button (tug-info.js infoWin / unitWindow), every number from the rules of the match. */
+  const lg = lang === 'de' ? 'de' : 'en', de = lg === 'de';
+  const num = (v) => v.toLocaleString(lang, { maximumFractionDigits: 1 }), secsOf = (ticks) => num(ticks / 60);
+  const roman = (n) => ROMAN[n - 1];
+  const STRONG_PIC = { armor: 'kol', air: 'dhe', group: 'uzi' }; // a unit that stands for the kind
+  const strongPics = (k) => (TUG_TAGS[k] ?? []).map((x) => ({ art: art(STRONG_PIC[x]), label: I[lg].tags[x] ?? x }));
+  const strongGroup = (k) => { const list = strongPics(k); return list.length ? `<div class="tg-grp" role="group" aria-label="${I[lg].strong}">${list.map((x) => mini(x.art, x.label)).join('')}</div>` : ''; };
+  const rows = (k, v2) => { const n = cardNumbers(k, v2); return ['hp', 'dmg', 'range'].map((stat) => ({ stat, on: barsOf(k, stat, v2), label: I[lg][stat], value: !n[stat] ? '' : stat === 'range' ? metres(n.range, lang) : Math.round(n[stat]).toLocaleString(lang) })); };
+  const keyChip = (id) => (cap(id) ? chip(`<i>${t.keyWord} </i>${esc(cap(id))}`, 'tg-keychip', `${t.keyWord} ${cap(id)}`) : '');
+  const timeChip = (ticks, label) => chip(`${ICONS.clock}${secsOf(ticks)} s`, '', `${label}: ${secsOf(ticks)} s`);
+  /** The one short line under the heading: why it cannot be done (not for missing money, the price says that), else `text`. */
+  const lineOf = (node, text = '') => (node.dataset.why && node.dataset.code !== 'money' ? { line: esc(node.dataset.why), warn: true } : { line: esc(text) });
+  const ROLE_WORDS = { de: ['Nahkampf', 'Mittlere Reichweite', 'Weitschuss'], en: ['Close fighter', 'Medium range', 'Long range'] };
+  const SHORT = { de: { spr: 'Läuft rein und explodiert', bku: 'Schießt im Vorbeifahren', nin: 'Getarnt, nur gegen Infanterie', med: 'Heilt deine Leute' }, en: { spr: 'Runs in and blows up', bku: 'Shoots while driving past', nin: 'Cloaked, infantry only', med: 'Heals your troops' } };
+  const roleOf = (k, v2) => SHORT[lg][k] ?? cardTip(k, lang, v2).split(' · ').find((x) => ROLE_WORDS[lg].includes(x)) ?? g_.kinds[kindOf(k)][1];
+  function unitInfo(k, node, b) {
+    const v2 = !!b.tug.v2, lv = b.tug.lvl?.[team]?.[k] ?? 1, cost = tugPrice(b, k), heal = UNITS[k]?.heal;
+    const gears = (tugLoadout(M.b, k) ?? []).map((x) => ({ plus: x.plus, label: x.label[lg], svg: statIcon(x.icon) }));
+    const card = node.closest('.tg-card')?.querySelector('[data-buy]') ?? node;
+    const html = unitWindow(k, {
+      art: art(k), title: tugName(k, lang), ...lineOf(card, roleOf(k, v2)), stats: rows(k, v2), strong: strongPics(k), gear: gears,
+      upPrice: lvls ? (lv < TUG_LVL.max ? lvlPrice(k, lv + 1) : null) : undefined, boost: TUG_LVL.boost * 100, max: TUG.alive[k], men: TUG.men[k],
+      tier: roman(TUG_TIER[k]), key: cap('card:' + k), price: cost, poor: b.money[team] < cost, queued: b.queue[team][k] ?? 0,
+    }, lg);
+    return heal ? html.replace('<div class="tg-gvis">', `<div class="tg-gvis">${chip(`${ICONS.hp}+${heal}/s`, 'tg-good')}`) : html;
+  }
+  function lvlInfo(k, node, b) {
+    const lv = b.tug.lvl?.[team]?.[k] ?? 1, full = lv >= TUG_LVL.max, cost = full ? '' : lvlPrice(k, lv + 1), boost = `+${TUG_LVL.boost * 100}&nbsp;%`;
+    return win({
+      pic: art(k), title: g_.stronger, ...lineOf(node, full ? g_.maxed : de ? '↻ Auch für laufende' : '↻ Running ones too'),
+      vis: mini(art(k), tugName(k, lang)) + `<span class="tg-good tg-arrow">${ICONS.arrow}</span>` + chip(`${ICONS.hp}${boost}`, 'tg-good') + chip(`${ICONS.dmg}${boost}`, 'tg-good') + pips(lv, TUG_LVL.max, `${lv}/${TUG_LVL.max}`),
+      price: cost === '' ? '' : `${cost} $`, poor: b.money[team] < cost || TUG_TIER[k] > b.tug.tier[team],
+    });
+  }
+  function workerInfo(node, b) {
+    const workers = b.workers[team], full = workers >= TUG.maxWorkers, next = tugNextUp(b, team), levels = b.tug.wl[team], rate = (TUG.workerIncome * 2 ** ((full && next ? next.level - 1 : 1) - 1) * b.tug.pay[team]);
+    const count = !full ? workers : next ? levels.filter((l) => l >= next.level).length : TUG.maxWorkers, cost = node.dataset.price;
+    return win({
+      pic: art('worker'), title: full ? g_.upWorker : g_.buyWorker, ...lineOf(node, full ? (de ? 'Bringt doppelt' : 'Earns double') : de ? 'Bringt Geld' : 'Earns money'),
+      vis: chip(`+${num(rate)} $ / s`, 'tg-good') + pips(count, TUG.maxWorkers, g_.of(count, TUG.maxWorkers)) + `<span class="tg-lbl">${count}/${TUG.maxWorkers}</span>` + (full && next ? chip(`Lv ${next.level}`) : ''),
+      price: cost ? `${cost} $` : '', poor: b.money[team] < +cost,
+    });
+  }
+  function tierInfo(n, node, b) {
+    const tier = b.tug.tier[team], open = n <= tier, cost = R.tierPrice[n];
+    const line = open ? { line: g_.open } : n > tier + 1 ? { line: `${de ? 'Erst Stufe' : 'First tier'} ${roman(tier + 1)}`, warn: true } : lineOf(node, de ? 'Neue Einheiten' : 'New units');
+    return win({
+      pic: `<i class="tg-glyph">${open ? '' : ICONS.lock}</i>`, title: `${g_.tier} ${roman(n)}`, ...line,
+      vis: `<div class="tg-grp">${lo.filter((k) => TUG_TIER[k] === n).map((k) => mini(art(k), tugName(k, lang))).join('')}</div><div class="tg-grp">${mini(art('worker'), t.worker)}${chip(`${de ? 'bis' : 'to'} ${roman(n)}`)}</div>`,
+      price: open ? '' : `${cost} $`, poor: b.money[team] < cost || n > tier + 1,
+    });
+  }
+  function strikeInfo(k, node, b) {
+    const S = TUG_STRIKES[k], free = (b.tug.boon?.[team].free ?? 0) > 0, chips = [];
+    if (S.shots) chips.push(chip(`${ICONS.dmg}${S.shots}× ${S.dmg}`, '', `${S.shots}× ${S.dmg} ${I[lg].dmg}`));
+    if (k === 'emp') chips.push(chip(`${ICONS.speed}×${num(EMP.slow)}`, '', de ? 'Tempo in der Fläche' : 'Speed in the area'), chip(`${ICONS.clock}${EMP.secs} s`, '', `${de ? 'Bremst' : 'Slows'} ${EMP.secs} s`));
+    if (k === 'fire') chips.push(chip(`${ICONS.clock}${num(S.shots * 0.5)} s`, '', `${de ? 'Brennt' : 'Burns'} ${num(S.shots * 0.5)} s`));
+    chips.push(chip(`${ICONS.range}${metres(S.r, lang)}`, '', `Radius ${metres(S.r, lang)}`), chip(`${ICONS.arrow}${num(S.delay)} s`, '', `${de ? 'Einschlag nach' : 'Lands after'} ${num(S.delay)} s`), chip(`${ICONS.again}${num(S.cool)} s`, '', `${de ? 'Lädt neu' : 'Recharges'} ${num(S.cool)} s`), keyChip('blast:' + k));
+    return win({ pic: art(k), title: sw(k)[0], ...lineOf(node, de ? 'Klick, dann aufs Feld' : 'Click, then the field'), vis: chips.join(''), price: free ? b_.free : `${S.price} $`, poor: !free && b.money[team] < S.price });
+  }
+  function keepInfo(node, b) {
+    const me_ = b.tug.keep[team], K = TUG.keep, full = me_.level >= 4, next = me_.level + 1, choose = me_.level === 1, dir = me_.dir, chips = [];
+    const life = (hp) => hp && chips.push(chip(`${ICONS.hp}+${hp.toLocaleString(lang)}`, 'tg-good', `+${hp.toLocaleString(lang)} ${I[lg].hp}`));
+    const roof = (x) => chips.push(chip(`${ICONS.dmg}${de ? 'Dach' : 'Roof'} ×${num(x)}`, 'tg-good', `${de ? 'Dachwaffen Schaden' : 'Roof guns damage'} ×${num(x)}`));
+    if (choose) for (const d of KEEP_DIRS) chips.push(chip(words[d][0]));
+    else if (!full && next === 1) { life(K.hp.base); roof(K.dmg); }
+    else if (!full) {
+      life(K.hp[dir][next]);
+      if (dir === 'wall') {
+        if (next === 2) chips.push(chip(`${ICONS.again}+${K.repair.rate[next]}/s`, 'tg-good', de ? 'repariert sich' : 'repairs itself'));
+        if (next === 3) chips.push(chip(`${ICONS.men}${K.towers.n}× ${de ? 'Turm' : 'tower'}`, 'tg-good'));
+        if (next === 4) chips.push(chip(`${ICONS.clock}${secsOf(K.seal.ticks)} s ${de ? 'unverwundbar' : 'untouchable'}`, 'tg-good'));
+      } else if (dir === 'guns') {
+        roof(K.guns.dmg[next]);
+        if (next === 2) chips.push(chip(de ? 'Dachwaffen gratis' : 'roof guns free', 'tg-good'));
+        if (next === 3) chips.push(chip(`${ICONS.range}+`, 'tg-good', de ? 'mehr Reichweite' : 'more range'));
+        if (next === 4) chips.push(chip(`${ICONS.dmg}${K.salvo.damage} / ${secsOf(K.salvo.every)} s`, 'tg-good', de ? 'Granatsalve' : 'shell salvo'));
+      } else {
+        if (next === 2) chips.push(chip(`${ICONS.speed}−${Math.round((1 - K.mast.factor) * 100)}&nbsp;%`, 'tg-good', de ? 'Gegner am Boden langsamer' : 'slows ground enemies'));
+        if (next === 3) chips.push(chip(`${ICONS.dmg}${K.arc.n}× ${K.arc.damage}`, 'tg-good', de ? 'Blitze' : 'arcs'), chip(`+${num(K.pay * b.tug.pay[team])} $ / s`, 'tg-good'));
+        if (next === 4) chips.push(chip(`${ICONS.dmg}${K.coil.n}× ${K.coil.damage}`, 'tg-good', de ? 'Gewitter' : 'storm'), chip(`${ICONS.clock}${secsOf(K.coil.hold)} s ${de ? 'Halt' : 'hold'}`, 'tg-good', de ? 'Fahrzeuge stehen' : 'vehicles freeze'));
+      }
+    }
+    if (!full) chips.push(timeChip(K.build, de ? 'Bauzeit' : 'Build time'));
+    chips.push(keyChip('keep'));
+    const title = full ? keepName(4, dir, lang) : choose ? (de ? 'Richtung wählen' : 'Choose a direction') : keepName(next, dir, lang);
+    const text = full ? k_.top : me_.done ? k_.building(Math.ceil((me_.done - b.tick) / 60)) : choose ? (de ? 'Fest für die Partie' : 'Fixed for the match') : de ? 'Stärkt dein Haus' : 'Strengthens your house';
+    const cost = full || me_.done ? 0 : K.price[next];
+    return win({ pic: art('hq'), title, ...(me_.done ? { line: esc(text) } : lineOf(node, text)), vis: chips.join(''), price: cost ? `${cost} $` : '', poor: b.money[team] < cost });
+  }
+  function breakerInfo(node, b) {
+    const me_ = b.tug.keep[team], B_ = TUG.breaker, wait = me_.brkAt - b.tick;
+    return win({
+      pic: art('plz'), title: k_.breaker, ...(me_.brk ? { line: k_.soon } : lineOf(node, wait > 0 ? k_.ready(Math.ceil(wait / 60)) : de ? 'Schießt nur aufs Haus' : 'Shoots only at the house')),
+      vis: chip(`${ICONS.dmg}${B_.damage.toLocaleString(lang)} / ${secsOf(B_.every)} s`, 'tg-good') + chip(`${ICONS.lock}${de ? 'Dach' : 'Roof'} ${secsOf(B_.stun)} s`, '', de ? `legt Dachaufbauten ${secsOf(B_.stun)} s lahm` : `stuns the roof works for ${secsOf(B_.stun)} s`) + chip(`${ICONS.men}${de ? 'max.' : 'max'} ${B_.alive}`) + keyChip('breaker'),
+      price: `${B_.price} $`, poor: b.money[team] < B_.price,
+    });
+  }
+  function sealInfo(node, b) {
+    const me_ = b.tug.keep[team], S = TUG.keep.seal;
+    return win({
+      pic: SHIELD, title: k_.seal, ...lineOf(node, me_.seal > b.tick ? k_.sealed(Math.ceil((me_.seal - b.tick) / 60)) : de ? 'Haus nimmt keinen Schaden' : 'Your house takes no damage'),
+      vis: timeChip(S.ticks, de ? 'Dauer' : 'Duration') + chip(`${ICONS.again}${secsOf(S.cool)} s`, '', `${de ? 'Lädt neu' : 'Recharges'} ${secsOf(S.cool)} s`) + chip(`${ICONS.dmg}${k_.breaker} ½`, '', de ? 'Mauerbrecher: halber Schaden' : 'Wall breakers: half damage') + keyChip('seal'),
+    });
+  }
+  function wireInfo(node, b) {
+    const s = b.tug.fence[team], rest = Math.max(0, s.lockUntil - b.tick), W_ = TUG.v2.wire;
+    return win({
+      pic: art('wire'), title: s.up ? w_.down : w_.up, ...lineOf(node, de ? 'Bremst auch deine' : 'Slows your own too'),
+      vis: chip(`${ICONS.speed}×${num(W_.factor)}`, '', de ? 'Tempo im Draht' : 'Speed in the wire') + (rest ? chip(`${ICONS.lock}${Math.ceil(rest / 60)} s`, 'tg-bad') : timeChip(W_.cool, de ? 'danach gesperrt' : 'then locked')) + chip(s.up ? w_.isUp : w_.isDown) + keyChip('wire'),
+    });
+  }
+  function fortInfo(k, node, b) {
+    const built = !!b.tug.forts[team][k], n = cardNumbers(k, !!b.tug.v2), chips = [];
+    if (n.hp) chips.push(chip(`${ICONS.dmg}${Math.round(n.dmg).toLocaleString(lang)} /s`, '', `${I[lg].dmg} ${Math.round(n.dmg)} /s`));
+    if (n.range) chips.push(chip(`${ICONS.range}${metres(n.range, lang)}`, '', `${I[lg].range} ${metres(n.range, lang)}`));
+    return win({
+      pic: art(k), title: tugName(k, lang), ...lineOf(node, built ? t.built : armed === k ? t.build : de ? '2. Klick baut' : '2nd click builds'),
+      vis: chips.join('') + strongGroup(k), price: built ? '' : `${TUG.fortPrice} $`, poor: b.money[team] < TUG.fortPrice,
+    });
+  }
+  function moreInfo() {
+    const list = [...FORTS.map((k) => [art(k), tugName(k, lang)]), ...(keeps ? [[art('plz'), k_.breaker], [SHIELD, k_.seal]] : []), ...(wires ? [[art('wire'), w_.up]] : [])];
+    return win({ pic: art('mg'), title: g_.more, line: `${list.length} ${de ? 'Teile fürs Haus' : 'parts for your house'}`, vis: `<div class="tg-grp">${list.map(([a, n]) => mini(a, n)).join('')}</div>` });
+  }
+  function holdInfo(node, b) {
+    const v = momentView(b, team), max = TUG.v2.hold.max, k = cards[0];
+    return win({
+      pic: art(k), title: v.on ? mo.go : mo.hold, ...lineOf(node, v.on ? (de ? 'Klick: alle los' : 'Click: send all') : de ? '2. Klick: alle los' : '2nd click: send all'),
+      vis: pips(v.stored, max, `${v.stored} ${mo.slot}`) + `<span class="tg-lbl">${de ? 'höchstens' : 'max'} ${max}</span><span class="tg-good tg-arrow">${ICONS.arrow}</span><div class="tg-grp">${Array.from({ length: max + 1 }, () => mini(art(k), tugName(k, lang))).join('')}</div>` + keyChip('hold'),
+    });
+  }
+  function rushInfo(node, b) {
+    const v = momentView(b, team), R_ = TUG.v2.rush, part = Math.round(Math.max(0, Math.min(1, v.meter)) * 50) * 2;
+    return win({
+      pic: `<i class="tg-glyph">${ICONS.swords}</i>`, title: v.rushLeft ? mo.running : mo.rush, ...(v.rushLeft ? { line: mo.left(v.rushLeft) } : { line: v.full ? mo.full : de ? 'Lädt durch Siege' : 'Fills with kills' }),
+      vis: `<span class="tg-bar" role="img" aria-label="${part} %"><span style="width:${part}%"></span></span>` + chip(`${ICONS.speed}${de ? 'Lauf' : 'Walk'} ×${num(R_.factor)}`, 'tg-good') + chip(`${ICONS.rate}${de ? 'Feuer' : 'Fire'} ×${num(R_.factor)}`, 'tg-good') + timeChip(R_.ticks, de ? 'Dauer' : 'Duration') + keyChip('rush'),
+    });
+  }
   function describe(node) {
-    const d = node.dataset, k = d.buy, lg = lang === 'de' ? 'de' : 'en', w = I[lg], v2 = !!M.b.tug.v2, b = state();
-    const [first, ...rest] = (d.tip ?? '').split(' · ');
-    let pic = node.querySelector(':scope > i')?.outerHTML ?? '', title = d.head || first, kind = d.kind ?? '', lines = rest, extra = '', stats = '', strong = '', cost = d.price ?? '';
-    if (k) {
-      const tier_ = TUG_TIER[k], n = cardNumbers(k, v2), value = { hp: Math.round(n.hp).toLocaleString(lang), dmg: Math.round(n.dmg).toLocaleString(lang), range: n.range ? metres(n.range, lang) : '' };
-            const skip = lg === 'de' ? ['Leben ', 'Schaden je s ', 'Reichweite '] : ['Health ', 'Damage per s ', 'Range '];
-      const tip = cardTip(k, lang, v2).split(' · ').slice(1).filter((x) => !skip.some((p) => x.startsWith(p)));
-      title = tugName(k, lang); cost = tugPrice(b, k);
-      kind = [g_.kinds[kindOf(k)][1], k_.stage(tier_), cap('card:' + k) ? `${t.keyWord} ${cap('card:' + k)}` : ''].filter(Boolean).join(' · ');
-      lines = [[g_.order, ...tip, TUG.alive[k] ? `${t.max} ${TUG.alive[k]}` : ''].filter(Boolean).join(' ')];
-      strong = (TUG_TAGS[k] ?? []).map((x) => w.tags[x] ?? x).join(', ');
-      const lv = b.tug.lvl?.[team]?.[k] ?? 1;
-      if (lvls) extra = lv < TUG_LVL.max ? g_.strongerText(lvlPrice(k, lv + 1)) : '';
-      stats = statRows(k, v2, value);
-    } else if (d.lvl || d.less) pic = art(d.lvl || d.less);
-    const value = String(cost);
-    return `${pic}<div class="tg-gwho"><h4>${esc(title)}</h4>${kind ? `<small>${esc(kind)}</small>` : ''}${k ? gear(k) : ''}</div>`
-      + `<div class="tg-gwhat"><p>${esc(lines.filter((x) => x !== d.why).join(' '))}</p>${strong ? `<p class="tg-gsg">${g_.strong} <b>${esc(strong)}</b></p>` : ''}${extra ? `<p class="tg-gsg">${esc(extra)}</p>` : ''}${d.why ? `<p class="tg-iwhy">${esc(d.why)}</p>` : ''}</div>`
-      + stats + (value ? `<div class="tg-gprice"><small>${g_.price}</small><em class="tg-iprice${b.money[team] < +value ? ' tg-poor' : ''}">${value}</em></div>` : '');
+    const d = node.dataset, b = state(), unit = d.buy ?? d.less ?? d.lvl;
+    const shown_ = unit ? root.querySelector(`[data-buy="${unit}"]`)?.parentNode : null; // the tile the window speaks of is framed
+    for (const c of root.querySelectorAll('.tg-card.tg-shown')) if (c !== shown_) c.classList.remove('tg-shown');
+    shown_?.classList.add('tg-shown');
+    if (d.buy || d.less) return unitInfo(unit, node, b);
+    if (d.lvl) return lvlInfo(d.lvl, node, b);
+    if (node.classList.contains('tg-worker')) return workerInfo(node, b);
+    if (node.classList.contains('tg-stufe')) return tierInfo(+d.n, node, b);
+    if (d.blast) return strikeInfo(d.blast, node, b);
+    if (d.keep) return keepInfo(node, b);
+    if (d.breaker) return breakerInfo(node, b);
+    if (d.seal) return sealInfo(node, b);
+    if (d.wire && node.classList.contains('tg-part')) return wireInfo(node, b);
+    if (d.fort) return fortInfo(d.fort, node, b);
+    if (d.more) return moreInfo();
+    if (d.back) return win({ pic: `<i class="tg-glyph tg-to-left">${ICONS.arrow}</i>`, title: de ? 'Zurück' : 'Back', line: de ? 'zu den Truppen' : 'to the troops' });
+    if (d.hold) return holdInfo(node, b);
+    if (d.rush) return rushInfo(node, b);
+    return null;
   }
-  /** Health, damage per second and range as symbol, bars and number; `words`: with the word beside the symbol. */
-  function statRows(k, v2, value, words) {
-    const w = I[lang === 'de' ? 'de' : 'en'];
-    return `<dl class="tg-gstats">${['hp', 'dmg', 'range'].map((stat) => { const on = barsOf(k, stat, v2); return on ? `<dt aria-label="${w[stat]}">${STAT_ICON[stat]}${words ? `<span>${w[stat]}</span>` : ''}</dt><dd>${[1, 2, 3, 4, 5].map((i) => `<i${i <= on ? ' class="on"' : ''}></i>`).join('')}<small>${value[stat]}</small></dd>` : ''; }).join('')}</dl>`;
-  }
-  const valuesOf = (k, v2) => { const n = cardNumbers(k, v2); return { hp: Math.round(n.hp).toLocaleString(lang), dmg: Math.round(n.dmg).toLocaleString(lang), range: n.range ? metres(n.range, lang) : '' }; };
-  const strongOf = (k) => (TUG_TAGS[k] ?? []).map((x) => I[lang === 'de' ? 'de' : 'en'].tags[x] ?? x).join(', ');
-
-  // the window at the pointer over a card
+  // the name at the pointer over a card (the numbers stand in the window above the bar)
   const pop = document.createElement('div'); pop.className = 'tg-pop'; pop.hidden = true; el.append(pop);
   let popKey = null;
   const popHide = () => { popKey = null; pop.hidden = true; };
   function popMove(e) {
     const node = e.pointerType === 'touch' ? null : e.target.closest?.('[data-buy]');
     if (!node) return popHide();
-    const k = node.dataset.buy, v2 = !!M.b.tug.v2;
-    if (popKey !== k) {
-      popKey = k;
-      const strong = strongOf(k);
-      pop.innerHTML = `<header>${art(k)}<div><h4>${esc(tugName(k, lang))}</h4><em>${tugPrice(M.b, k)}</em></div></header>${statRows(k, v2, valuesOf(k, v2), true)}${strong ? `<p>${g_.strong} <b>${esc(strong)}</b></p>` : ''}`;
-      fitArt(pop);
-    }
+    const k = node.dataset.buy;
+    if (popKey !== k) { popKey = k; pop.textContent = tugName(k, lang); }
     pop.hidden = false;
-    const w = pop.offsetWidth, h = pop.offsetHeight, box = el.getBoundingClientRect();
-    pop.style.left = `${Math.max(4, Math.min(box.width - w - 4, e.clientX - box.left + 14))}px`;
-    pop.style.top = `${Math.max(4, e.clientY - box.top - h - 14)}px`;
+    const w = pop.offsetWidth, h = pop.offsetHeight, box = el.getBoundingClientRect(), at = node.getBoundingClientRect();
+    pop.style.left = `${Math.max(4, Math.min(box.width - w - 4, at.left + at.width / 2 - box.left - w / 2))}px`;
+    pop.style.top = `${Math.max(4, at.top - box.top - h - 2)}px`;
   }
   root.addEventListener('pointermove', popMove);
   root.addEventListener('pointerleave', popHide);
@@ -292,11 +413,14 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     const u = M.b.units.find((x) => x.id === foe);
     if (!u || u.dead) { foe = null; return null; }
     const k = u.w || u.t, kind = kindOf(k), known = TUG_TIER[k] !== undefined, v2 = !!M.b.tug.v2;
-    const send = cards.filter((c) => (TUG_TAGS[c] ?? []).includes(COUNTER[kind])).slice(0, 3).map((c) => tugName(c, lang));
+    const send = cards.filter((c) => (TUG_TAGS[c] ?? []).includes(COUNTER[kind])).slice(0, 3);
     const hp = Math.max(0, Math.ceil(u.hp)), max = Math.max(1, Math.ceil(u.mh));
-    return `${art(k)}<div class="tg-gwho"><h4><u>${g_.foeTag}</u>${esc(tugName(k, lang))}</h4><span class="tg-ghp"><i style="width:${Math.min(100, (100 * hp) / max)}%"></i></span><small>${[`${hp.toLocaleString(lang)} / ${max.toLocaleString(lang)}`, g_.kinds[kind][1], known ? `${g_.tier} ${ROMAN[TUG_TIER[k] - 1]}` : ''].filter(Boolean).join(' · ')}</small></div>`
-      + `<div class="tg-gwhat"><p>${g_.coming}</p>${send.length ? `<p>${g_.send} <b>${esc(send.join(', '))}</b></p>` : ''}</div>`
-      + (known ? statRows(k, v2, valuesOf(k, v2)) : '');
+    return win({
+      pic: art(k), title: tugName(k, lang), tag: g_.foeTag,
+      line: `<span class="tg-ghp"><i style="width:${Math.min(100, (100 * hp) / max)}%"></i></span>${hp.toLocaleString(lang)}`,
+      vis: (known ? statBars(rows(k, v2)) : '') + (send.length ? `<div class="tg-grp" role="group" aria-label="${g_.send}"><span class="tg-lbl">${g_.send.replace(/ /, '<br>').replace(':', '')}</span>${send.map((c) => mini(art(c), tugName(c, lang))).join('')}</div>` : '')
+        + (known ? chip(ROMAN[TUG_TIER[k] - 1], 'tg-tierchip', `${g_.tier} ${ROMAN[TUG_TIER[k] - 1]}`) : ''),
+    });
   }
   let armed = null, sayT = 0, endAt = 0, shown = '', tierSeen = 1, upT = 0, warned = false, at = 0.5;
   /** The tug bar: the middle between the two foremost ground units, from the own end (left) to the enemy's. */
@@ -368,18 +492,17 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     if (!keeps) return;
     const me_ = b.tug.keep[team], foe = b.tug.keep[1 - team], money = b.money[team], secs_ = (to) => Math.ceil((to - b.tick) / 60);
     const main = $('[data-keep]'), next = me_.level + 1, full = me_.level >= 4;
-    set(main.querySelector('b'), full ? k_.top : g_.house);
-    set(main.querySelector('small'), me_.done ? k_.building(secs_(me_.done)) : full ? keepName(4, me_.dir, lang) : me_.level === 1 ? t.pick : g_.life);
+    set(main.querySelector('b'), full ? g_.voll : me_.done ? k_.building(secs_(me_.done)) : me_.level === 1 ? t.pick : g_.build);
     set(main.querySelector('em'), full || me_.done ? '' : String(TUG.keep.price[next]));
     main.dataset.price = full || me_.done ? '' : String(TUG.keep.price[next]);
     mark(main, b.over ? 'over' : me_.done ? 'building' : full ? 'top' : b.tug.tier[team] < TUG.keep.tierNeed[next] ? 'keeptier' : why(TUG.keep.price[next]), money / TUG.keep.price[next]);
     setTip(main, [full ? keepName(4, me_.dir, lang) : me_.level === 1 ? `${k_.stage(2)}: ${words.wall[0]} · ${words.guns[0]} · ${words.spark[0]}` : `${keepName(next, me_.dir, lang)}: ${keepWhat(next, me_.dir, lang)}`, full ? '' : k_.secs, main.dataset.why].filter(Boolean).join(' · '));
     const brk = $('[data-breaker]'), no = tugCheck(b, team, { type: 'breaker' });
-    set(brk.querySelector('small'), me_.brk ? k_.soon : no === 'brkcool' ? k_.ready(secs_(me_.brkAt)) : g_.breakerLine);
+    set(brk.querySelector('small'), me_.brk ? k_.soon : no === 'brkcool' ? k_.ready(secs_(me_.brkAt)) : '');
     brk.dataset.price = String(TUG.breaker.price);
     mark(brk, no, money / TUG.breaker.price); setTip(brk, [k_.breaker, k_.breakerTip, brk.dataset.why].filter(Boolean).join(' · '));
     const seal = $('[data-seal]'), sealNo = tugCheck(b, team, { type: 'seal' });
-    set(seal.querySelector('small'), me_.seal > b.tick ? k_.sealed(secs_(me_.seal)) : b.tick < me_.sealAt ? k_.ready(secs_(me_.sealAt)) : g_.sealLine);
+    set(seal.querySelector('small'), me_.seal > b.tick ? k_.sealed(secs_(me_.seal)) : b.tick < me_.sealAt ? k_.ready(secs_(me_.sealAt)) : '');
     set(seal.querySelector('em'), sealNo ? g_.blocked : g_.ready);
     mark(seal, sealNo); setTip(seal, [k_.seal, k_.sealTip, seal.dataset.why].filter(Boolean).join(' · '));
     if (me_.level !== 1 || me_.done || shown) choose(false);
@@ -401,15 +524,12 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     const v = momentView(b, team), keyLine = (id) => (cap(id) ? `${t.keyWord} ${cap(id)}` : '');
     const save = $('[data-hold]'), storm = $('[data-rush]');
     set(save.querySelector('b'), v.on ? mo.go : mo.hold);
-    set(save.querySelector('small'), v.on ? mo.goLine : mo.holdLine);
-    save.querySelectorAll('.tg-slots s').forEach((s, i) => { set(s, i < v.stored ? mo.slot : mo.free); s.classList.toggle('tg-full', i < v.stored); });
+    save.querySelectorAll('.tg-slots s').forEach((s, i) => { s.classList.toggle('tg-full', i < v.stored); });
     save.classList.toggle('tg-on', v.on);
     mark(save, b.over ? 'over' : null);
     save.dataset.kind = keyLine('hold');
     setTip(save, [...tips.hold, save.dataset.why].filter(Boolean).join(' · '));
     set(storm.querySelector('b'), v.rushLeft ? mo.running : v.full ? mo.ready : mo.rush);
-    set(storm.querySelector('small'), v.rushLeft ? mo.runLine : v.full ? mo.readyLine : mo.rushLine);
-    set(storm.querySelector('.tg-meter s'), v.rushLeft ? mo.left(v.rushLeft) : v.full ? mo.full : mo.filling);
     storm.querySelector('.tg-meter u').style.transform = `scaleX(${Math.max(0, Math.min(1, v.meter)).toFixed(3)})`;
     storm.classList.toggle('tg-go', v.full && !b.over);
     storm.classList.toggle('tg-running', !!v.rushLeft);
@@ -654,7 +774,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       // a button that hid itself lets the focus fall on the body: the keys would be lost
       if (!shown && document.activeElement === document.body) el.focus({ preventScroll: true });
       set($('.tg-money'), `${Math.floor(money)} ${t.money}`);
-      set($('.tg-rate'), `+${tugRate(b, team).toLocaleString(lang, { maximumFractionDigits: 1 })} ${t.money}/s`);
+      set($('.tg-rate'), `+${tugRate(b, team).toLocaleString(lang, { maximumFractionDigits: 1 })} / s`);
       const workers = b.workers[team], next = tugNextUp(b, team), levels = b.tug.wl[team];
       const gain = (lv) => (TUG.workerIncome * 2 ** (lv - 1) * b.tug.pay[team]).toLocaleString(lang, { maximumFractionDigits: 1 });
       const hire = $('.tg-worker'), full = workers >= TUG.maxWorkers, why = (need, max) => (b.over ? 'over' : max || (money < need ? 'money' : null));
@@ -663,8 +783,8 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       hire.classList.toggle('tg-up', full);
       if (full) { delete hire.dataset.worker; hire.dataset.workerup = '1'; } else { delete hire.dataset.workerup; hire.dataset.worker = '1'; }
       hire.dataset.head = full ? g_.upWorker : g_.buyWorker;
-      set(hire.querySelector('b'), hire.dataset.head);
-      set(hire.querySelector('small'), g_.of(!full ? workers : next ? levels.filter((l) => l >= next.level).length : TUG.maxWorkers, TUG.maxWorkers));
+      const have = !full ? workers : next ? levels.filter((l) => l >= next.level).length : TUG.maxWorkers, dots = pips(have, TUG.maxWorkers, g_.of(have, TUG.maxWorkers));
+      if (hire.dataset.dots !== dots) { hire.dataset.dots = dots; hire.querySelector('span').innerHTML = dots; }
       const wprice = !full ? R.workerPrice : next ? next.price : 0;
       set(hire.querySelector('em'), wprice ? String(wprice) : max ? g_.done : g_.from(tier + 1));
       hire.dataset.price = wprice ? String(wprice) : '';
@@ -675,7 +795,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
         btn.classList.toggle('tg-unlock', !open); btn.parentNode.classList.toggle('tg-locked', !open);
         if (open) { delete btn.dataset.up; btn.classList.remove('tg-no', 'tg-blocked'); btn.removeAttribute('aria-disabled'); btn.dataset.why = ''; }
         else { btn.dataset.up = String(n); mark(btn, n === tier + 1 ? why(R.tierPrice[n]) : b.over ? 'over' : 'level', money / R.tierPrice[n]); }
-        const label = open ? `<span>${g_.tier} ${ROMAN[n - 1]}</span>` : `${LOCK}<span>${ROMAN[n - 1]}<u> ${g_.unlockWord}</u></span>`;
+        const label = open ? `<span>${ROMAN[n - 1]}</span>` : `${LOCK}<span>${ROMAN[n - 1]}</span>`;
         if (btn.dataset.label !== label) { btn.dataset.label = label; btn.querySelector('b').innerHTML = label; }
         set(btn.querySelector('em'), open ? '' : String(R.tierPrice[n]));
         btn.dataset.price = open ? '' : String(R.tierPrice[n]);
@@ -684,7 +804,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       }
       $('.tg-sets').hidden = partsOpen; $('.tg-parts').hidden = !partsOpen; $('.tg-partshead').hidden = !partsOpen;
       const more = $('.tg-more'); more.classList.toggle('tg-sel', partsOpen);
-      set(more.querySelector('s'), partsOpen ? g_.opened : g_.openIt);
+      set(more.querySelector('s'), partsOpen ? '◀' : '▸');
       setTip(more, `${g_.more} · ${g_.moreText}`); setTip($('.tg-back'), g_.back);
       for (const buy of root.querySelectorAll('[data-buy]')) {
         const k = buy.dataset.buy, n = b.queue[team][k] ?? 0, badge = buy.querySelector('b');
@@ -705,12 +825,11 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
         mark(node, v.why, money / TUG_STRIKES[k].price);
       }
       for (const up of root.querySelectorAll('[data-lvl]')) {
-        const k = up.dataset.lvl, lv = b.tug.lvl[team][k] ?? 1, rank = up.previousElementSibling;
-        const text = lv >= TUG_LVL.max ? g_.maxed : `${g_.stronger} <em>${lvlPrice(k, lv + 1)}</em>`;
+        const k = up.dataset.lvl, lv = b.tug.lvl[team][k] ?? 1;
+        const text = `${lv >= TUG_LVL.max ? '' : ICONS.up}${pips(lv, TUG_LVL.max)}`;
         up.dataset.price = lv >= TUG_LVL.max ? '' : String(lvlPrice(k, lv + 1));
         up.dataset.head = `${g_.stronger}: ${tugName(k, lang)}`;
-        if (up.dataset.text !== text) { up.dataset.text = text; up.innerHTML = text; }
-        set(rank, '★'.repeat(lv));
+        if (up.dataset.lv !== String(lv)) { up.dataset.lv = lv; up.innerHTML = text; }
         mark(up, b.over ? 'over' : lv >= TUG_LVL.max ? 'maxlvl' : TUG_TIER[k] > tier ? 'tier' : money < lvlPrice(k, lv + 1) ? 'money' : null, money / lvlPrice(k, lv + 1));
         setTip(up, [tugName(k, lang), lv >= TUG_LVL.max ? l_.max : l_.tip(lv + 1, tugName(k, lang)), up.dataset.why].filter(Boolean).join(' · '));
       }
