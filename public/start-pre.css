@@ -2,13 +2,14 @@
 html:root:root body #start#start#start.st-pc .st-rk{position:fixed;inset:auto;left:392px;top:calc(var(--sp-y,198px) - 7px);z-index:19;display:block;width:560px;max-height:calc(100vh - var(--sp-y,198px) + 7px);overflow:visible;margin:0;padding:0;background:none;color:#f1f0e9;font-family:Bahnschrift,'Arial Narrow',sans-serif}
 html:root:root body #start#start#start.st-pc .st-rk:has(.st-mapb){top:calc(var(--sp-y,198px) - 15px);width:816px;max-height:calc(100vh - var(--sp-y,198px) + 15px)}
 @media (max-height:879px){html:root:root body #start#start#start.st-pc .st-rk{overflow-y:auto;scrollbar-width:thin}}
-#start.st-pc .st-rk::before{content:"";position:fixed;left:400px;top:calc(var(--sp-y,198px) + 7px);bottom:10px;width:592px;z-index:-1;background:rgba(13,14,15,.72);filter:blur(45px);pointer-events:none}
-#start.st-pc .st-rk:has(.st-mapb)::before{width:848px}
+/* the dark ground of the drawing: soft on the left and right, fading in from the top, down to the lower edge */
+#start.st-pc .st-rk::before{content:"";position:fixed;left:300px;top:calc(var(--sp-y,198px) - 48px);bottom:0;width:820px;z-index:-1;background:linear-gradient(90deg,transparent,rgba(12,13,14,.82) 14%,rgba(12,13,14,.74) 70%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 90px);mask-image:linear-gradient(180deg,transparent,#000 90px);pointer-events:none}
+#start.st-pc .st-rk:has(.st-mapb)::before{width:1090px}
 html:root:root body #start#start#start.st-pc .st-rk .st-rkb:not(.st-side){display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;max-width:none;min-height:0;margin:0;padding:0;background:none;border:0;box-shadow:none;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
 html:root:root body #start#start#start.st-pc .st-rk .st-rkb.st-mapb{width:300px}
 #start.st-pc .sp-steps{display:flex;gap:8px;margin:0;font-size:12px;line-height:14px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#8f8e88}
 #start.st-pc .sp-steps :is(b,i,span){font-style:normal;font-weight:700}
-#start.st-pc .sp-steps span:first-child{color:#c9c8c0}
+#start.st-pc .sp-steps span:has(~b){color:#c9c8c0}
 #start.st-pc .sp-steps b{color:#f9a32b}
 html:root:root body #start#start#start.st-pc .st-rk .st-rkb:not(.st-side) h2{margin:13px 0 0;padding:0;border:0;font:700 31px/30px Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#f1f0e9;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 html:root:root body #start#start#start.st-pc .st-rk .st-rkb.st-mapb h2{margin-top:14px}
