@@ -9,6 +9,7 @@ import { REAL } from './real.js'; // the column of smoke of a fire comes from re
 import { WIND } from './world-plants.js'; // the one wind: the smoke of fires and wrecks drifts with it (Ben 19.12.2026)
 import { hqSet, hqReady, hqWanted } from './hq-tex.js';
 import { hqFxAttach, hqFxSet, hqFxFrame } from './hq-fx/index.js'; // picture effects of the high-quality mode (docs/packages/aaa-grafik.md)
+import { makeGrade } from './hq-fx/grade.js'; // colour grading "Dusk": its own switch, not bound to the high-quality mode
 import { hqBases } from './hq-base.js';
 import * as THREE from 'three';
 import { fogFrag, fogGlide, lowFrag, lowVert, LOW, LOW_FAST, mistTexture, MIST, MIST_LIT } from './fog-veil.js';
@@ -1368,9 +1369,9 @@ export function createRenderer(cv, opts) {
   window.addEventListener('keydown', (e) => { if (e.key === 'Home' && !e.ctrlKey && !e.metaKey && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { homeView(); e.preventDefault(); } });
   const NOOP = () => {};
   // low end GPUs: a smaller picture (without multisampling) and no shadows
-  let resScale = 1, msaa = 2, sizedFor = null, smaaOn = true, smaa = null, crisp = null; // smaaOn: the switch in the options; smaa, crisp (the sharpening): its passes (see resize)
+  let resScale = 1, msaa = 2, sizedFor = null, gradeOn = true, grade = null, smaaOn = true, smaa = null, crisp = null; // smaaOn: the switch in the options; smaa, crisp (the sharpening): its passes (see resize)
   const R = {
-    setQuality(q) { qLast = q; let { scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on, smaa: edge = true } = q; smaaOn = edge; const flat = isFlat(); if (flat) tex = false; // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
+    setQuality(q) { qLast = q; let { scale = 1, shadows = true, hq = false, dof = true, tex = hq || !PERF.on, smaa: edge = true, grade: tone = true } = q; smaaOn = edge; gradeOn = tone; const flat = isFlat(); if (flat) tex = false; // tex: the real surfaces of buildings and ground, in the normal mode as well (Bene 26.12.2026); only the performance mode goes without
       tilt.enabled = dof; // depth of field (options, Bene 26.12.2026): the soft top and bottom edge; hq-fx/dof.js follows this switch
       const hqChanged = hq !== HQ.on; HQ.on = hq; resScale = scale; flamesSetHq(hq);
       if (tex !== hqWanted()) { if (!tex) hqBases(basesG, false); hqSet(tex, { anisotropy: renderer.capabilities.getMaxAnisotropy(), warm: warmSurfaces }).then((ok) => { if (ok) hqBases(basesG, true); }); } // asked of hq-tex.js itself, not of HQ.on: the options set HQ.on before they call this (game.js), so a comparison with HQ.on never saw a change and the surfaces never loaded in the real game (found 18.12.2026) // real surfaces on the buildings (hq-tex.js): fetched on first use, freed when the mode goes off
@@ -1702,6 +1703,7 @@ export function createRenderer(cv, opts) {
       renderer.shadowMap.needsUpdate = (shadowTick++ & 1) === 0 || finT !== null; /* in the closing scenes every frame: the nursery moves round the table, a map one frame old made its shadows flicker (Bene 27.12.2026) */ // the shadow map is redrawn every second frame: half the shadow cost, nobody sees the lag
       glowStep(st.glows, now);
       followStep(dt);
+      grade.frame(gradeOn && !PERF.on && !isFlat() && skin() === 'desert'); // the switch in the options; off in the performance mode, Flat White and the hologram look
       hqFxFrame(st, now, dt, t); // hq-fx: the effects of the high-quality mode, before the picture is drawn
       if (roomSt?.scene && document.getElementById('tug')) capTugLights();
       // a new match scene (units appear): its shaders are built before it is drawn for the first time, in small slices (a few objects per frame, renderer.compile) and then linked
@@ -1837,8 +1839,9 @@ export function createRenderer(cv, opts) {
   const tilt = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uPx: { value: new THREE.Vector2(1 / 1000, 1 / 600) }, uAmt: { value: 2.6 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uAmt; varying vec2 vUv; void main(){ float d = abs(vUv.y - 0.5); float r = smoothstep(0.17, 0.5, d) * uAmt; vec4 c = texture2D(tDiffuse, vUv); if (r < 0.08) { gl_FragColor = c; return; } float n = 1.0; for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 o = vec2(cos(a), sin(a)) * r * uPx; c += texture2D(tDiffuse, vUv + o); c += texture2D(tDiffuse, vUv + o * 0.5); n += 2.0; } gl_FragColor = c / n; }' });
   composer.addPass(tilt);
+  grade = makeGrade(THREE); composer.addPass(grade.pass);
   composer.addPass(new OutputPass());
-  hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao }, W, H }); // hq-fx: what the effects may touch
+  hqFxAttach({ THREE, renderer, scene, camera, composer, sun, hemi, ZG, dyn, f2w, skin, cam, lightParent: ZG, flashLights: LIGHTS, units: () => unitMap, following: () => FL, anchors: { bloom, tilt, ao, grade: grade.pass }, W, H }); // hq-fx: what the effects may touch
   smaa = new SMAAPass(1, 1); smaa.enabled = false; composer.addPass(smaa); // behind the output pass: it needs the picture as the screen shows it
   crisp = sharpenPass(THREE, 0.45); crisp.enabled = false; composer.addPass(crisp);
   applySkin(); // the saved choice
