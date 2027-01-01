@@ -674,7 +674,6 @@ async function tabelleFraktionen() {
   const columns = [
     col('name', 'Fraktion', 'text', 'Name der Partei, die man vor der Partie wählt.', false),
     col('tag', 'Art', 'text', 'Kurzbezeichnung aus dem Spiel.', false),
-    col('diff', 'Schwierigkeit', 'text', 'Wie schwer die Fraktion laut Spiel zu spielen ist.', false),
     col('style', 'Spielstil', 'long', 'So beschreibt das Spiel die Spielweise.', false),
     col('desc', 'Beschreibung', 'long', 'Der Hintergrundtext, den Spieler im Spiel lesen.', false),
     col('hp', 'Leben-Bonus', 'num', 'So viel mehr Leben haben alle eigenen Einheiten.', false, '%'),
@@ -716,7 +715,7 @@ async function tabelleFraktionen() {
     return {
       id, group: F.de.name, color: F.color,
       c: {
-        name: F.de.name, tag: F.de.tag, diff: fac.DIFF_TXT.de[lore.diff] || 'ungeprüft',
+        name: F.de.name, tag: F.de.tag,
         style: cut >= 0 ? text.slice(cut + 'Spielstil: '.length) : 'ungeprüft', desc: cut >= 0 ? text.slice(0, cut).trim() : text,
         hp: pct(m.hp), startWorkers: m.startWorkers, workers: m.noWorkers ? 'nein' : 'ja',
         workerStep: m.noWorkers ? null : Math.round(((m.workerStep || RT.workerStep) - 1) * 1000) / 10,
@@ -883,7 +882,7 @@ function layout(t, { icon, show = [], only, ...extra }) {
 }
 // Fraktionen stehen nebeneinander; die Eigenschaften darunter in diesen Gruppen.
 const SECTIONS = {
-  Auftreten: ['tag', 'diff'], Kampf: ['hp', 'unitCount', 'units'],
+  Auftreten: ['tag'], Kampf: ['hp', 'unitCount', 'units'],
   'Arbeiter und Geld': ['startWorkers', 'workers', 'workerStep', 'workerPay', 'workerOil', 'baseIncome', 'extraIncome'],
   'Öl und Rohstoffe': ['oilStart', 'oilMax', 'oilSell', 'chips', 'chipMul', 'resource'],
   'Bauen und Forschung': ['nuke', 'worksPrice', 'buildings', 'research', 'researchSum'],

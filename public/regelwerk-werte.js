@@ -215,7 +215,6 @@ async function fraktionen() {
   for (const id of ids) {
     const m = fac.facMods(id), F = fac.FACTIONS[id], lore = fac.LORE?.[id];
     const c = {};
-    set(c, 'diff', lore ? fac.DIFF_TXT?.de?.[lore.diff] ?? lore.diff : undefined);
     if (lore?.de) c.desc = plain(lore.de);
     // Rohwerte der Fraktion; fehlt ein Schalter in einem alten Stand, gab es den Bonus nicht (null).
     for (const [k, v] of Object.entries(flat(m, '', {}))) if (FAC_EXTRA.includes(k)) c[`x.${k}`] = v;

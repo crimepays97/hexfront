@@ -89,7 +89,7 @@ export function dressUnitsPc(el, start, o) {
       else if (!fac) name.innerHTML = `<b>${o.label(p)}</b>`;
       else {
         const facts = o.props(p).filter((x) => !o.tags.some((tag) => x.includes(tag)));
-        name.innerHTML = `<b>${o.label(p)}${o.diff(p)}</b><small>${o.tagOf(p)}</small><small class="pc-facts">${facts.map((x) => `<span>${x}</span>`).join('<i> · </i>')}</small>`;
+        name.innerHTML = `<b>${o.label(p)}</b><small>${o.tagOf(p)}</small><small class="pc-facts">${facts.map((x) => `<span>${x}</span>`).join('<i> · </i>')}</small>`;
         let key = '';
         let n = 0;
         for (const c of pg.children) { if (c.tagName === 'H3') key = SECS[n++]?.[0] ?? key; if (key) c.dataset.sec = key; }
