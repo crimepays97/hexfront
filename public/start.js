@@ -8,6 +8,7 @@ import { startCursors } from './cursor.js';
 startCursors();
 import { changelogText } from './changelog-menu.js';
 import { openBoard } from './leaderboard.js';
+import { dressStart } from './start-pc.js';
 import { MAPS, mapName, noteName } from './maps/list.js';
 import { mapArt } from './map-loading.js';
 import './online.js'; // starts the heartbeat that counts the browsers on the page
@@ -68,6 +69,7 @@ function buildStart() {
       `<div class="mb-w"><button type="button" class="mb-f mb-s" data-drop="note" aria-expanded="false" aria-controls="mbNote">${LINE.note}${L.news}</button><div class="mb-drop mb-note" id="mbNote" hidden><p>${L.note}</p><b>${L.sign.replace('&', '&amp;')}</b></div></div>` +
       `<a class="mb-f mb-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer" title="${L.dc}">${LINE.dc}Discord</a></div></footer>`;
     document.body.appendChild(el);
+    dressStart(el, lang());
     import('./menu-show.js').then((m) => m.mountShow(el)); // the slideshow of action scenes behind the menu (V544)
     const nm = el.querySelector('#stName');
     // the bar gets higher on small screens: the buttons top right (#tools) stay below it

@@ -1,0 +1,61 @@
+/* start-pc.css - the start screen on a PC (start-pc.js sets .st-pc): list on the left over a soft dark wash, no bar, no boxes. */
+#start.st-pc{--sp-ink:#f1f0e9;--sp-title:#f6efdc;--sp-accent:#f9a32b;--sp-select:#f59a12;--sp-olive:#46522a;--sp-on-olive:#f4f3e8;--sp-icon:#c4c7b9;--sp-edge:#55585a;--sp-plate:linear-gradient(180deg,#2d2f30,#212223);--mb-low:16px!important}
+body:has(#start.st-pc){--mb-h:16px!important}
+/* the wash: dark from the left, the picture stays visible to the right */
+#start.st-pc::before{display:block!important;content:"";position:fixed;inset:0 auto 0 0;z-index:15;width:62%;pointer-events:none;background:linear-gradient(90deg,rgba(13,14,15,.93) 0,rgba(13,14,15,.9) 20%,rgba(13,14,15,.84) 34%,rgba(13,14,15,.72) 45%,rgba(13,14,15,.53) 57%,rgba(13,14,15,.33) 69%,rgba(13,14,15,.16) 80%,rgba(13,14,15,.05) 90%,rgba(13,14,15,0))}
+/* title and list */
+#start #stLst{position:fixed;left:40px;top:48px;z-index:20;display:flex;flex-direction:column;align-items:flex-start;animation:st-fade .2s ease-out backwards}
+#start.st-wait #stLst{animation:none;opacity:0}
+#start #stLst .mb-brand{display:flex;align-items:baseline;gap:.22em;position:relative;margin:0 0 34px;padding:0 .5em .17em 0;font:800 clamp(38px,min(6.8vw,13vh),168px)/.9 Bahnschrift,'Arial Narrow',Impact,sans-serif;font-stretch:75%;letter-spacing:.035em;text-transform:uppercase;white-space:nowrap;color:var(--sp-title);text-shadow:0 2px 12px rgba(0,0,0,.65);pointer-events:none}
+#start #stLst .mb-brand i{font-style:normal;color:var(--sp-accent)}
+#start #stLst .mb-brand::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--sp-select),transparent 85%)}
+#start #stLst .st-main,#start #stLst .st-side2{display:flex;flex-direction:column;width:300px}
+#start #stLst .st-side2{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.22)}
+#start #stLst :is(button,a){position:relative;flex:none;display:flex;align-items:center;justify-content:flex-start;gap:16px;width:300px;height:56px;min-height:0;margin:0;padding:0 16px;background:none;border:0;border-radius:3px;box-shadow:none;clip-path:none;opacity:1;color:var(--sp-ink);font-family:Bahnschrift,'Arial Narrow',sans-serif;font-weight:700;font-size:19px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9);cursor:pointer}
+#start #stLst .mb-x{display:block}
+#start #stLst .mb-x b{font-size:1em;font-weight:700;overflow:visible}
+#start #stLst svg{width:28px;height:28px;margin:0;flex:none;color:var(--sp-icon);filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+#start #stLst :is(button,a):hover{background:rgba(245,154,18,.16)}
+#start #stLst .mb-go{background:var(--sp-olive);color:var(--sp-on-olive);margin-bottom:6px}
+#start #stLst .mb-go svg{color:var(--sp-on-olive)}
+#start #stLst .mb-go .mb-x b{font-size:1.18em}
+#start #stLst .st-main svg{width:clamp(26px,2.1vw,42px);height:clamp(26px,2.1vw,42px)}
+#start #stLst .mb-go::after{content:'';position:absolute;inset:3px;border:2px solid var(--sp-select);border-radius:2px;pointer-events:none}
+#start #stLst .mb-go:hover{background:#536131}
+#start #stLst :is(button,a):focus-visible{outline:2px solid #ffe9a8;outline-offset:-3px}
+#start #stLst .mb-go:focus-visible{outline:0}
+#start #stLst .st-side2 :is(button,a){height:44px;font-size:16px;gap:14px}
+#start #stLst .st-side2 svg{width:22px;height:22px;margin:0 3px}
+#start #stLst .st-side2 .mb-dc svg{color:#8c95f5}
+#start #stLst .cl-new{font-size:12px;line-height:1;padding:3px 6px;border-radius:2px;background:var(--sp-select);color:#231300;text-shadow:none}
+#start #stLst .cl-new[hidden]{display:none}
+#start #stLst .mb-w{display:flex}
+#start #stLst .mb-note{left:calc(100% + 12px);right:auto;top:auto;bottom:0;width:min(440px,40vw);background:var(--sp-plate);border:1px solid var(--sp-edge);border-radius:3px;color:var(--sp-ink)}
+/* the bar is gone: account top right */
+#start.st-pc .mb{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;left:auto;top:16px;right:16px;width:176px;padding:0;z-index:20}
+#start.st-pc .mb::before,#start.st-pc .mb::after,#start.st-pc .mb-nav{display:none}
+#start.st-pc .mb-aw{width:176px;margin:0}
+#start.st-pc .mb .mb-acc{height:44px;min-height:0;box-sizing:border-box;justify-content:center;gap:16px;padding:0 12px;background:var(--sp-plate);border:1px solid var(--sp-edge);border-radius:3px;color:var(--sp-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35)}
+#start.st-pc .mb .mb-acc:hover,#start.st-pc .mb .mb-acc[aria-expanded="true"]{background:linear-gradient(rgba(245,154,18,.16),rgba(245,154,18,.16)),var(--sp-plate)}
+#start.st-pc :is(.mb-av,.mb-av>span){clip-path:none;border-radius:3px}
+#start.st-pc .mb-av{background:var(--sp-olive);padding:1px}
+#start.st-pc .mb-av>span{background:var(--sp-olive);color:var(--sp-on-olive)}
+#start.st-pc .mb .mb-drop{left:auto;right:0;top:calc(100% + 6px);width:290px;background:var(--sp-plate);border:1px solid var(--sp-edge);border-radius:3px;color:var(--sp-ink)}
+#start.st-pc .mb .mb-drop[hidden],#start.st-pc #stLst .mb-drop[hidden]{display:none}
+#start.st-pc .mb .mb-drop .mb-i:hover,#start.st-pc .mb .mb-drop .mb-i:focus-visible{background:rgba(245,154,18,.24);color:#fff}
+#start.st-pc .mb .mb-drop .mb-in{background:#4a55dd;color:#fff}
+/* version bottom left */
+#start.st-pc .mb-foot{z-index:20;padding:0;background:none}
+#start.st-pc .mb-foot :is(.mb-fr){display:none}
+#start.st-pc .mb-ver{position:fixed;left:56px;bottom:18px;color:var(--sp-title);opacity:.75;font-size:14px;text-shadow:0 1px 3px #000}
+/* music and sound below the account */
+html:root body:has(#start.st-pc) #tools{top:68px!important;right:16px!important;left:auto;display:flex;gap:0;padding:0}
+html:root body:has(#start.st-pc) #tools .st-radio{display:contents}
+html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn){display:grid;place-items:center;width:44px;min-width:0;height:38px;margin:0;padding:0;background:linear-gradient(180deg,#2d2f30,#212223);color:#ecebe4;border:1px solid #55585a;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35);opacity:1;filter:none}
+html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn) :is(svg,.ui-i){width:18px;height:18px;color:#ecebe4;opacity:1;filter:none}
+html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn):hover{background:#3a3024}
+/* the radio buttons belong to the start screen only */
+body:not(:has(#start.st-pc)) .st-radio{display:none}
+@media (max-height:700px){#start #stLst{top:16px}#start #stLst .mb-brand{margin-bottom:12px}#start #stLst .st-main :is(button,a){height:44px}#start #stLst .st-side2 :is(button,a){height:34px}#start #stLst .st-side2{margin-top:8px;padding-top:8px}}
+@media (prefers-reduced-motion:reduce){#start #stLst{animation:none}}
+#start #stLst .st-side2 .mb-s{font-size:15.3px}
