@@ -270,14 +270,17 @@ html:root[data-skin] body #start#start .st-rkb .st-c[data-pick][aria-pressed="tr
 #start .st-side .mc-d{gap:18px}
 #start .st-side h3{margin:4px 0 8px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#e3be6e}
 #start .mc-more{display:flex;flex-direction:column}
-#start .mc-boxes{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-#start .mc-boxes li{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;align-items:center;align-content:center;padding:12px 14px;background:rgba(227,190,110,.07);border:1px solid rgba(227,190,110,.28)}
-#start .mc-boxes i{grid-row:1/span 3;display:grid;place-items:center;width:44px;height:44px;font:700 17px/1 Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#ffd98a;background:rgba(0,0,0,.35);border-radius:50%}
-#start .mc-boxes svg{width:24px;height:24px;fill:currentColor}
-#start .mc-boxes .mc-n{border-radius:0;font-variant-numeric:tabular-nums}
-#start .mc-boxes b{font-size:16px;font-weight:600}
-#start .mc-boxes span{font-size:14px;opacity:.8}
-#start .mc-boxes em{font-style:normal;font-size:16px;font-weight:700;color:#ffd98a}
+#start .mc-gifts{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+#start .mc-gifts li{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:center;padding:8px 10px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.14);border-radius:3px}
+#start .mc-gifts i{grid-row:1/span 2;display:grid;place-items:center;width:36px;height:36px;color:#f9a32b}
+#start .mc-gifts svg{width:26px;height:26px;fill:currentColor}
+#start .mc-gifts em{font-style:normal;font-size:16px;line-height:20px;font-weight:700;color:#f1f0e9;white-space:nowrap}
+#start .mc-gifts b{font-size:12px;line-height:15px;font-weight:600;color:#b9b8b1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#start .mc-pays{list-style:none;margin:0 0 12px;padding:0;display:flex;gap:8px}
+#start .mc-pays li{flex:1 1 0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.14);border-radius:3px}
+#start .mc-pays svg{width:22px;height:22px;flex:none;fill:#b9b8b1}
+#start .mc-pays b{font-size:16px;font-weight:700;color:#f1f0e9}
+#start .mc-pays em{margin-left:auto;font-style:normal;font-size:16px;font-weight:700;color:#f9a32b}
 #start .st-side .mc-pic{max-height:max(180px,calc(100vh - var(--mb-h,56px) - var(--mb-low,170px) - 420px));min-height:180px;object-fit:contain}
 #start .st-side .mc-top{width:100%;object-fit:cover}
 html:root[data-skin] body #start#start .st-rkb .mc-go{width:auto;min-width:min(320px,100%);justify-items:center;background:#d9a64e!important;color:#1a1206}

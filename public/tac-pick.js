@@ -1,7 +1,9 @@
-// tac-pick.js - Taktik-Wahl nach der Fraktionswahl (Server-Phase "tac"): vier Schläge, zwei davon gelten im ganzen Spiel, 15 s Zeit.
+// tac-pick.js - Taktik-Wahl nach der Fraktionswahl (Server-Phase "tac"): die Schläge dieser Fraktion, zwei davon gelten im ganzen Spiel, 15 s Zeit.
 // Wer bis dahin nicht bestätigt hat, bekommt vom Server zwei zufällige; dann beginnt das Spiel.
 import { TACTICS, RT } from './rt.js';
 import { cardName, priceIn, CARD_ICON, tacOpen } from './rt-cards.js';
+import { isTacNew, TAC_NEW } from './tac-new.js';
+import { tacNewText } from './tac-new-text.js';
 import { icon } from './tablet-icons.js';
 
 export const TAC_SECONDS = 15;
@@ -15,8 +17,8 @@ const DESC = {
   en: { strike: 'A jet drops one heavy bomb: 300 damage to everything in the clicked circle. In Classic you mark two targets, two jets come in quick succession.', emp: 'Pulse in a circle: every unit 75 % slower for 15 s, Javelins cannot fire.', gunship: 'You steer a gunship for 30 s and see the whole field from above.', nuke: 'After 5 s it destroys everything in a wide radius, your own units too; the blast wave brings down houses far around. Only once per match.' },
 };
 /** What a strike does, in one or two sentences (also for the units overview and the duel simulator). */
-export const tacText = (key, lang) => DESC[lang === 'de' ? 'de' : 'en'][key];
-const COOL = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool };
+export const tacText = (key, lang) => DESC[lang === 'de' ? 'de' : 'en'][key] ?? tacNewText(key, lang);
+const COOL = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool }, coolTicks = (k) => COOL[k] ?? (isTacNew(k) ? TAC_NEW[k].cool * 60 : 0);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n, lang) => Math.round(n).toLocaleString(lang === 'de' ? 'de' : 'en');
 let el = null, timer = 0, last = null, sel = [], list = TACTICS; // list: the strikes this faction can choose from
@@ -35,7 +37,7 @@ export function tacUpdate(o) {
     el.id = 'tacpick';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', x.head);
-    const cards = list.map((k, i) => `<button type="button" class="tp-c" role="checkbox" data-tac="${k}" aria-checked="false"><span class="tp-i">${icon(CARD_ICON[k], { size: 72 })}</span><span class="tp-n">${esc(cardName(k, lang))}</span><span class="tp-d">${esc(DESC[lang][k])}</span><span class="tp-m"><span>${x.price} <b>${fmt(priceIn(k, o.alt), lang)} $</b></span>${COOL[k] ? `<span>${x.cool} <b>${Math.round(COOL[k] / 60)} ${x.s}</b></span>` : `<span>${x.once} <b>1</b></span>`}</span><kbd>${i + 1}</kbd></button>`).join('');
+    const cards = list.map((k, i) => `<button type="button" class="tp-c" role="checkbox" data-tac="${k}" aria-checked="false"><span class="tp-i">${icon(CARD_ICON[k], { size: 72 })}</span><span class="tp-n">${esc(cardName(k, lang))}</span><span class="tp-d">${esc(tacText(k, lang))}</span><span class="tp-m"><span>${x.price} <b>${fmt(priceIn(k, o.alt), lang)} $</b></span>${coolTicks(k) ? `<span>${x.cool} <b>${Math.round(coolTicks(k) / 60)} ${x.s}</b></span>` : `<span>${x.once} <b>1</b></span>`}</span><kbd>${i + 1}</kbd></button>`).join('');
     el.innerHTML = `<div class="tp-top"><div class="tp-h"><b>${x.head}</b><span>${x.sub}</span></div><div class="tp-bar"><i></i></div><div class="tp-s">${TAC_SECONDS}</div></div><div class="tp-row" style="--n:${list.length}" role="group" aria-label="${x.head}">${cards}</div><button type="button" class="tp-ok" disabled></button><div class="tp-w"></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {

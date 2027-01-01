@@ -1,4 +1,6 @@
 // units-pc.js - on a PC the unit overview of units-menu.js is a soft layer over the start screen: a list of everything, then for a faction an almost full-screen window with a head row, tiers and large cards (styles: units-pc.css).
+import { UI } from './ui-scale.js';
+
 const W = 1196, H = 694; // the layer as drawn; a larger window scales it as a whole
 const EDGE = 20; // free rim right of and below an open page
 const line = (d) => `<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -36,10 +38,7 @@ export function dressUnitsPc(el, start, o) {
     b.textContent = id === 'research' ? o.research : de ? german : english;
     secs.append(b);
   }
-  const shut = document.createElement('button');
-  shut.type = 'button'; shut.className = 'pc-x'; shut.textContent = '✕';
-  shut.title = de ? 'Schließen' : 'Close'; shut.setAttribute('aria-label', shut.title);
-  head.append(mark, name, tabs, secs, shut);
+  head.append(mark, name, tabs, secs); // no X (Bene 01.01.2027): Esc, "Übersicht" and the list lead away
   const land = el.querySelector('.um-land');
   list(land, o, de);
   land.addEventListener('keydown', (e) => { // up and down walk through the list
@@ -63,6 +62,7 @@ export function dressUnitsPc(el, start, o) {
     const list = start.querySelector('#stLst .st-main').getBoundingClientRect(), title = start.querySelector('#stLst .mb-brand').getBoundingClientRect();
     const left = list.right + 32, top = title.bottom + 26;
     let z = Math.min(1.4, Math.max(0.8, Math.min((innerWidth - left - 32) / W, (innerHeight - top - 18) / H)));
+    z = UI.k > 1 ? Math.max(z, Math.min(z * UI.k, (innerHeight - top - 18) / H)) : Math.max(0.6, z * UI.k); // the size the player chose; larger only as long as the whole list fits
     if (Math.abs(z - 1) < 0.02) z = 1; // keeps the 2 px frames sharp
     // a page beside the list: from the line under the title to the right and lower edge, the list stays where it was
     if (el.classList.contains('um-panel')) {

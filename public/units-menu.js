@@ -11,7 +11,7 @@ import { createCardModel } from './card-model.js';
 import { cardTip, cardStats, fortPrice, levelSwitch, buildTip, unitLevels, levelMark } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
-import { GUNSHIP, NUKE, UNITS, BOSS } from './sim.js';
+import { GUNSHIP, NUKE, UNITS, BOSS, speedAlt } from './sim.js';
 import { bossShare } from './houses.js';
 import { VIP_W, vipText } from './vip.js';
 import { MONEY_UNITS, picOf, usdMark } from './hotbar.js';
@@ -47,7 +47,7 @@ const OWN = {
     bsv: () => `Takes the VIP and his bodyguard to the house you choose. It has no card: it stands in the base from the start and drives off on your order. Everyone gets out in the house area.`,
     hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks', tech: 'Technology-driven warfare', oilco: 'Oil conglomerate', derrick: (n) => `Exclusive: oil tower level ${n}`, pumps: 'Workers pump oil', firepower: 'Raw firepower, heavy fuel use', asym: 'Asymmetric warfare', digger: 'Exclusive unit: tunnel digger', onlyChips: (icon) => `Exclusive resource: ${icon} microchips`, allround: 'All-rounder', runners: 'Income from smugglers and extortionists', boss: (i, f, v) => `${v} active: <i class="um-cash" title="Income">${statIcon('money', 16)} +${i}%</i> <i>+${f}% commander XP</i>`, hoard: 'Hoard money' },
 };
-const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
+const TACTICS = ['strike', 'emp', 'gunship', 'nuke', 'para', 'recon', 'drive', 'mines'];
 // fortification and building cards whose picture differs by faction (img/wiki/build/<key>-<faction>[-<level>].webp)
 const PER_FAC = new Set(['mor', 'mg', 'pak', 'flak', 'camp']);
 
@@ -158,7 +158,7 @@ export function openUnits(lang, back) {
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
     return `<article class="um-k um-fort${isWall(key) ? ' um-model' : ''}${stageable(key) ? ' um-show" role="button' : ''}" tabindex="0" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${fortBody(key, f, lv)}</article>`;
   };
-  const extraTip = (key, fac) => `<div class="ct-name">${vipText(fac, l).car}</div><div class="ct-desc">${OWN[l][key](vipText(fac, l).who)}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, kmh(UNITS[key].s, l)) : ''}`;
+  const extraTip = (key, fac) => `<div class="ct-name">${vipText(fac, l).car}</div><div class="ct-desc">${OWN[l][key](vipText(fac, l).who)}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, kmh(speedAlt(UNITS[key].s), l)) : ''}`;
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
@@ -237,7 +237,7 @@ export function openUnits(lang, back) {
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
   el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
   const start = matchMedia(PC_QUERY).matches && document.getElementById('stLst') ? document.getElementById('start') : null;
-  const pc = start && dressUnitsPc(el, start, { lang: l, label, logo, colorOf, isFac, diff, props: propsOf, tags: [o.tech, o.oilco], tagOf: (p) => ({ aegis: o.tech, krasny: o.oilco })[p] ?? FACTIONS[p][l].tag, research: t.research, pages: PAGES, strikes: TACTICS.map((k) => cardName(k, l).replace(/\u00ad/g, '')).join(' · '), draw: (rt) => drawLines(rt) });
+  const pc = start && dressUnitsPc(el, start, { lang: l, label, logo, colorOf, isFac, diff, props: propsOf, tags: [o.tech, o.oilco], tagOf: (p) => ({ aegis: o.tech, krasny: o.oilco })[p] ?? FACTIONS[p][l].tag, research: t.research, pages: PAGES, strikes: ((ks) => [...ks.slice(0, 3).map((k) => cardName(k, l).replace(/\u00ad/g, '')), ...(ks.length > 3 ? [`+${ks.length - 3} ${l === 'de' ? 'weitere' : 'more'}`] : [])].join(' · '))(TACTICS.filter((k) => !TAC_FACTIONS[k])), draw: (rt) => drawLines(rt) });
   const stage = el.querySelector('.um-stage');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -282,8 +282,9 @@ export function openUnits(lang, back) {
       if (k.classList.contains('um-show')) d.querySelector('.ct-desc')?.remove(); // what it does is told in the show room only (Bene 29.12.2026): more room for the numbers. Without a show room (sandbags, boss SUV) it stays here
       d.querySelector('.ct-name')?.after(k.querySelector('.um-kp').cloneNode(true));
       if (sw) { k.style.setProperty('--dn', end - sw.offsetTop - sw.offsetHeight + 'px'); d.style.bottom = sw.offsetHeight + 14 + 'px'; } // the level switch moves to the lower edge, the numbers end above it
+      for (const b of d.querySelectorAll('.ct-row b')) if (b.textContent.length < 11) b.style.whiteSpace = 'nowrap'; // "6,9 km/h" stays on one line, "only ground units" may take two
       k.append(d);
-      for (let f = 15; f >= 10 && (d.style.fontSize = f + 'px', d.scrollHeight > d.clientHeight); f -= 0.5); // a long list gets smaller letters until it fits
+      for (let f = 15; f >= 10 && (d.style.fontSize = f + 'px', d.scrollHeight > d.clientHeight || [...d.querySelectorAll('.ct-row')].some((r) => r.scrollWidth > r.clientWidth + 1)); f -= 0.5); // a long list or a wide line gets smaller letters until it fits
     }
     k.classList.add('on');
   };
@@ -312,7 +313,7 @@ export function openUnits(lang, back) {
     if (old && old !== pg && !(pc && old === land)) { // on a PC the list stays beside the page
       old.classList.add('out');
       const done = () => { if (old === land) old.hidden = true; else old.remove(); };
-      if (reduce || !old.animate) done();
+      if (reduce || !old.animate || (pc && pg === land)) done(); // back to the list on a PC: its window closes with it, a page sliding on without it flashed up small over the list (Bene 01.01.2027)
       else old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * 70}px)`, opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = done;
     }
     if (pg === land) { for (const a of land.getAnimations?.() ?? []) a.cancel(); }
@@ -359,9 +360,9 @@ export function openUnits(lang, back) {
       go(PAGES.indexOf(g.dataset.go), 'open');
       const pg = g.dataset.at && curPage(); // the list has its own entry for the strikes
       if (pg) pg.scrollTop = pg.querySelector('.um-at-tac').offsetTop - pg.offsetTop;
+      if (g.classList.contains('um-row')) for (const r of land.querySelectorAll('.um-row')) if (r === g) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); // "general" and the strikes share a page: marked is the entry that was clicked
       return;
     }
-    if (e.target.closest('.pc-x')) { close(); return; }
     if (e.target.closest('.um-flag, [data-do="flag"]')) { info(null); const f = e.target.closest('button'); import('./flag-designer.js').then((m) => m.openFlagDesigner(l, () => f.focus())); return; } // from the main menu to here (Bene 30.12.2026)
     if (e.target.closest('.um-duel, [data-do="duel"]')) { info(null); const d = e.target.closest('button'); openDuel(l, () => { d.focus(); info(null); }); return; }
     if (e.target.closest('.lv-sw')) { // the level of an emplacement or a unit: only this card changes, the show room stays closed
@@ -390,7 +391,7 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-back')) go(-1);
   });
   el.addEventListener('mouseover', (e) => info(e.target.closest('.um-k')));
-  el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-row, .um-tab, .um-fpick'); if (!f || f.contains(e.relatedTarget)) return; if (isFac(f.dataset.go ?? f.dataset.fpick)) hoverClip('/audio/faction-hover.mp3', 0.45); else if (['common', 'cards', 'shop'].includes(f.dataset.go)) hoverClip('/audio/menu-hover-foot.mp3', 0.5); }); // once per entry, not for every child
+  el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-row, .um-tab, .um-fpick'); if (!f || f.contains(e.relatedTarget)) return; if (isFac(f.dataset.go ?? f.dataset.fpick)) hoverClip('/audio/faction-hover.mp3', 0.45); else if (['common', 'cards', 'shop'].includes(f.dataset.go) || f.dataset.do) hoverClip('/audio/menu-hover-foot.mp3', 0.5); }); // once per entry, not for every child
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) info(k); });
   el.addEventListener('mouseleave', () => info(null));
   el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)

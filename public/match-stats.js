@@ -14,6 +14,7 @@
 //   m.* (nur in der Summe: Hoechstwert eines Matches, kein Zaehler)
 import { startOf, RT, own } from './rt.js';
 import { spentOf } from './ledger.js';
+import { isTacNew } from './tac-new.js';
 import { UNIT_CARDS, FORT_CARDS } from './rt-cards.js';
 
 const CARDS = new Set([...UNIT_CARDS, ...FORT_CARDS, 'mgx']);
@@ -44,7 +45,7 @@ export function flatStats(b, team) {
   for (const [k, n] of Object.entries(st.bought[team] ?? {})) add('b.' + k, Math.max(0, n));
   for (const [k, n] of Object.entries(st.spawned[team] ?? {})) { add('s.' + k, n); units += n; }
   for (const [k, n] of Object.entries(st.placed[team] ?? {})) {
-    if (k === 'emp' || k === 'gunship' || k === 'nuke') continue;
+    if (k === 'emp' || k === 'gunship' || k === 'nuke' || isTacNew(k)) continue;
     if (k === 'strike') add('g.strikes', n);
     else if (FORT_CARDS.includes(k)) { add('f.' + k, n); forts += n; }
     else builds += n;

@@ -88,6 +88,7 @@ import { createYardLife } from './yard-life.js';
 import { createRoom } from './stage-room.js';
 import { makeDebris } from './debris-fx.js';
 import { createEmpFx } from './emp-fx.js';
+import { createTacNewFx } from './tac-new-fx.js';
 import { fallWrecks, AIR } from './wreck-fall.js';
 import { makeDeaths, DEATHS } from './death-fx.js';
 import { bakeWreck, freeOwned } from './wreck-bake.js';
@@ -830,6 +831,7 @@ export function createRenderer(cv, opts) {
   const OLD_CREW = (new URLSearchParams(location.search).get('old') || '').split(',').includes('workers');
   const yardG = new THREE.Group(); dyn.add(yardG);
   const yardCrew = OLD_CREW ? null : createYardCrew({ parent: yardG, usc: USC, picks, fx: shot }), yardLife = OLD_CREW ? null : createYardLife({ parent: yardG, usc: USC, fx: shot });
+  const tacNewFx = createTacNewFx(dyn); // parachutes, their plane and the own mines (tac-new-fx.js)
   const empFx3 = createEmpFx(dyn); // the EMP on the ground: marker, dome, shock ring, arcs (emp-fx.js)
   let boom = 0; // 0..1: the table shaking under an atom bomb, on top of the ordinary shake and past its limit
   const SHELL_N = 18;
@@ -1678,6 +1680,7 @@ export function createRenderer(cv, opts) {
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       crateFx(S.ph === 'bat' ? st.drop : null, st.ctick || 0, now); // the supply crate of Classic (probe.js)
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
+      tacNewFx(S.ph === 'bat' ? st.tacs : null, st.ctick || 0, ME);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       { const age = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick), L = nukeLight(roomSt || finT !== null ? -1 : age); glare = L.dusk; flash = L.flash; flashCol = L.col; } glareOn();
       falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);

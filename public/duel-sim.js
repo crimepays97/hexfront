@@ -4,6 +4,7 @@ import { createRt, rtApply, rtStep, spawnOf, RT, TACTICS } from './rt.js';
 import { REK, WIKI_CARDS, FORT_CARDS, unitOpen, tacOpen, unitPrice, unitChips, unitScrap, cardPrice, priceIn } from './rt-cards.js';
 import { nodesOf } from './research-tree.js';
 import { ALT_RES } from './squad.js';
+import { isTacNew, MINES, TAC_NEW } from './tac-new.js';
 import { simUnit, statsFor, UNITS, BODY, EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 
 export const DUEL = { perTac: 3, perCard: 30, perTeam: 80, limit: 180, gap: 1500, gapMin: 300, gapMax: 4000, runs: 20 }; // most of one card and of all cards a side; time limit in seconds; distance of the front rows (all chosen by the AI)
@@ -40,7 +41,7 @@ export function cleanSetup(s) {
 }
 export const countOf = (side) => Object.values(side.units).reduce((a, n) => a + n, 0);
 /** The strikes a side may call in, and how many of one (the atom bomb: one per match, as in the real rules). */
-export const duelTacs = (fac) => TACTICS.filter((k) => tacOpen(k, fac));
+export const duelTacs = (fac) => TACTICS.filter((k) => tacOpen(k, fac) && k !== 'para' && k !== 'recon'); // the scan does nothing without fog, and the men of a drop belong to neither army
 export const tacMax = (k) => (k === 'nuke' ? 1 : DUEL.perTac);
 /** How often a side calls in tactical strikes. */
 export const tacsOf = (side) => Object.values(side.tac ?? {}).reduce((a, n) => a + n, 0);
@@ -105,7 +106,7 @@ export function gunner(b, team, foes, cost = () => 1) {
     rtApply(b, team, { type: 'shot', gun: i, x: best.x, y: best.y });
   });
 }
-const LEAD = { strike: (STRIKE.from + STRIKE.to) / 2, emp: EMP.delay, nuke: NUKE.delay };
+const LEAD = { strike: (STRIKE.from + STRIKE.to) / 2, emp: EMP.delay, nuke: NUKE.delay, drive: 5, mines: MINES.arm + 2 };
 /** The simulated player calls in the strikes of a side: every half second it looks where a ready one pays most (the cost of the enemies hit, for the atom bomb less that of its own
  *  losses), leading marching units. The real cooldowns hold. The AI's choices: from 1 s on, a bomb that would cost more than it brings waits until 10 s. */
 function tactician(f) {
@@ -118,9 +119,9 @@ function tactician(f) {
     for (const k of Object.keys(T.left)) {
       let a = { type: k };
       if (k !== 'gunship') {
-        const E = foes.map((u) => at(u, LEAD[k], k === 'strike' ? 900 : 400)), // the air strike takes 5.5 s: marching units get further in that time
+        const E = foes.map((u) => at(u, LEAD[k], k === 'strike' ? 900 : 400)), // the air strike takes its time: marching units get further in that time
            own = k === 'nuke' ? b.units.filter((u) => u.team === team && !out(u)).map((u) => at(u, LEAD[k])) : [], fwd = team === 0 ? 1 : -1, step = Math.ceil(E.length / 40);
-        const hit = (q, x, y) => { const d = near(q, x, y); return k === 'nuke' ? d <= NUKE.r || (q.u.hp <= NUKE.wave.dmg && d <= NUKE.wave.r) : d <= (k === 'emp' ? EMP.r : STRIKE.r); };
+        const hit = (q, x, y) => { const d = near(q, x, y); return k === 'nuke' ? d <= NUKE.r || (q.u.hp <= NUKE.wave.dmg && d <= NUKE.wave.r) : d <= (k === 'emp' ? EMP.r : isTacNew(k) ? TAC_NEW[k].r : STRIKE.r); };
         let top = -Infinity;
         for (let i = 0; i < E.length; i += step) for (const off of k === 'nuke' ? [0, 800, 1800, 3000, 4000] : [0]) {
           const x = Math.max(0, Math.min(b.w, E[i].x + fwd * off)), y = E[i].y; let v = 0;
@@ -136,7 +137,7 @@ function tactician(f) {
   if (b.tick % 30 === 0) { f.seen.clear(); for (const u of b.units) f.seen.set(u.id, { x: u.x, y: u.y }); }
 }
 /** Something of this team is still on its way to the enemy. */
-const inAir = (b, team) => b.nukes.some((n) => n.team === team && b.tick - n.tick < (NUKE.delay + (NUKE.wave.r - NUKE.r) / NUKE.wave.speed + 0.1) * 60) || b.strikes.some((s) => s.team === team && b.tick - s.tick < (STRIKE.to + 0.1) * 60) || b.gunships.some((g) => g.team === team && b.tick < g.until);
+const inAir = (b, team) => b.tacs?.some((t) => t.team === team && t.key === 'drive' && b.tick - t.tick < 900) || b.nukes.some((n) => n.team === team && b.tick - n.tick < (NUKE.delay + (NUKE.wave.r - NUKE.r) / NUKE.wave.speed + 0.1) * 60) || b.strikes.some((s) => s.team === team && b.tick - s.tick < (STRIKE.to + 0.1) * 60) || b.gunships.some((g) => g.team === team && b.tick < g.until);
 const out = (u) => u.dead || u.home || u.gone;
 /** One tick of a fight. When it is decided f.over = { winner: 0 | 1 | null, t: seconds, left: [share of the value that is still alive per side], why }. */
 export function duelStep(f, ev = []) {

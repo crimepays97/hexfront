@@ -474,6 +474,14 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 .gp.on svg,.gp:focus-visible svg{fill:#fff}.gp:focus-visible{outline:0}
 @keyframes gp-bob{from{transform:translateY(-7px)}}
 @media (prefers-reduced-motion:reduce){.gp svg{animation:none}}
+/* the banner over the goal under the mouse: what the units will do there (Bene 01.01.2027); it stands in the place of the arrow */
+.gp.on svg{visibility:hidden}
+#goalflag[hidden]{display:none}
+#goalflag{position:fixed;z-index:6;transform:translate(-50%,-100%);padding:6px 14px 7px;white-space:nowrap;pointer-events:none;font:600 15px/1.2 Bahnschrift,'Segoe UI',system-ui,sans-serif;color:#fff;background:rgba(16,14,11,.9);border-bottom:2px solid #ffd24a;animation:gf-in .14s ease-out}
+#goalflag::after{content:'';position:absolute;left:50%;top:100%;margin:2px 0 0 -6px;border:6px solid transparent;border-top-color:#ffd24a;border-bottom:0}
+#goalflag.foe{border-bottom-color:#ff5a3c}#goalflag.foe::after{border-top-color:#ff5a3c}
+@keyframes gf-in{from{opacity:0;transform:translate(-50%,-80%)}}
+@media (prefers-reduced-motion:reduce){#goalflag{animation:none}}
 body.goalpick #cv{cursor:crosshair!important}
 
 /* the promotion of the own commander (promo.js, Bene 28.12.2026) */

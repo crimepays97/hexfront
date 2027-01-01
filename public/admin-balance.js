@@ -5,7 +5,7 @@ import { fortCards } from './rt-cards.js';
 
 const RESEARCH = Object.fromEntries(nodesOf(null).map((n) => [n.k, n.nm[0]]));
 export const BUILD = { oil: 'Ölbohrturm', chip: 'Chipfabrik', lab: 'Forschungszentrum', sat: 'Satellitenstation', meth: 'Drogenlabor', fact: 'Waffenfabrik', air: 'Flugplatz', worker: 'Arbeiter', workerup: 'Arbeiter verbessert', tier2: 'Stufe 2', tier3: 'Stufe 3', tier4: 'Stufe 4', lvl2: 'Karte auf Stufe 2', lvl3: 'Karte auf Stufe 3' };
-export const POWER = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', trench: 'Brandgraben' };
+export const POWER = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', para: 'Fallschirmabwurf', recon: 'Radaraufklärung', drive: 'Drive-by-Überfall', mines: 'Minenfeld', trench: 'Brandgraben' };
 /** The game modes of the filter (`mode` of the request); a new one the server knows is one more line here. */
 export const MODES = [['alt', 'Classic'], ['classic', 'Endless Spawn'], ['duo', '2 gegen 2'], ['tug', 'Tauziehen']];
 export const TYPE = { faction: 'Fraktion', unit: 'Einheit', research: 'Forschung', building: 'Gebäude', power: 'Sonderschlag', loadout: 'Loadout' };

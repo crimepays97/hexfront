@@ -3,6 +3,7 @@
 import { mountMapper, mapperKey } from './hotkeys.js';
 import { BLOOD, FLOOR_GLOW } from './perf.js';
 import { UI_STYLE, setUiStyle } from './classic-daynight.js';
+import { UI, setUiScale } from './ui-scale.js';
 
 const $ = (id) => document.getElementById(id);
 let back = null; // the element that had the focus before
@@ -42,6 +43,10 @@ function wire(w) {
   floor.onchange = () => { FLOOR_GLOW.on = floor.checked; try { localStorage.setItem('wf_floorglow', FLOOR_GLOW.on ? '1' : '0'); } catch (e) {} };
   const style = $('optUiStyle'); style.value = UI_STYLE.mode;
   style.onchange = () => setUiStyle(style.value);
+  // the size is taken over when the slider is let go: the window itself grows and would run away under the mouse
+  const size = $('optUiSize'), num = $('optUiSizeN'), say = () => { num.textContent = size.value + ' %'; };
+  size.value = Math.round(UI.k * 100); say();
+  size.oninput = say; size.onchange = () => { setUiScale(size.value / 100); say(); };
   const blood = $('optBlood');
   blood.checked = BLOOD.on;
   blood.onchange = () => { BLOOD.on = blood.checked; try { localStorage.setItem('wf_blood', BLOOD.on ? '1' : '0'); } catch (e) {} };

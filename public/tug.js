@@ -1,7 +1,7 @@
 // tug.js - the rules of "Tauziehen" (docs/packages/tauziehen.md): one narrow lane, a house with hit points per side, a standing order delivered every 20 s.
 // A match is a match of rt.js with `b.tug` (createRt(seed, { tug: { loadouts } })); rt.js hands setup, orders and steps over to here, the fight itself is sim.js.
 // b.tug holds plain data only (the match is copied), and orders replace its objects instead of changing them (rtPreview works on a shallow copy).
-import { camoOf, strikeBombs, hbOf, hurt, simUnit, statsFor, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
+import { camoOf, STRIKE, strikeBombs, hbOf, hurt, simUnit, statsFor, statsOf, stepBattle, UNITS, WEAPONS } from './sim.js';
 import { FLOOD, FRONT } from './tug-flood-data.js';
 import { TANK_CARDS, eventOf, eventRules } from './tug-events.js';
 import { REKGUN } from './rek.js';
@@ -145,7 +145,7 @@ function one(b, team, a) {
     if (!free) b.money[team] = round(b.money[team] - S.price);
     b.tug = { ...T, blast: [...T.blast, { ...call, key: a.key, at: b.tick + Math.round(S.delay * 60), left: S.shots }], ...(free ? { boon: swap(T.boon, team, { ...T.boon[team], free: T.boon[team].free - 1 }) } : { blastAt: swap(T.blastAt, team, { ...T.blastAt[team], [a.key]: b.tick + S.cool * 60 }) }) };
     // the pictures of the game: the jet of the air strike and the EMP (the EMP also works through sim.js); new arrays, rtPreview runs orders on a shallow copy
-    if (a.key === 'airstrike') b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), { ...call, bombs: strikeBombs({ team, x, y }) }];
+    if (a.key === 'airstrike') b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 900), { ...call, tick: b.tick - Math.round((STRIKE.from - S.delay) * 60), bombs: strikeBombs({ team, x, y }) }] /* its warning is shorter than that of the game: the picture joins in later */;
     else if (a.key === 'emp') b.emps = [...b.emps.filter((e) => b.tick - e.tick < 1200), call];
   } else if (a.type === 'lvl') {
     const lv = (T.lvl[team][a.key] ?? 1) + 1;

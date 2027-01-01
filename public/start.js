@@ -274,7 +274,9 @@ function buildStart() {
     const hover = (list, play) => el.querySelectorAll(list).forEach((n) => n.addEventListener('mouseenter', play));
     hover('[data-go="match"]', clip('find-hover.mp3', 0.5));
     hover('[data-go="bot"], [data-units], [data-editor]', clip('menu-hover.mp3', 0.2));
-    hover('.mb-fl .mb-f', clip('menu-hover-foot.mp3', 0.5));
+    // heard at the menu itself: on a PC these entries stand in the list on the left (start-pc.js), and some come later (playtest)
+    const foot = clip('menu-hover-foot.mp3', 0.5);
+    el.addEventListener('mouseover', (e) => { const f = e.target.closest('.mb-fl .mb-f, .st-side2 :is(.mb-f, .mb-dc)'); if (f && !f.contains(e.relatedTarget)) foot(); });
     const click = clip('menu-click.mp3', 0.25); // (the volumes even out how loud the recordings are: all about as loud as "find opponent")
     el.addEventListener('click', (e) => { if (e.target.closest('button, a[href], [role="button"], label, select, input[type="checkbox"]')) click(); }, true);
   });

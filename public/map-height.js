@@ -114,10 +114,17 @@ export function squareKind(rel, i, j) {
   if (k && rel.steps.length) for (const s of rel.steps) if (inside(s, (i + 0.5) * HP, (j + 0.5) * HP, HP / 2)) return 1;
   return k;
 }
-/** The part of his pace a man on foot keeps at a place: on stairs all of it, on a ladder little, on a steep slope SLOPE.pace, else all. */
+/** A bump (Bene 01.01.2027: it must not matter to a man on foot): the ground round a steep square rises less than a man is tall within 100 units to each side. The numbers chosen by the AI. */
+const BUMP = { z: 68, n: 2 };
+function isBump(f, x, y) {
+  const ci = Math.floor(x / HP), cj = Math.floor(y / HP); let lo = 1e9, hi = -1e9;
+  for (let j = Math.max(0, cj - BUMP.n); j <= Math.min(f.rows - 1, cj + 1 + BUMP.n); j++) for (let i = Math.max(0, ci - BUMP.n); i <= Math.min(f.cols - 1, ci + 1 + BUMP.n); i++) { const z = f.z[j * f.cols + i]; if (z < lo) lo = z; if (z > hi) hi = z; }
+  return hi - lo < BUMP.z;
+}
+/** The part of his pace a man on foot keeps at a place: on stairs all of it, on a ladder little, on a steep slope SLOPE.pace (not on a mere bump), else all. */
 export function paceAt(rel, x, y) {
   for (const s of rel.steps) if (inside(s, x, y)) return s.pace;
-  return slopeAt(rel.f, x, y) > SLOPE.steep ? SLOPE.pace : 1;
+  return slopeAt(rel.f, x, y) > SLOPE.steep && !isBump(rel.f, x, y) ? SLOPE.pace : 1;
 }
 /** Does the ground hide (bx, by, bz) from (ax, ay, az)? Heights are absolute (ground + eye). A point of the line under the ground between the two ends blocks;
  *  the two ends themselves never do (a unit is not hidden by the slope it stands on). */

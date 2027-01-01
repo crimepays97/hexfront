@@ -20,6 +20,7 @@ import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDr
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { gain, hasLevels, levelBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
 import { XP } from "./xp.js";
+import { TAC_NEW, isTacNew, tacNewStep, tacPlace } from "./tac-new.js";
 import { FIT, fitFx, matchFits } from "./fits.js";
 import { payIn, spentOf } from "./ledger.js";
 import { segDist, wireEnds, WIRE } from "./wire.js";
@@ -31,7 +32,7 @@ import { TUN, tunLen, tunPrice } from "./tunnel.js";
 import { hasVip, vipOf } from "./vip.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, orderKeys, studyCount, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
-import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, tacOpen, TIER, TIER_ALT, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
+import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, TAC_KEYS, tacOpen, TIER, TIER_ALT, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
 import { ORDER, SQUAD, squadLine, squadSpots } from "./squad.js";
 import { cleanBases, homeMid, spansOf } from "./base-place.js";
 import { recDoor, recStep } from "./recruit-house.js";
@@ -245,8 +246,8 @@ const newStats = (players) => {
   for (const k of ["hired", "smug", "smugPay", "extorted", "income", "oilSales", "oilSold", "oilMade", "oilUsed", "given", "gnssPaid", "chipSales", "extra"]) st[k] = n.map(() => 0);
   return st;
 };
-/** The four tactical strikes; each side takes two of them into the match (`opts.tactics`, chosen after the faction). */
-export const TACTICS = ["strike", "emp", "gunship", "nuke"];
+/** The tactical strikes (the last four: tac-new.js); each side takes two of them into the match (`opts.tactics`, chosen after the faction). */
+export const TACTICS = TAC_KEYS;
 /** Why this side cannot launch the atom bomb: "used" (one per match), "" = ready. It needs no building (Bene 23.12.2026, V658). */
 export const nukeBlock = (b, team) => (b.nukeAt[team] >= 0 ? "used" : "");
 /** What the next gunship costs this side: the card price, times RT.tacGrow for every one it has already called in. */
@@ -577,7 +578,7 @@ export function rtApply(b, team, a) { // team: the player (one against one the s
   return err;
 }
 /** Orders that show up as marks on the time axis of the statistics page. */
-const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss" };
+const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", para: "para", recon: "recon", drive: "drive", mines: "mines", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss" };
 function applyOne(b, team, a) {
   if (b.over) return "over";
   if (b.tug) return tugApply(b, team, a);
@@ -665,7 +666,18 @@ function applyOne(b, team, a) {
     const made = (two ? [[a.x, a.y, 0], [a.x2, a.y2, Math.round(STRIKE.second / DT)]] : [[a.x, a.y, 0]]).map(([x, y, off]) => ({ id: b.nid++, ...mark(b, team), x, y, tick: b.tick + off, bombs: strikeBombs({ team: sideOf(team), x, y }), ...(off ? { nd: 1 } : {}) })); // nd: the second run of one order (its tick lies ahead: the jet event and the bomb follow from it)
     b.bombs = [...b.bombs.slice(b.bomb), ...made.flatMap((s) => s.bombs.map((o) => ({ ...o, tick: o.tick + s.tick })))].sort((p, q) => p.tick - q.tick);
     b.bomb = 0;
-    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 720), ...made];
+    b.strikes = [...b.strikes.filter((s) => b.tick - s.tick < 900), ...made];
+    return null;
+  }
+  if (isTacNew(a?.type)) { // the strikes of tac-new.js: one rule for all of them
+    const key = a.type;
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y) || a.x < 0 || a.x > b.w || a.y < 0) return "bad";
+    if (tacNewWait(b, team, key) > 0) return "cool";
+    if (b.money[team] < tacPrice(b, team, key)) return "money";
+    b.tacAt = { ...b.tacAt, [key]: b.money.map((_, i) => (i === team ? b.tick : b.tacAt?.[key]?.[i] ?? -1e9)) }; // new objects: rtPreview works on a shallow copy
+    payStrike(b, team, key);
+    b.st = { ...b.st, placed: bumpKey(b.st.placed, team, key, 1) };
+    b.tacs = [...(b.tacs ?? []), { id: b.nid++, key, ...mark(b, team), x: tacPlace(key, sideOf(team), a.x, b.w), y: a.y, tick: b.tick }];
     return null;
   }
   if (a?.type === "gunship") {
@@ -1207,6 +1219,8 @@ export const gnssPrice = (b, team) => RT.gnssCost * (b.fac?.[team]?.gnss ?? 1);
 export const gnssLockOf = (b, team) => RT.gnssLock;
 /** Cooldown of a tactic in ticks (the research that shortened it is gone, 19.12.2026). */
 export const coolOf = (b, team, base) => base;
+/** Seconds until this player may order one of the strikes of tac-new.js again. */
+export const tacNewWait = (b, team, key) => Math.max(0, Math.ceil(((b.tacAt?.[key]?.[team] ?? -1e9) + coolOf(b, team, TAC_NEW[key].cool * 60) - b.tick) * DT));
 
 /** Income per second of a team now. */
 /** The deployment limit of a team: 30, and 40 while its Cartel boss is moved in (Bene 18.12.2026). */
@@ -1322,6 +1336,7 @@ export function rtStep(b, ev = []) {
     if (e.tick === b.tick) ev.push({ k: "empset", x: e.x, y: e.y, team: e.team });
     if (b.tick - e.tick === Math.round(EMP.delay / DT)) ev.push({ k: "emphit", x: e.x, y: e.y, team: e.team });
   }
+  tacNewStep(b, ev, (team, key, x, y) => putCard(b, team, key, x, y, ev, { n: 0, p: 0, u: {} }), (u) => { foldUnit(b.st, u, false); foldStat(b, u); });
   harden(b);
   mendFits(b);
   stepBattle(b, ev);
@@ -1450,7 +1465,7 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h && (a.x2 === undefined || (Number.isFinite(a.x2) && a.x2 >= 0 && a.x2 <= max.w && Number.isFinite(a.y2) && a.y2 >= 0 && a.y2 <= max.h));
-  if (a?.type === "emp") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "emp" || isTacNew(a?.type)) return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
@@ -1513,6 +1528,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     bossmove: () => ({ type: "bossmove", k: a.k }),
     give: () => ({ type: "give", res: a.res, amount: a.amount, to: a.to }),
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
+    ...(isTacNew(a.type) ? { [a.type]: () => ({ type: a.type, x: Math.round(a.x), y: Math.round(a.y) }) } : {}),
     research: () => ({ type: "research", key: a.key }),
     strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y), ...(a.x2 !== undefined ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     gunship: () => ({ type: "gunship" }),

@@ -28,6 +28,8 @@ Alle Zahlen dieses Abschnitts sind von der KI gewählt, soweit nicht „Bene“ 
 | Steil | über 40 % bis 100 % (45°) | alles, was nicht auf Rädern oder Ketten fährt | zu Fuß -30 % |
 | Klippe | über 100 % | niemand | – |
 
+**Bodenwellen (Bene, 01.01.2027):** Steigt der Boden im Umkreis von 3 m um weniger als 2 m, bremst auch eine steile Stelle niemanden zu Fuß. Für Fahrzeuge ändert sich nichts. Auf Editor-Karten bleiben Soldaten nur noch nahe an Häusern (5 m) zum Umsehen stehen, nicht mehr im freien Gelände zwischen den Ortsteilen. Umkreis, 2 m und 5 m von der KI gewählt. Test `test/bodenwellen.test.ts`.
+
 Am Steilhang darf, was nicht `wheeled` ist (`sim.js`): Infanterie, der Berittene Guerillero und der Macheten-Biker. Gesperrt ist er für jedes gepanzerte Fahrzeug und jede riesige Einheit; das sind dieselben, die heute nicht durch schmale Gassen passen. Von der KI gewählt: Reiter und Biker zählen wie Infanterie.
 
 **Aufstiege (Bene: Bauteile im Editor, in der Partie baut niemand)**

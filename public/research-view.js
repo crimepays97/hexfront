@@ -4,7 +4,7 @@ import { pinBtn } from './trade-win.js';
 import { kmh, metres } from './metres.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { statIcon } from './stat-icons.js';
-import { rangeUp, statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
+import { rangeUp, speedAlt, statSources, statsFor, WEAPONS, UNITS, SCRAP, MINE, NAR, NARK, LAZ, SANIS } from './sim.js';
 import { TUN } from './tunnel.js';
 import { RT, hpFactor, chipRate, extortPer, oilMul, researchIncome } from './rt.js';
 import { cardName, unitChips, RECRUIT, REK } from './rt-cards.js';
@@ -17,9 +17,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const money = (n, lang) => `${Math.round(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')} $`;
 const T = {
   de: { bld: { head: 'Gebäude', fact: (n) => `Fahrzeugfabrik Stufe ${n}`, airf: (n) => `Flugplatz Stufe ${n}`, meth: () => 'Drogenlabor', sat: () => 'Satellitenstation' }, title: 'Forschung', hq: 'Hauptgebäude', close: 'Schließen', done: 'erforscht', req: 'braucht', fork: 'Weiche', or: 'oder', lock: 'gesperrt', noAir: 'Flugplatz Stufe 3 fehlt (Gebäude-Menü)', noSat: 'Satellitenstation fehlt (Gebäude-Menü)', wait: 'Schon zwei Forschungen laufen', forkTitle: 'Entscheidung', forkSub: 'Nur EINE dieser beiden Forschungen ist möglich. Wer eine erforscht, sperrt die andere für immer.', forkOr: 'ODER', forkNeeds: 'Voraussetzung', branchHint: 'Von oben nach unten erforschen: jede Stufe baut auf der vorigen auf.', allHint: 'Für alle Fraktionen', tierSub: ['Grundlagen', 'Aufbauend', 'Spitze'], legend: { ready: 'bereit', done: 'erforscht', locked: 'noch gesperrt' }, noMeth: 'Drogenlabor fehlt (Gebäude-Menü, 2.000.000 $)', noFact: (n) => (n > 1 ? `Fahrzeugfabrik Stufe ${n} nötig (Gebäude-Menü)` : 'Fahrzeugfabrik fehlt (Gebäude-Menü, 250.000 $)'), air: 'braucht 3 Landeplätze am Flugplatz', poor: 'zu wenig Geld', go: 'Erforschen', sec: 's', tier: ['Stufe I', 'Stufe I', 'Stufe II'], // the two upper rows count as one tier, the decision below as the second (Bene 23.12.2026)
-    radio: 'Funkaufklärung: Taktiken des Gegners', none: 'noch nichts bekannt', cd: 's Abklingzeit', ready: 'bereit', used: 'verbraucht', tact: { strike: 'Luftschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atombombe' } },
+    radio: 'Funkaufklärung: Taktiken des Gegners', none: 'noch nichts bekannt', cd: 's Abklingzeit', ready: 'bereit', used: 'verbraucht', tact: { strike: 'Luftschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atombombe', para: 'Fallschirmabwurf', recon: 'Radaraufklärung', drive: 'Drive-by', mines: 'Minenfeld' } },
   en: { bld: { head: 'Building', fact: (n) => `Vehicle factory level ${n}`, airf: (n) => `Airfield level ${n}`, meth: () => 'Drug lab', sat: () => 'Satellite station' }, title: 'Research', hq: 'Head quarters', close: 'Close', done: 'researched', req: 'needs', fork: 'Fork', or: 'or', lock: 'locked', noAir: 'Airfield level 3 missing (building menu)', noSat: 'Satellite station missing (building menu)', wait: 'Two researches are already running', forkTitle: 'Decision', forkSub: 'Only ONE of these two researches is possible. Researching one locks the other for good.', forkOr: 'OR', forkNeeds: 'Requires', branchHint: 'Research from top to bottom: every tier builds on the one before.', allHint: 'For every faction', tierSub: ['Basics', 'Advanced', 'Top'], legend: { ready: 'ready', done: 'researched', locked: 'still locked' }, noMeth: 'Drug lab missing (building menu, 2,000,000 $)', noFact: (n) => (n > 1 ? `Vehicle factory level ${n} needed (building menu)` : 'Vehicle factory missing (building menu, $400,000)'), air: 'needs 3 landing places at the airfield', poor: 'not enough money', go: 'Research', sec: 's', tier: ['Tier I', 'Tier I', 'Tier II'],
-    radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', used: 'used up', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke' } },
+    radio: 'Signals intelligence: enemy tactics', none: 'nothing known yet', cd: 's cooldown', ready: 'ready', used: 'used up', tact: { strike: 'Air strike', emp: 'EMP', gunship: 'Gunship', nuke: 'Nuke', para: 'Parachute drop', recon: 'Radar scan', drive: 'Drive-by', mines: 'Minefield' } },
 };
 export const researchText = (lang) => (lang === 'de' ? T.de : T.en);
 
@@ -58,7 +58,7 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
   if (k === 'schmier') { const at = (n) => researchIncome({ ...res, hz: { n: [n, 0] }, money: [0] }, 0); return [['house', `+${num(at(1))}/s`, null, `${num(at(1))} $/s`, ['Je gehaltenem Haus', 'Per held house']], ['cap', `${num(at(1e4))}/s`, null, `${num(at(1e4))} $/s`, ['Höchstens', 'At most']]]; }
   if (k === 'konto') { const at = (m) => researchIncome({ ...res, money: [m] }, 0), share = `${num(at(1e4) / 100)} %`; return [['money', `+${share}`, null, `${share}/s`, ['Zins je Sekunde', 'Interest per second']], ['cap', `${num(at(1e12))}/s`, null, `${num(at(1e12))} $/s`, ['Höchstens', 'At most']]]; }
   if (k === 'erpresserring') { const was = extortPer({ research: [{ spot }] }, 0), now = extortPer({ research: [{ [k]: true, spot }] }, 0); return [['money', `+${num(now - was)}/s`, `${num(was)} $/s`, `${num(now)} $/s`, ['Je Erpresser', 'Per racketeer']]]; }
-  if (k === 'fracht') { const now = RT.shardValue * 1.5, s = WEAPONS.smu.s, up = statSources().RSTAT.smu.find(([r]) => r === k)[1].s; return [rise('money', now / RT.shardValue, ['Wert je Splitter', 'Value per shard']), ['speed', `+${kmh(up, lang)}`, kmh(s, lang), kmh(s + up, lang)]]; }
+  if (k === 'fracht') { const now = RT.shardValue * 1.5, whole = spot ? speedAlt : (x) => x, s = whole(WEAPONS.smu.s), up = whole(statSources().RSTAT.smu.find(([r]) => r === k)[1].s); return [rise('money', now / RT.shardValue, ['Wert je Splitter', 'Value per shard']), ['speed', `+${kmh(up, lang)}`, kmh(s, lang), kmh(s + up, lang)]]; }
   if (k === 'westen') return [rise('hp', hpFactor({ westen: 1 }, { card: 'uzi' }), ['Leben', 'Health'])];
   if (k === 'kuh') return ['nar', 'bik'].map((u) => { const hp = u === 'nar' ? UNITS.nar.hp : UNITS.bik.hp, x = hpFactor({ kuh: 1 }, { card: u }); return ['hp', more(x), hp, Math.round(hp * x), [`Leben ${cardName(u, 'de')}`, `Health ${cardName(u, 'en')}`]]; });
   if (k === 'killer') { const x = (NARK.d / NARK.cd) / (NAR.d / NAR.cd); return [['dmg', more(x), pct(100), pct(Math.round(x * 100)), ['Feuerkraft (Sicarios an Bord)', 'Firepower (Sicarios aboard)']], ['range', `+${len(NARK.r - NAR.r)}`, ...[NAR.r, NARK.r].map((r) => len(r + (spot ? rangeUp({ t: 'nar' }) : 0)))]]; }
@@ -71,13 +71,13 @@ export function symbolStats(k, unit, lang = 'de', spot) { // spot: Classic Alter
     const row = (u) => statSources().RSTAT[u].find(([r]) => r === k)[1].set, salvo = row('eli').salvo, cd = row('snk').cd, secs = (n) => `${num(n)} s`;
     return [['rate', more(salvo / WEAPONS.eli.salvo), WEAPONS.eli.salvo, salvo, ['Schüsse je Salve (Elite)', 'Shots per burst (elite)']], ['reload', `−${secs(WEAPONS.snk.cd - cd)}`, secs(WEAPONS.snk.cd), secs(cd), ['Nachladen (Ochotnik)', 'Reload (Ochotnik)']]];
   }
-  const up = spot && WEAPONS[unit] ? rangeUp({ t: 'sol', w: unit }) : 0, base = WEAPONS[unit], rs = statSources().RSTAT[unit]?.find(([r]) => r === k)?.[1] ?? {}, hp = hpFactor({ [k]: 1 }, { card: unit }), out = [];
+  const up = spot && WEAPONS[unit] ? rangeUp({ t: 'sol', w: unit }) : 0, base = WEAPONS[unit], sp = spot ? speedAlt : (x) => x, rs = statSources().RSTAT[unit]?.find(([r]) => r === k)?.[1] ?? {}, hp = hpFactor({ [k]: 1 }, { card: unit }), out = [];
   const add = (key, after, was, pct) => out.push([key, pct ? `+${Math.round((after / was - 1) * 100)} %` : `+${Math.round(after - was)}`, Math.round(was), Math.round(after)]);
   if (hp > 1) add('hp', base.hp * hp, base.hp, false);
   if (rs.r) out.push(['range', `+${len(rs.r)}`, len(base.r + up), len(base.r + up + rs.r)]);
   if (rs.dm) add('dmg', base.d * rs.dm, base.d, true);
-  if (rs.sm) out.push(['speed', `+${Math.round((rs.sm - 1) * 100)} %`, kmh(base.s, lang), kmh(base.s * rs.sm, lang)]);
-  if (rs.s) out.push(['speed', `+${kmh(rs.s, lang)}`, kmh(base.s, lang), kmh(base.s + rs.s, lang)]);
+  if (rs.sm) out.push(['speed', `+${Math.round((rs.sm - 1) * 100)} %`, kmh(sp(base.s), lang), kmh(sp(base.s) * rs.sm, lang)]);
+  if (rs.s) out.push(['speed', `+${kmh(sp(rs.s), lang)}`, kmh(sp(base.s), lang), kmh(sp(base.s) + sp(rs.s), lang)]);
   if (rs.cdm) out.push(['rate', `+${Math.round((1 / rs.cdm - 1) * 100)} %`, Math.round(10 / base.cd) / 10, Math.round(10 / (base.cd * rs.cdm)) / 10]); // fire rate: shots per second, one decimal
   return out;
 }

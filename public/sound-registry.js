@@ -101,6 +101,8 @@ export const REGISTRY = [
   S('darx', 'blasts', 'DARIA: Einschlag', 'DARIA: impact', 'daria.mp3'),
   S('masi', 'blasts', 'Mastodon, Einschlag', 'Mastodon impact', 'mastodon-hit.mp3'),
   Y('masx', 'blasts', 'Raketenschlag, Einschlag', 'Rocket strike impact'),
+  Y('sonar', 'blasts', 'Radaraufklärung', 'Radar scan'),
+  Y('chute', 'blasts', 'Fallschirmabwurf: Absprung und Landung', 'Parachute drop: jump and landing'),
   Y('empset', 'blasts', 'EMP, Aufbau', 'EMP charge'),
   Y('emphit', 'blasts', 'EMP, Treffer', 'EMP hit'),
   Y('whi', 'blasts', 'Pfeifen (Artillerie)', 'Whistle (artillery)'),

@@ -14,13 +14,13 @@ const DESK = 0.74, WX0 = -2.1, WX1 = 2.2, WZ0 = -1.9, WZ1 = 2.5, H = 2.55, DZ0 =
 const WIDE = 1.3; // the picture of the field is taken wider than the screen shows, so that the player can scroll in it
 
 // ----- the posters -----
-function posterOrders(g, w, h) { // "Give Orders & Capture"
+function posterOrders(g, w, h) { // "Bark Orders & Capture"
   let q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#1a0f0c'); q.addColorStop(0.45, '#a33416'); q.addColorStop(0.68, '#f0a034'); q.addColorStop(0.7, '#2a1c12'); q.addColorStop(1, '#0c0907'); g.fillStyle = q; g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(255,214,120,.9)'; g.beginPath(); g.arc(w * 0.68, h * 0.55, 62, 0, 7); g.fill();
   g.strokeStyle = 'rgba(255,220,150,.35)'; g.lineWidth = 3; for (const r of [120, 190, 260]) { g.beginPath(); g.arc(w * 0.5, h * 0.42, r, 0, 7); g.stroke(); } g.beginPath(); g.moveTo(w * 0.5, h * 0.12); g.lineTo(w * 0.5, h * 0.68); g.moveTo(20, h * 0.42); g.lineTo(w - 20, h * 0.42); g.stroke();
   g.fillStyle = '#120c09'; for (const [x, y, s] of [[90, 545, 0.55], [420, 560, 0.5]]) { g.save(); g.translate(x, y); g.scale(s, s); g.fillRect(-60, 0, 14, 110); g.beginPath(); g.moveTo(-90, 0); g.quadraticCurveTo(-54, 34, -18, 0); g.lineTo(-54, -46); g.fill(); g.restore(); } // radar dishes
   g.save(); g.translate(w * 0.47, h * 0.75); g.fillStyle = '#0a0705'; g.beginPath(); g.moveTo(-190, 40); g.lineTo(-165, -14); g.lineTo(170, -14); g.lineTo(200, 40); g.lineTo(165, 82); g.lineTo(-165, 82); g.fill(); g.beginPath(); g.moveTo(-95, -14); g.lineTo(-70, -76); g.lineTo(62, -76); g.lineTo(96, -14); g.fill(); g.lineWidth = 17; g.strokeStyle = '#0a0705'; g.beginPath(); g.moveTo(60, -50); g.lineTo(262, -92); g.stroke(); g.fillStyle = '#3a2413'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(-138 + i * 55, 50, 20, 0, 7); g.fill(); } g.restore();
-  g.textAlign = 'center'; g.fillStyle = '#ffd23c'; g.font = "900 92px Impact,'Arial Black',sans-serif"; g.fillText('GIVE ORDERS', w / 2, 108, w - 44); g.fillStyle = '#fff'; g.font = "900 60px Impact,'Arial Black',sans-serif"; g.fillText('&', w / 2, 166); g.fillStyle = '#ffd23c'; g.font = "900 104px Impact,'Arial Black',sans-serif"; g.fillText('CAPTURE', w / 2, 262, w - 44);
+  g.textAlign = 'center'; g.fillStyle = '#ffd23c'; g.font = "900 92px Impact,'Arial Black',sans-serif"; g.fillText('BARK ORDERS', w / 2, 108, w - 44); g.fillStyle = '#fff'; g.font = "900 60px Impact,'Arial Black',sans-serif"; g.fillText('&', w / 2, 166); g.fillStyle = '#ffd23c'; g.font = "900 104px Impact,'Arial Black',sans-serif"; g.fillText('CAPTURE', w / 2, 262, w - 44);
   g.fillStyle = '#e8d8b8'; g.font = "600 24px 'Arial Narrow',Arial,sans-serif"; g.fillText('BUILD THE BASE. HOLD THE LINE.', w / 2, h - 34, w - 60);
 }
 function posterKingdoms(g, w, h) { // "Time of Kingdoms"

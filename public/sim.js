@@ -26,6 +26,7 @@ import { SIT, sitHit, sitPen, sitSight } from "./situation.js";
 import { REKGUN } from "./rek.js";
 import { roleStats, tugKey, tugStats } from "./tug-stats.js";
 import { eventRules, eventStats } from "./tug-events.js";
+import { rideStep } from "./tac-new.js";
 import { capacity as campCap, roleOf as campRole, slotPos as campSlot } from "./camp-form.js";
 
 export const W = 2400; // field 1.5x the old 1600 x 900: more room, units keep their size
@@ -299,7 +300,8 @@ export const REPAIR = 0.7;
 export const CLEANUP_SECONDS = 12;
 // one bomb (Bene 23.12.2026): 300 in the whole target circle. from/to: seconds after the order until it hits (so long the pilot's call and the approach last, strike-sfx.js);
 // fall: how long the bomb falls; pre/past: the jet shows up `pre` s before the impact and is over the target `past` s after it (view only)
-export const STRIKE = { r: 230, splash: 230, dmg: 300, bombs: 1, from: 5.5, to: 5.5, fall: 1.2, pre: 2.6, past: 0.2, cruise: 1800, height: 960, edge: 700, second: 1 }; // second: in the new Classic an air strike has two marks, the second bomb comes this many seconds after the first (Bene 31.12.2026)
+// 8 s since 01.01.2027 (Bene: a skilled player has to be able to get out; before: 5.5). Measured: from the middle of the circle every ground unit is out 1.1 to 2.6 s after the order to retreat (test/luftschlag-warnung.test.ts).
+export const STRIKE = { r: 230, splash: 230, dmg: 300, bombs: 1, from: 8, to: 8, fall: 1.2, pre: 2.6, past: 0.2, cruise: 1800, height: 960, edge: 700, second: 1 }; // second: in the new Classic an air strike has two marks, the second bomb comes this many seconds after the first (Bene 31.12.2026)
 /** The gunship: `secs` over the map, two guns fired by hand. A light burst is `rounds` small shells close together, the heavy gun one
  *  big one. `every`: ticks between two shots of a gun, `flight`: ticks from the shot to the impact. */
 export const GUNSHIP = {
@@ -441,6 +443,16 @@ export const RANGE_ALT = {
 const cardOf = (u) => (u.card === "rek" ? "rek" : WEAPONS[u.w] ? (WEAPONS[u.w].boss ? "bos" : u.w) : u.t), gunOf = (k) => (k in REKS ? REKS[k] : WEAPONS[k] ?? UNITS[k]), REKS = { rek: REKGUN };
 /** How much farther this unit reaches in the new Classic than its base number says. */
 export const rangeUp = (u) => { const k = cardOf(u), m = RANGE_ALT[k]; return m ? m * 34 - gunOf(k).r : 0; };
+/** Speeds only in the new Classic: every unit moves at a whole number of km/h (Bene 01.01.2027), rounded from UNITS / WEAPONS; 1 km/h = 34 / 3.6 units per second. A research that adds a fixed speed adds 1 km/h; what adds per cent (research, level, strategy) still counts exactly, on top of the whole number. */
+const KMH = 34 / 3.6;
+export const speedAlt = (s) => Math.round(s / KMH) * KMH;
+const WHOLE = new WeakMap();
+function wholeSpeed(d) {
+  if (!d.s) return d;
+  let o = WHOLE.get(d);
+  if (!o) WHOLE.set(d, (o = { ...d, s: speedAlt(d.s) }));
+  return o;
+}
 const RANGEUP = new WeakMap();
 function farStats(d, up) {
   let o = RANGEUP.get(d);
@@ -505,6 +517,7 @@ function fitStats(d, code) {
 }
 function statsNow(b, u) {
   let d = withSpeed(b.tug ? tugStats(statsOf(u.t, u.w), tugKey(u)) : statsOf(u.t, u.w), u.t === "bmb" ? 1 : (b.fac?.[own(u)]?.spd ?? 1)); // the bomber always flies at its own speed: no faction multiplier, no march bonus, no research
+  if (b.research?.[own(u)]?.spot) d = wholeSpeed(d); // the new Classic: whole km/h
   if (b.tug?.v2) d = roleStats(d, tugKey(u)); // "Tauziehen", new rules: range and damage by the role of the card
   { const fr = b.fac?.[own(u)]?.range; if (fr && d.r > 0 && !UNITS[u.t]?.bld) { let x = RANGED.get(d); if (!x || x.r !== d.r + fr) RANGED.set(d, (x = { ...d, r: d.r + fr })); d = x; } } // b.fac[].range: what-if knob of tools/ only; a faction's range belongs in the base numbers of its units (Ben 23.12.2026)
   if (u.card === "rek") d = rekStats(d);
@@ -531,7 +544,7 @@ function statsNow(b, u) {
     if (m.cdm) o.cd *= m.cdm;
     if (m.sm) o.s *= m.sm;
     if (m.r) o.r += m.r;
-    if (m.s) o.s += m.s;
+    if (m.s) o.s += r.spot ? speedAlt(m.s) : m.s;
   }
   c.set(ck, { base: d, out: o });
   return o;
@@ -1506,6 +1519,7 @@ function researchHit(b, o, amount, src) {
   return amount;
 }
 /** One hit on a unit. `raw`: no armour (Panzerung) - for effects that are a share of the max HP or that burn over time (fallout, atom bomb ground, Molotov fire), never for a weapon hit. */
+export { fire as shoot, roll }; // for the riders of the drive-by (tac-new.js)
 export { damage as hurt }; // for the situation card "Sprengfalle" (houses.js)
 function damage(b, o, amount, src, raw) {
   if (o.hp <= 0 || UNITS[o.t].wire || o.ghost || o.safe) return;
@@ -1702,6 +1716,10 @@ export function stepBattle(b, ev) {
     let d = statsFor(b, u);
     const jam = jammed(b, u);
     if (jam) { const es = EMP.slow; d = { ...d, s: d.s * es, rs: d.rs && d.rs * es }; }
+    if (u.ride) { // a rider of the drive-by: only his own way (tac-new.js)
+      if (u.hp > 0) { u.cd -= dt; u.rc = Math.max(0, (u.rc || 0) - dt * 5); rideStep(b, u, jam ? EMP.slow : 1, dt, ev); }
+      continue;
+    }
     if (rel) d = onSlope(b, rel, u, d);
     u.cd -= dt * (!b.cxp && bossIn(b, own(u)) ? 1 + BOSS.fire : 1) * (u.born === undefined ? 1 : tugRush(b, u.team)); // tugRush: the assault of "Tauziehen"; the Cartel boss at home: every unit fires faster (new Classic: more commander XP instead, type-levels.js)
     if (u.rc) u.rc = Math.max(0, u.rc - dt * 5);
@@ -1852,9 +1870,11 @@ export function stepBattle(b, ev) {
   if (rel) cityAsk(false);
   for (const u of b.units) {
     if (u.home) continue;
+    if (!u.ride) { // the riders of the drive-by come from outside the field
     if (!u.away && u.est === undefined && !u.haz) u.x = Math.max(28, Math.min((b.w ?? W) - 28, u.x));
     if (b.rt && !u.away && UNITS[u.t].noEnd) u.x = u.team === 0 ? Math.min(u.x, b.w - b.airLine) : Math.max(u.x, b.airLine);
     u.y = Math.max(5, Math.min(FH - 5, u.y));
+    }
     if (u.hp <= 0 && !u.dead) {
       u.dead = true;
       u.deadAt = b.tick;

@@ -7,7 +7,7 @@ html:root body.cu #bars,html:root body.cu #tmbar#tmbar,html:root body.cu #mini#m
 html:root body.cu #optBtn,html:root body.cu #spd,html:root body.cu #sn,html:root body.cu #menubtn,html:root body.cu :is(.cambtn,#viewbtn),html:root body.cu #tmbar#tmbar .tb-b,html:root body.cu #bandtabs .u2tab,html:root body.cu #autoqueue,html:root body.cu #wavebar,html:root body.cu .hb-tb,html:root body.cu .hb-card,html:root body.cu #console .rbox,html:root body.cu #console #cMoney{background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important;text-shadow:none !important}
 
 /* ---- the band over the whole width ---- */
-html:root body.cu.ui2 #bars,html:root body.cu.ui2.laycl #bars,html:root body.cu.ui2.laycl.ub-open #bars{zoom:var(--cu-z,1) !important;left:0 !important;right:0 !important;bottom:0 !important;height:192px !important;box-sizing:border-box;display:grid !important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:30px minmax(0,1fr);column-gap:14px !important;row-gap:8px !important;padding:8px 166px 7px 488px !important;border-width:1px 0 0 !important;border-radius:0 !important;overflow:visible !important;translate:none !important;scale:none !important}
+html:root body.cu.ui2 #bars,html:root body.cu.ui2.laycl #bars,html:root body.cu.ui2.laycl.ub-open #bars{zoom:var(--cu-b,var(--cu-z,1)) !important;left:0 !important;right:0 !important;bottom:0 !important;height:192px !important;box-sizing:border-box;display:grid !important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:30px minmax(0,1fr);column-gap:14px !important;row-gap:8px !important;padding:8px 166px 7px 488px !important;border-width:1px 0 0 !important;border-radius:0 !important;overflow:visible !important;translate:none !important;scale:none !important}
 html:root body.cu.ui2 #bandtabs{grid-area:1/1;display:flex !important;gap:8px;height:30px !important;border:0 !important;background:none !important;align-items:stretch}
 html:root body.cu.ui2 #bandtabs .u2tab{height:30px !important;padding:0 14px !important;font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif !important;letter-spacing:.02em !important;text-transform:none !important}
 html:root body.cu.ui2 #bandtabs .u2tab::after{display:none !important}
@@ -41,7 +41,7 @@ html:root body.cu.ui2 #bars#bars #hotbar .hb-lead>.hb-pts,html:root body.cu.ui2 
 /* ---- cards ---- */
 html:root body.cu.ui2 #bars#bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{position:relative;display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center;gap:0 !important;flex:1 1 0 !important;width:auto !important;max-width:92px;min-width:44px !important;height:110px !important;padding:3px !important;white-space:normal !important;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;box-sizing:border-box;overflow:visible !important;opacity:1}
 html:root body.cu.ui2 #bars#bars #sidebars .hb-card.hb-u,html:root body.cu.ui2 #bars#bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u{flex:0 0 78px !important;width:78px !important;height:139px !important}
-html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-art{position:relative !important;inset:auto !important;flex:0 0 54px;width:100%;border-radius:7px;background-size:cover !important;background-position:center !important;filter:none}
+html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-art{position:relative !important;inset:auto !important;flex:0 0 54px;width:100%;border-radius:7px;background-size:cover !important;background-position:center 12% !important;filter:none}
 html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-img{position:static;height:54px;align-items:center;color:var(--cu-ink)}
 html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-cu-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;order:1;width:100%;flex:0 0 26px;align-content:center;overflow:hidden;white-space:normal !important;font:12px/12.5px 'Bahnschrift SemiCondensed',Bahnschrift,'Segoe UI',sans-serif;text-align:center;color:var(--cu-ink);overflow-wrap:anywhere;hyphens:manual;text-transform:none;letter-spacing:0}
 html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-price{order:2;position:static !important;background:none !important;box-shadow:none !important;width:100%;height:14px;flex:0 0 14px;font:700 13px/14px 'Bahnschrift SemiCondensed',Bahnschrift,sans-serif !important;text-align:center;color:var(--cu-ink) !important;overflow:visible;text-shadow:none}
@@ -67,7 +67,7 @@ html:root body.cu.ui2 #bars#bars #hotbar .hb-tup:hover{box-shadow:0 0 0 2.5px va
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tup.hb-tpoor{filter:saturate(.35) brightness(.95)}
 
 /* ---- money, oil, chips at the very left ---- */
-html:root body.cu.ui2.laycl #console{z-index:36 !important;zoom:var(--cu-z,1);scale:none !important;translate:none !important;left:8px !important;bottom:7px !important;width:124px !important;height:177px !important;min-width:0 !important;max-width:none !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
+html:root body.cu.ui2.laycl #console{z-index:36 !important;zoom:var(--cu-b,var(--cu-z,1));scale:none !important;translate:none !important;left:8px !important;bottom:7px !important;width:124px !important;height:177px !important;min-width:0 !important;max-width:none !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
 html:root body.cu.ui2.laycl #console>:not(#cMain){display:none !important}
 html:root body.cu.ui2.laycl #console #cMain{display:flex;flex-direction:column;gap:5px;width:100%;height:100%;margin:0;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
 html:root body.cu.ui2.laycl #console #cMoney{order:0;flex:0 0 62px;margin:0;padding:6px 8px !important}
@@ -81,7 +81,7 @@ html:root body.cu.ui2.laycl #console .cu-t b{font:700 19px/21px 'Bahnschrift Sem
 html:root body.cu.ui2.laycl #console #cMoney .cu-t b{font-size:23px;line-height:28px}
 
 /* ---- the unit window, fixed in the band ---- */
-html:root body.cu.ui2.laycl #unitbox#unitbox{z-index:36 !important;zoom:var(--cu-z,1);left:140px !important;bottom:7px !important;width:340px !important;height:177px !important;translate:none !important;scale:none !important;display:grid !important;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:'view head' 'view stats' 'view boosts' 'view actions';column-gap:6px;padding:4px !important;box-sizing:border-box;overflow:hidden;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:11px !important;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;backdrop-filter:none !important}
+html:root body.cu.ui2.laycl #unitbox#unitbox{z-index:36 !important;zoom:var(--cu-b,var(--cu-z,1));left:140px !important;bottom:7px !important;width:340px !important;height:177px !important;translate:none !important;scale:none !important;display:grid !important;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:'view head' 'view stats' 'view boosts' 'view actions';column-gap:6px;padding:4px !important;box-sizing:border-box;overflow:hidden;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:11px !important;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;backdrop-filter:none !important}
 html:root body.cu.ui2.laycl #unitbox#unitbox[hidden]{display:none !important}
 html:root body.cu.ui2.laycl #unitbox#unitbox.empty{background:var(--cu-plate) !important}
 html:root body.cu #unitbox#unitbox .ub-main{display:contents}
@@ -123,7 +123,7 @@ html:root body.cu #unitbox#unitbox.menu .ub-stats{overflow-y:auto}
 
 /* ---- SPAWN at the right end of the band ---- */
 html:root body.cu.ui2.laycl #bars::after{content:'SPAWN';position:absolute;right:8px;bottom:7px;width:150px;height:137px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-idle);box-shadow:var(--cu-shadow);color:var(--cu-idle-ink);font:700 24px Bahnschrift,sans-serif;pointer-events:none}
-html:root body.cu.ui2.laycl #spawnpop{zoom:var(--cu-z,1);left:auto !important;top:auto !important;right:8px !important;bottom:7px !important;width:150px;height:137px;padding:0;transform:none !important;overflow:visible;z-index:36}
+html:root body.cu.ui2.laycl #spawnpop{zoom:var(--cu-b,var(--cu-z,1));left:auto !important;top:auto !important;right:8px !important;bottom:7px !important;width:150px;height:137px;padding:0;transform:none !important;overflow:visible;z-index:36}
 html:root body.cu.ui2.laycl #spawnbtn{display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px 5px;width:150px;height:137px;padding:0 6px;box-sizing:border-box;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-spawn);color:var(--cu-spawn-ink);box-shadow:var(--cu-shadow);font:700 20px/1.1 Bahnschrift,sans-serif}
 html:root body.cu.ui2.laycl #spawnbtn[hidden]{visibility:hidden;transform:none}
 html:root body.cu.ui2.laycl #spawnbtn:hover{box-shadow:0 0 0 3px var(--cu-select);filter:brightness(1.08)}
@@ -137,7 +137,7 @@ html:root body.cu.ui2.laycl #spawnbtn .sp-key{display:none}
 html:root body.cu.ui2.laycl #spawnbtn .sp-lbl{display:block;order:5;font:700 12px/1 Bahnschrift,sans-serif;padding:5px 12px;border-radius:7px;background:var(--cu-plate);color:var(--cu-ink);box-shadow:var(--cu-shadow)}
 
 /* ---- strategy at the left, minimap at the right, floating over the band ---- */
-html:root body.cu.ui2.laycl #tmbar#tmbar{zoom:var(--cu-z,1);scale:none !important;translate:none !important;left:10px !important;right:auto !important;top:auto !important;bottom:202px !important;width:76px !important;height:auto !important;box-sizing:border-box;padding:8px 0 10px !important;border-radius:14px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar{zoom:var(--cu-z,1);scale:none !important;translate:none !important;left:10px !important;right:auto !important;top:auto !important;bottom:calc(202px * var(--cu-r,1)) !important;width:76px !important;height:auto !important;box-sizing:border-box;padding:8px 0 10px !important;border-radius:14px !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-head{display:flex;align-items:center;justify-content:center;margin:0 5px 10px;min-height:24px;border-radius:7px;background:var(--cu-head) !important;color:var(--cu-head-ink) !important;border:0;letter-spacing:0 !important;font-size:12px !important;text-transform:none !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-head *{color:inherit !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-btns{display:flex;flex-direction:column;align-items:center;gap:9px}
@@ -145,7 +145,7 @@ html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b{width:40px !important;height:36px
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b svg{width:20px;height:20px;color:var(--cu-ink) !important;filter:none}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b.tb-on{background:var(--cu-head) !important;box-shadow:0 0 0 3px var(--cu-select) !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b.tb-on svg{color:var(--cu-head-ink) !important}
-html:root body.cu.ui2.laycl #mini{zoom:var(--cu-z,1);scale:none !important;translate:none !important;right:8px !important;bottom:202px !important;width:252px !important;box-sizing:border-box;padding:9px !important;border-radius:14px !important}
+html:root body.cu.ui2.laycl #mini{zoom:var(--cu-z,1);scale:none !important;translate:none !important;right:8px !important;bottom:calc(202px * var(--cu-r,1)) !important;width:252px !important;box-sizing:border-box;padding:9px !important;border-radius:14px !important}
 html:root body.cu.ui2.laycl #mini .mapw{width:100% !important;border-radius:7px;border:1px solid var(--cu-edge)}
 html:root body.cu.ui2.laycl #mini #ministrip{display:flex;gap:4px;margin-top:8px;padding:0;background:none;border:0}
 html:root body.cu.ui2.laycl #mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn){flex:1 1 auto;display:flex;align-items:center;justify-content:center;height:28px !important;min-height:0;padding:0 3px;text-transform:none;font:700 12px Bahnschrift,sans-serif}
@@ -285,7 +285,7 @@ html:root body.cu.ui2.laycl #mini#mini#mini #ministrip#ministrip :is(.cambtn,#vi
 html:root body.cu.ui2.laycl #topbar{background:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 html:root body.cu.ui2 #fps#fps{zoom:var(--cu-z,1);left:14px !important;top:54px !important;padding:0 !important;background:none !important;font:11px Bahnschrift,'Segoe UI',sans-serif !important;color:#f6ecd6 !important;text-shadow:0 1px 3px #000}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTick{display:none}
-html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar,html:root body.cu.ui2.laycl #mini#mini#mini{bottom:200px !important;border:0 !important;border-radius:22px !important;corner-shape:squircle;box-shadow:0 0 0 1px var(--cu-edge),0 2px 3px rgba(0,0,0,.35),0 12px 26px rgba(0,0,0,.38) !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar,html:root body.cu.ui2.laycl #mini#mini#mini{bottom:calc(200px * var(--cu-r,1)) !important;border:0 !important;border-radius:22px !important;corner-shape:squircle;box-shadow:0 0 0 1px var(--cu-edge),0 2px 3px rgba(0,0,0,.35),0 12px 26px rgba(0,0,0,.38) !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar{left:10px !important;width:72px !important;height:296px !important;padding:8px 0 0 !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-head{height:24px;min-height:24px;margin:0 7px 8px !important;border-radius:9px;corner-shape:squircle;font:700 11.5px/1 Bahnschrift,sans-serif !important;box-shadow:inset 0 1px 0 rgba(232,240,190,.42),var(--cu-shadow)}
 html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-btns{gap:6px !important}
@@ -360,7 +360,7 @@ html:root body.cu #unitbox#unitbox .ub-stats .ub-rows div{line-height:14px}
 html:root body.cu.ui2.laycl #bars::after{bottom:6px;height:138px}
 html:root body.cu.ui2.laycl #spawnpop,html:root body.cu.ui2.laycl #spawnbtn{height:138px}
 html:root body.cu.ui2.laycl #spawnpop{bottom:6px !important}
-html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar,html:root body.cu.ui2.laycl #mini#mini#mini{bottom:159px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar,html:root body.cu.ui2.laycl #mini#mini#mini{bottom:calc(159px * var(--cu-r,1)) !important}
 /* ---- the top box: wider, larger names, the clock small in a field of its own ---- */
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt{width:600px !important;height:118px !important}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt::before{height:52px}
@@ -376,3 +376,89 @@ html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox .rbox{padding:
 html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox .rbox:first-child{margin-left:3px !important}
 html:root body.cu.ui2.laycl #bars#bars #cuHelp{right:166px;top:7px}
 html:root body.cu.ui2 #scorebox#scorebox.sc-alt #koT{top:120px}
+
+/* ---- the picture over the whole card, the words on a veil at its foot (Bene 01.01.2027); units and the worker show the upright picture of the command center (--tall, hotbar.js) ---- */
+body.cu{--cu-veil:rgba(246,246,243,.86);--cu-veil2:rgba(246,246,243,.97)}
+body.cu.cu-night{--cu-veil:rgba(18,17,13,.8);--cu-veil2:rgba(18,17,13,.95)}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u{padding:0 0 3px !important;overflow:hidden !important}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u .hb-art{position:absolute !important;inset:0 !important;width:auto;height:auto;border-radius:8px;background-position:center top !important;z-index:0}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u .hb-art.hb-tall{background-image:var(--tall) !important}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u .hb-art::after{content:'' !important;display:block !important;position:absolute;inset:auto 0 0 0;height:60%;border-radius:0 0 8px 8px;background:linear-gradient(180deg,transparent,var(--cu-veil) 42%,var(--cu-veil2)) !important}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u :is(.hb-cu-name,.hb-price,.hb-chip){position:relative !important;z-index:1;padding-left:3px;padding-right:3px;box-sizing:border-box}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u .hb-cu-name{margin-top:auto !important}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u.hb-shut :is(.hb-cu-name,.hb-price,.hb-chip){color:var(--cu-ink) !important}
+/* the model fills its field whatever size it is drawn in (unit-stats.js showModel) */
+html:root body.cu #unitbox#unitbox#unitbox .ub-model canvas{width:100% !important;height:100% !important}
+/* a long line of the info window goes on in the next one instead of out of the window (unit-stats.js cardView) */
+html:root body.cu #unitbox#unitbox.card .ct-row.ct-wide{flex:0 0 100%;min-width:0;max-width:100%;box-sizing:border-box}
+html:root body.cu #unitbox#unitbox.card .ct-row.ct-wide>span{white-space:normal}
+html:root body.cu #unitbox#unitbox.card .ct-row.ct-wide b{margin-left:auto;min-width:0;white-space:normal;text-align:right}
+html:root body.cu #unitbox#unitbox.card .ct-row.ct-wide.ct-keep b{flex:none;white-space:nowrap}
+html:root body.cu.ui2 #bars#bars#bars .hb-card.hb-u .hb-cu-name{-webkit-line-clamp:3}
+/* a sheet or a menu with a picture: the picture stands at the left like the model of a card, the words beside it. Over them it was as high as the whole window and pushed every word out of it (Bene 01.01.2027) */
+html:root body.cu #unitbox#unitbox.sheet .ub-col:has(>.mi-pic),html:root body.cu #unitbox#unitbox.menu .im:has(>.im-pic){position:relative;padding-left:90px !important;min-height:100%;box-sizing:border-box}
+html:root body.cu #unitbox#unitbox :is(.mi-pic,.im-pic){position:absolute !important;left:0;top:0;width:82px !important;height:100% !important;margin:0 !important;border:0 !important;border-radius:7px;background-position:center;background-size:cover}
+html:root body.cu #unitbox#unitbox .mi-pic.mi-post{display:grid;place-items:center}
+html:root body.cu #unitbox#unitbox.sheet .mi-p{margin:.15em 0;line-height:1.2}
+/* a chosen unit: three rows of numbers, its upgrades as flowing words, the buttons side by side */
+html:root body.cu.ui2.laycl #unitbox#unitbox:not(.card,.sheet,.menu,.multi){grid-template-rows:26px auto minmax(0,1fr) auto}
+html:root body.cu #unitbox#unitbox:not(.card,.sheet,.menu,.multi) .ub-stats{overflow:visible}
+html:root body.cu #unitbox#unitbox .ub-stats .ub-rows{padding:0;border:0}
+html:root body.cu #unitbox#unitbox:not(.multi) .ub-boosts{max-height:none;overflow:hidden;padding:1px 2px !important;font-family:'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
+html:root body.cu #unitbox#unitbox .ub-boosts ul{display:block;max-height:none;overflow:visible;font-size:var(--bf,12px);line-height:1.2}
+html:root body.cu #unitbox#unitbox .ub-boosts li{display:inline;padding:0;border:0;font-size:inherit;line-height:inherit}
+html:root body.cu #unitbox#unitbox .ub-boosts li :is(b,i,span){display:inline;font-size:inherit}
+html:root body.cu #unitbox#unitbox .ub-boosts li :is(i,span)::before{content:' '}
+html:root body.cu #unitbox#unitbox .ub-boosts li span+span::before{content:', '}
+html:root body.cu #unitbox#unitbox .ub-boosts li+li::before{content:' · '}
+html:root body.cu.ui2.laycl #unitbox#unitbox .ub-actions.ub-many>*{flex:1 1 auto !important;width:auto !important;min-width:0}
+html:root body.cu #unitbox#unitbox .ub-actions.ub-many button{font-family:'Bahnschrift SemiCondensed',Bahnschrift,sans-serif;font-size:11px !important;letter-spacing:0 !important;text-transform:none !important;height:21px !important;padding:0 6px !important}
+html:root body.cu.ui2.laycl #unitbox#unitbox .ub-actions.ub-many>:is([data-up],.ub-rows){flex:1 1 100% !important}
+html:root body.cu #unitbox#unitbox .ub-actions.ub-many svg{width:13px;height:13px}
+html:root body.cu #unitbox#unitbox .ub-actions .ub-rows div{line-height:12px}
+/* several chosen units: every type has its tile, without scrolling */
+html:root body.cu #unitbox#unitbox.multi .ub-boosts{overflow:hidden;padding:4px 0 0 !important}
+html:root body.cu #unitbox#unitbox.multi .ub-tiles{height:100%;grid-template-columns:repeat(var(--tc,4),minmax(0,1fr));grid-template-rows:repeat(var(--tr,1),minmax(0,1fr));gap:4px}
+html:root body.cu #unitbox#unitbox.multi .ub-tile{height:auto;min-height:0;border-radius:6px}
+html:root body.cu #unitbox#unitbox.multi .ub-tile span{white-space:normal;overflow:visible;padding:8px 2px 2px;line-height:1.05;font-family:'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
+/* menus: no line ends in three dots; with many lines two columns */
+html:root body.cu #unitbox#unitbox .im-r small{white-space:normal;overflow:visible;line-height:1.08}
+html:root body.cu #unitbox#unitbox .im2 .im-list{grid-template-columns:1fr 1fr}
+html:root body.cu #unitbox#unitbox .im2 .im-r>i{width:1.5em}
+html:root body.cu #unitbox#unitbox.multi .ub-tile span{color:#fff !important}
+/* a menu has the whole window: the field of the model at the left stayed empty and took a third of its width */
+html:root body.cu.ui2.laycl #unitbox#unitbox.menu{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'stats' 'boosts' 'actions'}
+html:root body.cu #unitbox#unitbox.menu .im{padding:.35em .3em .2em;font-family:'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
+html:root body.cu #unitbox#unitbox.menu .im>button,html:root body.cu #unitbox#unitbox.menu .im :is(.tw-go,.tw-up){color:#fff;text-shadow:none}
+/* its words were made for the dark window: on the light one they were pale on white */
+html:root body.cu:not(.cu-night) #unitbox#unitbox.menu :is(.im-say,.im-r small,.tw-tile span,.tw-tile i,.tw-calc span){color:var(--cu-ink-soft)}
+html:root body.cu:not(.cu-night) #unitbox#unitbox.menu :is(.im-r em,.im-r>i,h4,.yw-sub,.yw-res i,.tw-call,.im-gift){color:#7a4f00}
+html:root body.cu:not(.cu-night) #unitbox#unitbox.menu :is(.im-r,.tw-tile,.yw-res,.tw-seg button){background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.22)}
+html:root body.cu:not(.cu-night) #unitbox#unitbox.menu .tw-seg button.on{background:#e6c98a;border-color:#a87a20}
+html:root body.cu:not(.cu-night) #unitbox#unitbox.menu :is(.good,.im-r.on em){color:#1f6b2a}
+html:root body.cu:not(.cu-night) #unitbox#unitbox.menu :is(.bad,.im-foe,.im-r.poor em){color:#a3271b}
+html:root body.cu:not(.cu-night) #unitbox#unitbox.menu .im-me{color:#1d5fae}
+/* a headline of a sheet has a line of its own */
+html:root body.cu #unitbox#unitbox.sheet .mi-h{flex:0 0 100%;box-sizing:border-box;margin-top:0}
+/* oil and chips: what comes out and the next level at the left, selling at the right */
+html:root body.cu #unitbox#unitbox.menu :is(.im-oil,.im-chip){display:grid;grid-template-columns:1fr 1fr;gap:0 .7em;align-content:start}
+html:root body.cu #unitbox#unitbox.menu .tw-zone{grid-column:1;margin:0;padding:0 0 .3em;border:0;min-width:0}
+html:root body.cu #unitbox#unitbox.menu .tw-sell{grid-column:2;grid-row:1/3}
+html:root body.cu #unitbox#unitbox.menu .tw-tile{padding:.15em .3em}
+html:root body.cu #unitbox#unitbox.menu .tw-calc{flex-wrap:wrap;gap:0 .3em}
+html:root body.cu #unitbox#unitbox.menu :is(.im>button,.tw-go,.tw-up){min-height:2em;margin-top:.3em}
+html:root body.cu #unitbox#unitbox.menu .im2 .im-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+html:root body.cu #unitbox#unitbox.menu .im2 .im-r{gap:.3em;padding:.06em .3em .1em .15em}
+html:root body.cu #unitbox#unitbox.menu .im2 .im-r :is(b,small){overflow-wrap:anywhere;hyphens:auto}
+html:root body.cu #unitbox#unitbox.menu .tw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+html:root body.cu #unitbox#unitbox.menu .tw-tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+html:root body.cu #unitbox#unitbox.menu .tw-tile{padding:.15em .25em}
+html:root body.cu #unitbox#unitbox .ub-actions .ub-rows{flex-wrap:wrap;gap:0 8px;padding:0;font-size:10px;font-family:'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
+html:root body.cu #unitbox#unitbox .ub-actions .ub-rows div{gap:4px}
+html:root body.cu #unitbox#unitbox .ub-time :is(b,i,span,small){color:#fff !important}
+html:root body.cu #unitbox#unitbox.multi .ub-tiles[style*="--tc:5"] .ub-tile span{font-size:9px}
+html:root body.cu #unitbox#unitbox.menu .im2 .im-r :is(b,small){overflow-wrap:normal}
+html:root body.cu #unitbox#unitbox.menu .im2 .im-r :is(b,em){font-size:.92em}
+html:root body.cu #unitbox#unitbox.menu .im2 .im-r>i svg{width:1.3em;height:1.3em}
+html:root body.cu #unitbox#unitbox.menu .im-oil .tw-tile span{font-size:.76em}
+html:root body.cu #unitbox#unitbox.multi .ub-tiles[style*="--tc:5"] .ub-tile span{font-size:8.5px;padding-inline:0}

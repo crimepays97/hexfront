@@ -34,7 +34,7 @@ describe("Shift + click on the symbol of a wave orders it again", () => {
 describe("window of a clicked unit", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("an own emplacement that can be upgraded shows the button with the short price (V717 stopped the display here)", async () => {
-    const el = (): any => { const kids: any = {}, cls = new Set<string>(); return { style: {}, dataset: {}, innerHTML: "", hidden: true, append() {}, setAttribute() {}, addEventListener() {}, querySelectorAll: () => [], querySelector(q: string) { return (kids[q] ??= Object.assign(el(), { parentElement: {} })); },
+    const el = (): any => { const kids: any = {}, cls = new Set<string>(); return { style: { setProperty() {}, removeProperty() {} }, dataset: {}, innerHTML: "", hidden: true, append() {}, setAttribute() {}, addEventListener() {}, querySelectorAll: () => [], querySelector(q: string) { return (kids[q] ??= Object.assign(el(), { parentElement: {} })); },
       classList: { add: (c: string) => cls.add(c), remove: (c: string) => cls.delete(c), contains: (c: string) => cls.has(c), toggle: (c: string, on: boolean) => (on ? cls.add(c) : cls.delete(c)) } }; };
     const made: any[] = [];
     vi.stubGlobal("document", { body: el(), addEventListener() {}, querySelector: () => null, getElementById: () => null, createElement: () => { const e = el(); made.push(e); return e; } });

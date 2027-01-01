@@ -1,11 +1,28 @@
 // goal-pick.js - choosing the goal of the strategy "conquer" (conquer.js, Bene 28.12.2026): while the player chooses, every possible goal glows (map-view3d.js glow) and carries a small arrow
-// that bobs up and down. No words over the field (Bene); what a goal is and gives stands in the info window while the mouse is over it. Only a display; the rules are in conquer.js.
+// that bobs up and down. Over the goal under the mouse a small banner says what the units will do there (Bene 01.01.2027; no other words over the field); what it gives stands in the info window. Only a display; the rules are in conquer.js.
 import { BOONS, boonTitle } from './boons.js';
 const NAMES = {
   de: { square: 'Stadtplatz', fuel: 'Tankstelle', mast: 'Funkmast', tower: 'Großer Funkturm', crate: 'Vorratsabwurf', house: 'Haus', block: 'Häuserblock' },
   en: { square: 'Town square', fuel: 'Filling station', mast: 'Radio mast', tower: 'Great radio tower', crate: 'Supply drop', house: 'House', block: 'City block' },
 };
 export const goalName = (kind, lang) => BOONS[kind] ? boonTitle(kind, lang) : NAMES[lang === 'de' ? 'de' : 'en'][kind];
+
+/** What the units will do at a goal, in a few words: "Häuserblock einnehmen", from the enemy "Fabrik erobern". foe: something of it belongs to the enemy. */
+export function goalTask(goal, foe, lang) {
+  const de = lang === 'de', name = goalName(goal.kind, lang);
+  if (goal.kind === 'crate') return de ? `${name} sichern` : `Secure ${name.toLowerCase()}`;
+  return de ? `${name} ${foe ? 'erobern' : 'einnehmen'}` : `${foe ? 'Capture' : 'Take'} ${name.toLowerCase()}`;
+}
+let flag = null;
+/** Every frame. text: of the banner, or null; p: [x, y] on the screen, its lower tip; foe: in the colour of an attack. It stays inside the window. */
+export function goalBanner(text, p, foe) {
+  if (!text || !p) { if (flag) flag.hidden = true; return; }
+  if (!flag) { flag = document.createElement('div'); flag.id = 'goalflag'; flag.setAttribute('role', 'status'); document.body.append(flag); }
+  if (flag.hidden || flag.textContent !== text) { flag.hidden = false; flag.textContent = text; flag.style.animation = 'none'; void flag.offsetWidth; flag.style.animation = ''; flag.half = flag.offsetWidth / 2 + 8; }
+  flag.classList.toggle('foe', !!foe);
+  const x = Math.max(flag.half, Math.min(innerWidth - flag.half, p[0])), y = Math.max(56, Math.min(innerHeight - 8, p[1]));
+  flag.style.left = `${Math.round(x)}px`; flag.style.top = `${Math.round(y)}px`;
+}
 
 let root = null, pickFn = null, over = null;
 /** The goal whose arrow is under the mouse (its id), or null. */

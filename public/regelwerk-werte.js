@@ -180,7 +180,8 @@ async function taktik() {
   const { STRIKE, EMP, GUNSHIP, NUKE, DT } = sim, { RT, TACTICS, tacPrice } = rtm;
   const sec = (t) => (t === undefined || DT === undefined ? undefined : Math.round(t * DT * 100) / 100);
   const pick = await load('tac-pick.js');
-  const EN = { strike: ['Luftschlag', 'Air strike'], emp: ['EMP', 'EMP'], gunship: ['Kampfflugzeug (Gunship)', 'Gunship'], nuke: ['Atombombe', 'Atom bomb'] };
+  const EN = { strike: ['Luftschlag', 'Air strike'], emp: ['EMP', 'EMP'], gunship: ['Kampfflugzeug (Gunship)', 'Gunship'], nuke: ['Atombombe', 'Atom bomb'], para: ['Fallschirmabwurf', 'Parachute drop'], recon: ['Radaraufklärung', 'Radar scan'], drive: ['Drive-by-Überfall', 'Drive-by'], mines: ['Minenfeld', 'Minefield'] };
+  const tn = await load('tac-new.js');
   const rows = {};
   for (const k of TACTICS) {
     const c = {};
@@ -189,6 +190,11 @@ async function taktik() {
     if (k === 'emp' && EMP) { set(c, 'cool', sec(RT.empCool)); set(c, 'delay', EMP.delay); set(c, 'secs', EMP.secs); set(c, 'r', EMP.r); set(c, 'slow', EMP.slow === undefined ? undefined : Math.round((1 - EMP.slow) * 100)); }
     if (k === 'gunship' && GUNSHIP) { set(c, 'grow', RT.tacGrow === undefined ? undefined : Math.round((RT.tacGrow - 1) * 100)); set(c, 'cool', sec(RT.gunCool)); set(c, 'secs', GUNSHIP.secs); }
     if (k === 'nuke' && NUKE) { set(c, 'delay', NUKE.delay); set(c, 'secs', NUKE.secs); set(c, 'dmg', NUKE.dmg); set(c, 'r', NUKE.r); set(c, 'wave', NUKE.wave?.r ?? null); set(c, 'kill', NUKE.wave?.kill ?? null); set(c, 'wdmg', NUKE.wave?.dmg ?? null); }
+    if (tn?.TAC_NEW?.[k]) { set(c, 'cool', tn.TAC_NEW[k].cool); set(c, 'r', tn.TAC_NEW[k].r); }
+    if (k === 'para' && tn?.PARA) { set(c, 'delay', tn.PARA.delay); set(c, 'count', tn.PARA.men.length); }
+    if (k === 'recon' && tn?.TAC_NEW) set(c, 'secs', tn.TAC_NEW.recon.life);
+    if (k === 'drive' && tn?.DRIVE) { set(c, 'count', tn.DRIVE.n); set(c, 'dmg', tn.DRIVE.hit); }
+    if (k === 'mines' && tn?.MINES) { set(c, 'count', tn.MINES.n); set(c, 'dmg', tn.MINES.dmg); set(c, 'secs', tn.MINES.secs); set(c, 'hit', tn.MINES.r); }
     const d = attempt(() => pick?.tacText?.(k, 'de'));
     if (d) c.desc = plain(d);
     rows[k] = { n: EN[k]?.[0] ?? k, en: EN[k]?.[1] ?? k, g: 'Taktikschläge', ge: 'Tactical strikes', f: c };

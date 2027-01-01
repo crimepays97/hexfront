@@ -11,6 +11,8 @@ import { RT, TACTICS, workerPrice } from './rt.js';
 import { FORT_KINDS } from './sim.js';
 import { EMP, GUNSHIP, NUKE, STRIKE } from './sim.js';
 import { tacText } from './tac-pick.js';
+import { isTacNew } from './tac-new.js';
+import { tacNewRows } from './tac-new-text.js';
 import { isSite, siteLevels, siteSwitch, siteText } from './site-info.js';
 import { slotsOf, slotMods, slotName, modName, modRows, modLine, statName, fitParts, hasTech, TECH_SLOTS } from './fits.js';
 import { loadFits, entryOf, activeOf, setSlot, pickVariant, techUsed, VARIANTS } from './fit-store.js';
@@ -33,15 +35,15 @@ function statsHtml(key, tip, t, lang, level, fac, fit = '') { // level: 1 to 3 f
 }
 /** The numbers of a tactical strike, straight from the rules. */
 function tacHtml(key, lang) {
-  const de = lang === 'de', n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US'), s = (v) => n(Math.round(v * 10) / 10) + ' s', L = (a, b) => (de ? a : b), G = GUNSHIP.guns, cool = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool }[key] / 60;
+  const de = lang === 'de', n = (v) => v.toLocaleString(de ? 'de-DE' : 'en-US'), s = (v) => n(Math.round(v * 10) / 10) + ' s', L = (a, b) => (de ? a : b), G = GUNSHIP.guns, cool = { strike: RT.strikeCool, emp: RT.empCool, gunship: RT.gunCool }[key] / 60, own = isTacNew(key) ? tacNewRows(key, lang) : null;
   const big = { strike: [[L('Schaden', 'Damage'), n(STRIKE.dmg)], [L('Radius', 'Radius'), n(STRIKE.r)]],
     emp: [[L('Tempo der Gegner', 'Enemy speed'), '−' + Math.round((1 - EMP.slow) * 100) + ' %'], [L('Dauer', 'Duration'), s(EMP.secs)], [L('Radius', 'Radius'), n(EMP.r)]],
     gunship: [[L('Dauer', 'Duration'), s(GUNSHIP.secs)], [L('Leichtes Geschütz', 'Light gun'), `${G[0].rounds} × ${n(G[0].dmg)}`], [L('Schweres Geschütz', 'Heavy gun'), n(G[1].dmg)]],
-    nuke: [[L('Schaden', 'Damage'), n(NUKE.dmg)], [L('Radius', 'Radius'), n(NUKE.r)], [L('Druckwelle', 'Blast wave'), n(NUKE.wave.r)]] }[key];
+    nuke: [[L('Schaden', 'Damage'), n(NUKE.dmg)], [L('Radius', 'Radius'), n(NUKE.r)], [L('Druckwelle', 'Blast wave'), n(NUKE.wave.r)]] }[key] ?? own.big;
   const rest = { strike: [[L('Einschlag nach', 'Impact after'), s(STRIKE.from)]], emp: [[L('Wirkt nach', 'Works after'), s(EMP.delay)]], gunship: [[L('Radius leicht / schwer', 'Radius light / heavy'), `${G[0].r} / ${G[1].r}`]],
-    nuke: [[L('Einschlag nach', 'Impact after'), s(NUKE.delay)], [L('Schaden der Druckwelle', 'Blast wave damage'), n(NUKE.wave.dmg)], [L('Strahlung', 'Radiation'), `${Math.round(NUKE.hurt * 100)} % HP/s, ${s(NUKE.secs)}`], [L('Trifft auch eigene', 'Hits your own too'), L('ja', 'yes')]] }[key];
+    nuke: [[L('Einschlag nach', 'Impact after'), s(NUKE.delay)], [L('Schaden der Druckwelle', 'Blast wave damage'), n(NUKE.wave.dmg)], [L('Strahlung', 'Radiation'), `${Math.round(NUKE.hurt * 100)} % HP/s, ${s(NUKE.secs)}`], [L('Trifft auch eigene', 'Hits your own too'), L('ja', 'yes')]] }[key] ?? own.rest;
   if (key === 'gunship') rest.push([L('Jeder weitere Einsatz', 'Every further use'), '+' + Math.round((RT.tacGrow - 1) * 100) + ' %']);
-  rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1]]));
+  if (!own) rest.push(...(cool ? [[L('Abklingzeit', 'Cooldown'), s(cool)]] : [[L('Einsätze je Spiel', 'Uses per match'), 1]]));
   return `<div class="sg-pr"><b>${n(priceIn(key, true))} $</b></div>${big.map(([a, b]) => `<div class="sg-r sg-tc"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="sg-m">${rest.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
 /** The numbers of the worker, from the window of his card in the unit bar. */
