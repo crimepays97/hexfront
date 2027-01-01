@@ -7,7 +7,7 @@ html:root body.cu #bars,html:root body.cu #tmbar#tmbar,html:root body.cu #mini#m
 html:root body.cu #optBtn,html:root body.cu #spd,html:root body.cu #sn,html:root body.cu #menubtn,html:root body.cu :is(.cambtn,#viewbtn),html:root body.cu #tmbar#tmbar .tb-b,html:root body.cu #bandtabs .u2tab,html:root body.cu #autoqueue,html:root body.cu #wavebar,html:root body.cu .hb-tb,html:root body.cu .hb-card,html:root body.cu #console .rbox,html:root body.cu #console #cMoney{background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important;text-shadow:none !important}
 
 /* ---- the band over the whole width ---- */
-html:root body.cu.ui2 #bars,html:root body.cu.ui2.laycl #bars,html:root body.cu.ui2.laycl.ub-open #bars{zoom:var(--cu-z,1) !important;left:0 !important;right:0 !important;bottom:0 !important;height:188px !important;box-sizing:border-box;display:grid !important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:30px minmax(0,1fr);column-gap:14px !important;row-gap:8px !important;padding:8px 166px 7px 488px !important;border-width:1px 0 0 !important;border-radius:0 !important;overflow:visible !important;translate:none !important;scale:none !important}
+html:root body.cu.ui2 #bars,html:root body.cu.ui2.laycl #bars,html:root body.cu.ui2.laycl.ub-open #bars{zoom:var(--cu-z,1) !important;left:0 !important;right:0 !important;bottom:0 !important;height:192px !important;box-sizing:border-box;display:grid !important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:30px minmax(0,1fr);column-gap:14px !important;row-gap:8px !important;padding:8px 166px 7px 488px !important;border-width:1px 0 0 !important;border-radius:0 !important;overflow:visible !important;translate:none !important;scale:none !important}
 html:root body.cu.ui2 #bandtabs{grid-area:1/1;display:flex !important;gap:8px;height:30px !important;border:0 !important;background:none !important;align-items:stretch}
 html:root body.cu.ui2 #bandtabs .u2tab{height:30px !important;padding:0 14px !important;font:700 13px/1 Bahnschrift,'Segoe UI',sans-serif !important;letter-spacing:.02em !important;text-transform:none !important}
 html:root body.cu.ui2 #bandtabs .u2tab::after{display:none !important}
@@ -25,9 +25,8 @@ html:root body.cu.ui2 #bars#bars :is(#hotbar,#fortbar,#tacbar,#yardbar){grid-are
 html:root body.cu.ui2.laycl #bars #study{position:absolute !important;top:-52px !important;right:270px !important}
 
 /* ---- tiers: the badge folds its tier ---- */
-html:root body.cu.ui2 #bars#bars #hotbar .hb-cards{gap:14px !important;align-items:stretch !important;height:139px;flex-direction:row !important;justify-content:flex-start}
-html:root body.cu.ui2 #bars#bars #hotbar .hb-tier{display:flex !important;flex-direction:column !important;align-items:flex-start !important;gap:7px !important;position:relative;flex:0 1 auto;min-width:0;min-height:0 !important;padding:0 !important;border:0 !important;background:none !important}
-html:root body.cu.ui2 #bars#bars #hotbar .hb-tier:has(.hb-tup){min-width:232px}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-cards{gap:12px !important;align-items:stretch !important;height:138px;flex-direction:row !important;justify-content:flex-start}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tier{display:flex !important;flex-direction:column !important;align-items:flex-start !important;gap:6px !important;position:relative;flex:var(--n,1) 1 0 !important;max-width:calc(var(--n,1) * 95px - 3px);min-width:0;min-height:0 !important;padding:0 !important;border:0 !important;background:none !important}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tb{display:flex !important;align-items:center;gap:6px;flex:0 0 22px !important;align-self:flex-start !important;height:22px;box-sizing:border-box;width:auto !important;padding:0 9px !important;border-radius:7px !important;cursor:pointer !important;user-select:none}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tb>:not(.hb-cu){display:none !important}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tb>span.hb-cu{display:block;font:700 12px/1 Bahnschrift,'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
@@ -40,7 +39,7 @@ html:root body.cu.ui2 #bars#bars #hotbar .hb-lead{display:contents}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-lead>.hb-pts,html:root body.cu.ui2 #bars#bars #hotbar .hb-zero{display:none !important}
 
 /* ---- cards ---- */
-html:root body.cu.ui2 #bars#bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{position:relative;display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center;gap:0 !important;flex:0 1 61px !important;width:61px !important;min-width:46px !important;height:110px !important;padding:3px !important;white-space:normal !important;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;box-sizing:border-box;overflow:visible !important;opacity:1}
+html:root body.cu.ui2 #bars#bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{position:relative;display:flex !important;flex-direction:column !important;justify-content:flex-start !important;align-items:center;gap:0 !important;flex:1 1 0 !important;width:auto !important;max-width:92px;min-width:44px !important;height:110px !important;padding:3px !important;white-space:normal !important;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;box-sizing:border-box;overflow:visible !important;opacity:1}
 html:root body.cu.ui2 #bars#bars #sidebars .hb-card.hb-u,html:root body.cu.ui2 #bars#bars :is(#fortbar,#tacbar,#yardbar) .hb-card.hb-u{flex:0 0 78px !important;width:78px !important;height:139px !important}
 html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-art{position:relative !important;inset:auto !important;flex:0 0 54px;width:100%;border-radius:7px;background-size:cover !important;background-position:center !important;filter:none}
 html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-img{position:static;height:54px;align-items:center;color:var(--cu-ink)}
@@ -59,16 +58,16 @@ html:root body.cu.ui2 #bars#bars .hb-card.hb-u.hb-shut .hb-price{color:var(--cu-
 html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-lock{display:block;position:absolute;right:3px;top:3px;z-index:2;width:18px;height:18px;margin:0;padding:3px;box-sizing:border-box;border-radius:0 7px 0 7px;background:#3d3a31;transform:none;left:auto;bottom:auto}
 html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-lock svg{display:block;width:12px;height:12px;fill:#fff}
 
-/* the unlock button floats over its tier, beside the badge; it goes with the row when the tier is folded */
-html:root body.cu.ui2 #bars#bars #hotbar .hb-tup{position:absolute !important;left:80px !important;right:auto !important;top:-2px !important;bottom:auto !important;transform:none !important;display:flex !important;flex-direction:row;align-items:center;gap:6px;width:auto !important;height:24px !important;padding:0 10px !important;box-sizing:border-box;border:1px solid var(--cu-edge) !important;border-radius:8px !important;background:var(--cu-head) !important;color:var(--cu-head-ink) !important;box-shadow:0 0 0 2px rgba(0,0,0,.15),0 5px 10px rgba(0,0,0,.4) !important;white-space:nowrap;cursor:pointer;z-index:5;font:700 12px/1 Bahnschrift,sans-serif}
+/* the unlock button lies on the locked cards of its tier, in their middle and a little raised; it goes with the row when the tier is folded */
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tup{position:absolute !important;left:50% !important;right:auto !important;top:72px !important;bottom:auto !important;transform:translate(-50%,-50%) !important;display:flex !important;flex-direction:row;align-items:center;gap:6px;width:max-content !important;max-width:none !important;height:28px !important;padding:0 11px !important;box-sizing:border-box;border:1px solid var(--cu-edge) !important;border-radius:8px !important;background:var(--cu-head) !important;color:var(--cu-head-ink) !important;box-shadow:0 0 0 2px rgba(0,0,0,.2),0 8px 16px rgba(0,0,0,.55) !important;white-space:nowrap;cursor:pointer;z-index:5;font:700 12px/1 Bahnschrift,sans-serif}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tup svg{width:13px;height:13px;fill:currentColor;flex:none}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tup span{display:flex;flex-direction:row;gap:5px;align-items:center;font:inherit;color:inherit}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tup small{font:inherit;color:inherit}
-html:root body.cu.ui2 #bars#bars #hotbar .hb-tup:hover{box-shadow:0 0 0 2.5px var(--cu-select),0 5px 10px rgba(0,0,0,.4) !important}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tup:hover{box-shadow:0 0 0 2.5px var(--cu-select),0 8px 16px rgba(0,0,0,.55) !important}
 html:root body.cu.ui2 #bars#bars #hotbar .hb-tup.hb-tpoor{filter:saturate(.35) brightness(.95)}
 
 /* ---- money, oil, chips at the very left ---- */
-html:root body.cu.ui2.laycl #console{z-index:36 !important;zoom:var(--cu-z,1);scale:none !important;translate:none !important;left:8px !important;bottom:7px !important;width:124px !important;height:174px !important;min-width:0 !important;max-width:none !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
+html:root body.cu.ui2.laycl #console{z-index:36 !important;zoom:var(--cu-z,1);scale:none !important;translate:none !important;left:8px !important;bottom:7px !important;width:124px !important;height:177px !important;min-width:0 !important;max-width:none !important;padding:0 !important;margin:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
 html:root body.cu.ui2.laycl #console>:not(#cMain){display:none !important}
 html:root body.cu.ui2.laycl #console #cMain{display:flex;flex-direction:column;gap:5px;width:100%;height:100%;margin:0;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
 html:root body.cu.ui2.laycl #console #cMoney{order:0;flex:0 0 62px;margin:0;padding:6px 8px !important}
@@ -82,14 +81,14 @@ html:root body.cu.ui2.laycl #console .cu-t b{font:700 19px/21px 'Bahnschrift Sem
 html:root body.cu.ui2.laycl #console #cMoney .cu-t b{font-size:23px;line-height:28px}
 
 /* ---- the unit window, fixed in the band ---- */
-html:root body.cu.ui2.laycl #unitbox#unitbox{z-index:36 !important;zoom:var(--cu-z,1);left:140px !important;bottom:7px !important;width:340px !important;height:174px !important;translate:none !important;scale:none !important;display:grid !important;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:'view head' 'view stats' 'view boosts' 'view actions';column-gap:6px;padding:4px !important;box-sizing:border-box;overflow:hidden;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:11px !important;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;backdrop-filter:none !important}
+html:root body.cu.ui2.laycl #unitbox#unitbox{z-index:36 !important;zoom:var(--cu-z,1);left:140px !important;bottom:7px !important;width:340px !important;height:177px !important;translate:none !important;scale:none !important;display:grid !important;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:'view head' 'view stats' 'view boosts' 'view actions';column-gap:6px;padding:4px !important;box-sizing:border-box;overflow:hidden;background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:11px !important;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important;font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif;backdrop-filter:none !important}
 html:root body.cu.ui2.laycl #unitbox#unitbox[hidden]{display:none !important}
 html:root body.cu.ui2.laycl #unitbox#unitbox.empty{background:var(--cu-plate) !important}
 html:root body.cu #unitbox#unitbox .ub-main{display:contents}
 html:root body.cu #unitbox#unitbox .ub-head{grid-area:head;display:flex;align-items:center;height:26px;box-sizing:border-box;padding:0 9px !important;border:0 !important;border-radius:7px;background:var(--cu-head) !important;color:var(--cu-head-ink) !important;min-width:0}
 html:root body.cu #unitbox#unitbox .ub-name{flex:1;font-size:15px;line-height:19px;text-transform:none;letter-spacing:.02em;color:inherit;text-shadow:none}
 html:root body.cu #unitbox#unitbox :is(.ub-x,.ub-ren){color:inherit}
-html:root body.cu #unitbox#unitbox .ub-view,html:root body.cu #unitbox#unitbox.card .ub-view{grid-area:view;width:112px !important;height:164px !important;border:0 !important;border-radius:8px;overflow:hidden;background:radial-gradient(120% 90% at 50% 70%,#fffef9,#e9dfc2) !important}
+html:root body.cu #unitbox#unitbox .ub-view,html:root body.cu #unitbox#unitbox.card .ub-view{grid-area:view;width:112px !important;height:167px !important;border:0 !important;border-radius:8px;overflow:hidden;background:radial-gradient(120% 90% at 50% 70%,#fffef9,#e9dfc2) !important}
 html:root body.cu.cu-night #unitbox#unitbox .ub-view{background:radial-gradient(120% 70% at 50% 8%,#c6c6c6,#999 70%,#7d7d7d) !important}
 html:root body.cu #unitbox#unitbox .ub-model{width:100% !important;height:100% !important}
 html:root body.cu #unitbox#unitbox .ub-model canvas{margin-left:0 !important}
@@ -123,12 +122,13 @@ html:root body.cu #unitbox#unitbox.menu .ub-view{display:none !important}
 html:root body.cu #unitbox#unitbox.menu .ub-stats{overflow-y:auto}
 
 /* ---- SPAWN at the right end of the band ---- */
-html:root body.cu.ui2.laycl #bars::after{content:'SPAWN';position:absolute;right:8px;bottom:7px;width:150px;height:174px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px dashed var(--cu-edge);border-radius:14px;color:var(--cu-ink-soft);font:700 24px Bahnschrift,sans-serif;pointer-events:none}
-html:root body.cu.ui2.laycl #spawnpop{zoom:var(--cu-z,1);left:auto !important;top:auto !important;right:8px !important;bottom:7px !important;width:150px;height:174px;padding:0;transform:none !important;overflow:visible;z-index:36}
-html:root body.cu.ui2.laycl #spawnbtn{display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px 5px;width:150px;height:174px;padding:0 6px;box-sizing:border-box;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-spawn);color:var(--cu-spawn-ink);box-shadow:var(--cu-shadow);font:700 20px/1.1 Bahnschrift,sans-serif}
+html:root body.cu.ui2.laycl #bars::after{content:'SPAWN';position:absolute;right:8px;bottom:7px;width:150px;height:177px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-idle);box-shadow:var(--cu-shadow);color:var(--cu-idle-ink);font:700 24px Bahnschrift,sans-serif;pointer-events:none}
+html:root body.cu.ui2.laycl #spawnpop{zoom:var(--cu-z,1);left:auto !important;top:auto !important;right:8px !important;bottom:7px !important;width:150px;height:177px;padding:0;transform:none !important;overflow:visible;z-index:36}
+html:root body.cu.ui2.laycl #spawnbtn{display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px 5px;width:150px;height:177px;padding:0 6px;box-sizing:border-box;border:1px solid var(--cu-edge);border-radius:14px;corner-shape:squircle;background:var(--cu-spawn);color:var(--cu-spawn-ink);box-shadow:var(--cu-shadow);font:700 20px/1.1 Bahnschrift,sans-serif}
 html:root body.cu.ui2.laycl #spawnbtn[hidden]{visibility:hidden;transform:none}
 html:root body.cu.ui2.laycl #spawnbtn:hover{box-shadow:0 0 0 3px var(--cu-select);filter:brightness(1.08)}
-html:root body.cu.ui2.laycl #spawnbtn.off{background:var(--cu-spawn);filter:saturate(.35) brightness(.9)}
+html:root body.cu.ui2.laycl #spawnbtn.off{background:var(--cu-idle);color:var(--cu-idle-ink);cursor:not-allowed}
+html:root body.cu.ui2.laycl #spawnbtn.off:hover{box-shadow:var(--cu-shadow);filter:none}
 html:root body.cu.ui2.laycl #spawnbtn b{font-size:25px;letter-spacing:.02em}
 html:root body.cu.ui2.laycl #spawnbtn b+span{font-size:25px}
 html:root body.cu.ui2.laycl #spawnbtn b+span::before{content:'· '}
@@ -137,7 +137,7 @@ html:root body.cu.ui2.laycl #spawnbtn .sp-key{display:none}
 html:root body.cu.ui2.laycl #spawnbtn .sp-lbl{display:block;order:5;font:700 12px/1 Bahnschrift,sans-serif;padding:5px 12px;border-radius:7px;background:var(--cu-plate);color:var(--cu-ink);box-shadow:var(--cu-shadow)}
 
 /* ---- strategy at the left, minimap at the right, floating over the band ---- */
-html:root body.cu.ui2.laycl #tmbar#tmbar{zoom:var(--cu-z,1);scale:none !important;translate:none !important;left:10px !important;right:auto !important;top:auto !important;bottom:198px !important;width:76px !important;height:auto !important;box-sizing:border-box;padding:8px 0 10px !important;border-radius:14px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar{zoom:var(--cu-z,1);scale:none !important;translate:none !important;left:10px !important;right:auto !important;top:auto !important;bottom:202px !important;width:76px !important;height:auto !important;box-sizing:border-box;padding:8px 0 10px !important;border-radius:14px !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-head{display:flex;align-items:center;justify-content:center;margin:0 5px 10px;min-height:24px;border-radius:7px;background:var(--cu-head) !important;color:var(--cu-head-ink) !important;border:0;letter-spacing:0 !important;font-size:12px !important;text-transform:none !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-head *{color:inherit !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-btns{display:flex;flex-direction:column;align-items:center;gap:9px}
@@ -145,7 +145,7 @@ html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b{width:40px !important;height:36px
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b svg{width:20px;height:20px;color:var(--cu-ink) !important;filter:none}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b.tb-on{background:var(--cu-head) !important;box-shadow:0 0 0 3px var(--cu-select) !important}
 html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b.tb-on svg{color:var(--cu-head-ink) !important}
-html:root body.cu.ui2.laycl #mini{zoom:var(--cu-z,1);scale:none !important;translate:none !important;right:8px !important;bottom:198px !important;width:252px !important;box-sizing:border-box;padding:9px !important;border-radius:14px !important}
+html:root body.cu.ui2.laycl #mini{zoom:var(--cu-z,1);scale:none !important;translate:none !important;right:8px !important;bottom:202px !important;width:252px !important;box-sizing:border-box;padding:9px !important;border-radius:14px !important}
 html:root body.cu.ui2.laycl #mini .mapw{width:100% !important;border-radius:7px;border:1px solid var(--cu-edge)}
 html:root body.cu.ui2.laycl #mini #ministrip{display:flex;gap:4px;margin-top:8px;padding:0;background:none;border:0}
 html:root body.cu.ui2.laycl #mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn){flex:1 1 auto;display:flex;align-items:center;justify-content:center;height:28px !important;min-height:0;padding:0 3px;text-transform:none;font:700 12px Bahnschrift,sans-serif}
@@ -200,3 +200,45 @@ html:root body.cu.ui2.laycl #console #oilbox .rbox{width:100% !important;flex:1 
 html:root body.cu #followbar{background:var(--cu-plate);border:1px solid var(--cu-edge);color:var(--cu-ink);box-shadow:var(--cu-shadow)}
 html:root body.cu #followbar:hover{background:var(--cu-head);color:var(--cu-head-ink)}
 
+
+/* ---- nothing chosen: the unit window is a blank plate ---- */
+html:root body.cu.ui2.laycl #unitbox#unitbox.empty>*{display:none !important}
+html:root body.cu.ui2.laycl #unitbox#unitbox.empty::before,html:root body.cu.ui2.laycl #unitbox#unitbox.empty::after{display:none}
+
+/* ---- the workers: a group of their own left of tier I, level with the cards ---- */
+html:root body.cu.ui2 #bars#bars #hotbar .hb-workers{padding:28px 10px 0 0 !important;max-width:103px !important;border-right:1px solid var(--cu-edge) !important}
+
+/* ---- strategy: one line drawing each, the same weight, instead of the filled signs ---- */
+html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b svg{display:none}
+html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b::before{content:'';width:22px;height:22px;background:var(--cu-ink);-webkit-mask:var(--tm) center/contain no-repeat;mask:var(--tm) center/contain no-repeat}
+html:root body.cu.ui2.laycl #tmbar#tmbar .tb-b.tb-on::before{background:var(--cu-head-ink)}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='0']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4' fill='%23000'/%3E%3C/svg%3E")}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='2']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l6-6 6 6M6 18l6-6 6 6'/%3E%3C/svg%3E")}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='3']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13h8v6H3zM13 13h8v6h-8zM8 5h8v6H8z'/%3E%3C/svg%3E")}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='4']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E")}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='5']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V4h12l-3 4.5 3 4.5H6'/%3E%3C/svg%3E")}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='6']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'/%3E%3C/svg%3E")}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='7']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4v13M12 4v13M18 4v13M3.5 15l2.5 4 2.5-4M9.5 15l2.5 4 2.5-4M15.5 15l2.5 4 2.5-4'/%3E%3C/svg%3E")}
+html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='1']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'/%3E%3C/svg%3E")}
+
+/* ---- buttons at the top and under the minimap: slim plates like the rest (the desert skin paints them with more weight, so the ids stand three times) ---- */
+html:root body.cu.ui2 #menubtn#menubtn#menubtn,html:root body.cu.ui2 #optBtn#optBtn#optBtn,html:root body.cu.ui2 #spd#spd#spd,html:root body.cu.ui2 #sn#sn#sn{background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;corner-shape:squircle;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important}
+html:root body.cu.ui2 #menubtn#menubtn#menubtn:hover,html:root body.cu.ui2 #optBtn#optBtn#optBtn:hover,html:root body.cu.ui2 #spd#spd#spd:hover,html:root body.cu.ui2 #sn#sn#sn:hover{box-shadow:0 0 0 2px var(--cu-select) !important}
+html:root body.cu.ui2.laycl #mini#mini#mini{border-radius:14px !important;corner-shape:squircle}
+html:root body.cu.ui2.laycl #mini#mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn):not(.on){background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:7px !important;box-shadow:var(--cu-shadow) !important}
+html:root body.cu.ui2.laycl #mini#mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn).on{border-radius:7px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar{width:84px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar .tb-head{white-space:nowrap !important;font-size:12px !important;margin:0 7px 10px !important}
+
+/* ---- the next crate: a second plate under the score, as wide as it ---- */
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard#dropCard{left:6px;right:6px;top:calc(100% + 2px);transform:none;height:28px;min-width:0;padding:0 12px;gap:9px;border-radius:9px;corner-shape:squircle;font-size:14px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard#dropCard[hidden]{display:none}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard>span{display:contents}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard>span>svg{order:0;width:15px;height:15px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard .dc-bar{order:2;position:static;flex:1 1 auto;height:6px;border-radius:3px;overflow:hidden;background:rgba(128,128,128,.35)}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard .dc-bar u{background:var(--cu-head)}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard b{order:3}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard em{order:4;color:var(--cu-ink)}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard:not([data-down="1"])::before{content:'Nächste Kiste';display:block;order:1;position:static;inset:auto;background:none;clip-path:none;z-index:auto;white-space:nowrap}
+html:root[lang="en"] body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard:not([data-down="1"])::before{content:'Next crate'}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tier.hb-fold{flex:0 0 auto !important}

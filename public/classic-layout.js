@@ -12,7 +12,7 @@ export function layoutSizes(vw, vh) {
 let on = false, bar = null, watch = null;
 function measure() {
   if (!on) return;
-  document.documentElement.style.setProperty('--cu-z', Math.min(1, innerWidth / 1600, innerHeight / 860).toFixed(3)); // the new surface is drawn for 1600 x 900 (classic-bar.css)
+  document.documentElement.style.setProperty('--cu-z', Math.min(1.4, innerWidth / 1600, innerHeight / 860).toFixed(3)); // the new surface is drawn for 1600 x 900 and grows with a bigger window (classic-bar.css)
   const { lay, box } = layoutSizes(innerWidth, innerHeight), s = document.documentElement.style;
   s.setProperty('--lay', lay.toFixed(3)); s.setProperty('--ubz', box.toFixed(3));
   s.setProperty('--layc', ((BOX.w * box) / 232).toFixed(3)); s.setProperty('--ubw', Math.round(BOX.w * box) + 'px'); s.setProperty('--ubh', Math.round(BOX.h * box) + 'px');
