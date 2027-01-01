@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T16:44:43Z",
+  "updated": "2027-01-01T16:56:53Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
   {
@@ -190,9 +190,9 @@
    "id": "classic-oberflaeche-819",
    "status": "test",
    "stufe": "mittel",
-   "version": 824,
+   "version": 825,
    "created": "2027-01-01T13:49:02Z",
-   "updated": "2027-01-01T16:41:36Z",
+   "updated": "2027-01-01T16:56:53Z",
    "theme": "Oberfläche",
    "icon": "🖥️",
    "title": "Classic am PC: neue Oberfläche",
@@ -256,6 +256,10 @@
     {
      "sha": "b35a63dc",
      "text": "Hell/Dunkel in den Optionen, außerhalb des Matches ohne Wahl dunkel"
+    },
+    {
+     "sha": "f6168d14",
+     "text": "Stufen hochkant neben den Karten, untere Leiste flacher, Anzeige oben breiter"
     }
    ],
    "history": [
@@ -287,6 +291,23 @@
       {
        "sha": "b35a63dc",
        "text": "Hell/Dunkel in den Optionen, außerhalb des Matches ohne Wahl dunkel"
+      }
+     ]
+    },
+    {
+     "theme": "Oberfläche",
+     "version": 825,
+     "icon": "🖥️",
+     "title": "Classic am PC: flachere untere Leiste",
+     "what": "Die Stufen stehen hochkant links neben ihren Karten, die untere Leiste ist 41 Pixel niedriger. Die Anzeige oben ist breiter, die Uhr hat ein eigenes Feld.",
+     "try": "Am PC Classic gegen den Bot starten: untere Leiste und Anzeige oben ansehen, Stufen ein- und ausklappen.",
+     "details": [
+      "Nur Classic am PC; nur Darstellung, keine Spielwerte geändert."
+     ],
+     "commits": [
+      {
+       "sha": "f6168d14",
+       "text": "Stufen hochkant neben den Karten, untere Leiste flacher, Anzeige oben breiter"
       }
      ]
     }
