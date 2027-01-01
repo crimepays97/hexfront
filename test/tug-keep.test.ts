@@ -46,7 +46,7 @@ describe("Tauziehen fortifications", () => {
     expect(house(b, 0).mh).toBe(hp);
     run(b, TUG.keep.build);
     expect(b.tug.keep[0].level).toBe(1);
-    expect(house(b, 0).mh).toBe(hp + 3000);
+    expect(house(b, 0).mh).toBe(hp + TUG.keep.hp.base);
     expect(tugCheck(b, 0, { type: "keep" })).toBe("bad");
     expect(rtApply(b, 0, { type: "keep", dir: "guns" })).toBeNull();
     run(b, TUG.keep.build + 1);
@@ -151,5 +151,14 @@ describe("Tauziehen fortifications", () => {
     const r = tugReport({ level: "easy", loadout: TUG_LOADOUT, orders, ticks: 6000, over: false, winner: null, v2: true });
     expect(r).toMatchObject({ units: { brk: [1, 102] }, build: { keep1: 100, keep2: 101, wall: 101 } });
     expect(tugRecord(r)).not.toBeNull();
+  });
+});
+
+// the house has 100,000 hit points: every fixed number around it is scaled with 100/36
+describe("Tauziehen: numbers of the fortifications", () => {
+  it("health per stage, repair and the damage of the wall breaker", () => {
+    expect(TUG.keep.hp).toEqual({ base: 8300, wall: [0, 0, 16700, 25000, 41700], guns: [0, 0, 0, 6100, 8300], spark: [0, 0, 0, 8300, 12500] });
+    expect(TUG.keep.repair.rate).toEqual([0, 0, 83, 208, 208]);
+    expect(TUG.breaker.damage).toBe(2800);
   });
 });

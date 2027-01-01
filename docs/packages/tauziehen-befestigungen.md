@@ -71,16 +71,16 @@ Summe bis oben: 1.830 $ (teuerste Einzelkarte heute: 700 $). Ziele wählt `tug.j
 - Alle Namen sind eigene und vorläufig.
 
 ## Stand 31.12.2026 (gebaut, nur `b.tug.v2`; Zahlen in `tug-cards.js` `TUG.keep`, `TUG.breaker`)
-Angepasst an die lange Bahn (8000) und das Haus mit 36.000 Leben:
+Angepasst an die lange Bahn (8000) und das Haus mit 100.000 Leben (bis 01.01.2027: 36.000):
 
 | Wert | Entwurf | gebaut |
 |---|---|---|
-| Leben Stufe 1 | +2.000 | +3.000 |
-| Bollwerk 2/3/4 | +4.000 / +6.000 / +10.000 | +6.000 / +9.000 / +15.000 |
-| Reparatur 2 / ab 3 | 20 / 50 je s | 30 / 75 je s |
-| Geschützkrone 3/4, Funkenwerk 3/4 | +1.500 / +2.000, +2.000 / +3.000 | +2.200 / +3.000, +3.000 / +4.500 |
+| Leben Stufe 1 | +2.000 | +8.300 |
+| Bollwerk 2/3/4 | +4.000 / +6.000 / +10.000 | +16.700 / +25.000 / +41.700 |
+| Reparatur 2 / ab 3 | 20 / 50 je s | 83 / 208 je s |
+| Geschützkrone 3/4, Funkenwerk 3/4 | +1.500 / +2.000, +2.000 / +3.000 | +6.100 / +8.300, +8.300 / +12.500 |
 | Funkenwerk ab 3: Geld | +1,5 $/s | +1,5 $/s vor dem Zahlfaktor (= 2 $/s) |
-| Mauerbrecher Tempo / Schaden | 45 / 700 je 5 s | 110 / 1.000 je 5 s |
+| Mauerbrecher Tempo / Schaden | 45 / 700 je 5 s | 110 / 2.800 je 5 s |
 | Versiegeln, Taste | V | **M** (V ist belegt) |
 
 Preise, Reichweiten (Türme 700, Bogen 850, Mast 900, Spule 1100, Salve 1400, Mauerbrecher 1200) und Zeiten wie im Entwurf.
@@ -91,4 +91,4 @@ Code: Regeln in `public/tug-keep.js`; Zustand `b.tug.keep[team]` (in der Prüfsu
 
 **Geprüft:** `test/tug-keep.test.ts` (13), Gesamtlauf (rot nur `changes-coverage`; `preload` nach `gen-preload` grün), Start bei 1600×900 ohne Konsolenfehler. **Offen:** Messlatte (keine Bot-Messungen, auf Wunsch), 1 gegen 1 mit zwei Browsern und Raum-Server, 1280×720 und hochkant.
 
-01.01.2027: Haupthaus 100.000 statt 36.000 Leben (Inhaber: Spiel ging zu schnell), `TUG.v2.rules` 2; die Festungs-Zuschläge oben sind unverändert.
+01.01.2027: Haupthaus 100.000 statt 36.000 Leben (Inhaber: Spiel ging zu schnell), `TUG.v2.rules` 2; Festungs-Zuschläge, Reparatur und Mauerbrecher oben mit 100/36 hochgerechnet; Taktikschläge, Türme, Multiplikatoren und Preise unverändert.

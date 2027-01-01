@@ -24,8 +24,8 @@ export const TUG = {
   // the fortifications on the house (tug-keep.js, only b.tug.v2); by stage 1..4; tierNeed: the unit tier it asks for
   keep: {
     price: [0, 80, 200, 450, 1100], tierNeed: [0, 1, 1, 2, 3], build: 8 * 60, dmg: 1.2,
-    hp: { base: 3000, wall: [0, 0, 6000, 9000, 15000], guns: [0, 0, 0, 2200, 3000], spark: [0, 0, 0, 3000, 4500] }, // added to the house (TUG.hqHp)
-    repair: { quiet: 5 * 60, rate: [0, 0, 30, 75, 75] }, // wall: per second, after so long without a hit
+    hp: { base: 8300, wall: [0, 0, 16700, 25000, 41700], guns: [0, 0, 0, 6100, 8300], spark: [0, 0, 0, 8300, 12500] }, // added to the house (TUG.hqHp)
+    repair: { quiet: 5 * 60, rate: [0, 0, 83, 208, 208] }, // wall: per second, after so long without a hit
     towers: { n: 2, dps: 40, range: 700 }, seal: { ticks: 8 * 60, cool: 90 * 60 },
     guns: { dmg: [0, 1.2, 1.6, 2.2, 2.2], range: 1100 },
     salvo: { every: 12 * 60, delay: 60, range: 1400, radius: 150, spread: 90, damage: 250 },
@@ -34,7 +34,7 @@ export const TUG = {
     coil: { every: 8 * 60, damage: 220, n: 12, range: 1100, hold: 90 },
   },
   // the wall breaker: from stage `need` of the enemy house; it drives up to `range` and shoots only at the house
-  breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 1000, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
+  breaker: { price: 260, need: 2, range: 1200, every: 5 * 60, damage: 2800, stun: 2 * 60, immune: 3 * 60, alive: 2, again: 30 * 60 },
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
   v2: {
