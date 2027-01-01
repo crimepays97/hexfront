@@ -45,6 +45,7 @@ export async function openGhosts({ lang, onPlay } = {}) {
   const l = lang === 'de' ? 'de' : 'en', t = W[l];
   let seen = null;
   const page = openPage(t.title, t.back, () => seen?.disconnect());
+  page.el.classList.add('tm-ghosts');
   page.body.textContent = t.wait;
   const signedOut = () => { page.body.innerHTML = `<p class="tm-empty">${t.signed}</p>`; };
   let me, hidden, games;
