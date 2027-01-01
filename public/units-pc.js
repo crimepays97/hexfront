@@ -1,5 +1,22 @@
-// units-pc.js - on a PC the unit overview of units-menu.js is a soft layer over the start screen: head row with faction switch and sections (styles: units-pc.css).
+// units-pc.js - on a PC the unit overview of units-menu.js is a soft layer over the start screen: a list of everything, then a head row with faction switch and sections (styles: units-pc.css).
 const W = 1196, H = 694; // the layer as drawn; a larger window scales it as a whole
+const line = (d) => `<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const STRIKE = line('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>');
+const DUEL = line('<path d="M4 4l12 12M20 4L8 16M13.5 18.5l5-5M5.5 13.5l5 5M16.5 16.5l3.5 3.5M7.5 16.5L4 20"/>');
+const FLAG = line('<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>');
+
+/** The first view on a PC: the factions, what to look up and the tools as one list; replaces the tiles in `land`. */
+function list(land, o, de) {
+  const row = (attr, icon, name, sub = '', color = '') => `<button type="button" class="um-row" ${attr}${color ? ` style="--ic:${color}"` : ''}>${icon}<span>${name}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  const page = (p, color) => row(`data-go="${p}"`, o.logo(p), o.label(p), '', color);
+  const facs = o.pages.filter(o.isFac).map((p) => page(p, o.colorOf(p))).join('');
+  const know = row('data-go="common"', o.logo('common'), de ? 'Allgemein' : 'General', de ? 'Befestigungen, Häuser der Stadt' : 'Emplacements, houses of the town')
+    + row('data-go="common" data-at="tac"', STRIKE, de ? 'Taktikschläge' : 'Tactical strikes', o.strikes)
+    + page('cards');
+  const tools = page('shop') + row('data-do="duel"', DUEL, de ? 'Duell-Simulator' : 'Duel simulator') + row('data-do="flag"', FLAG, de ? 'Flaggen-Designer' : 'Flag designer');
+  land.innerHTML = `<h3>${de ? 'Fraktionen' : 'Factions'}</h3>${facs}<h3>${de ? 'Nachschlagen' : 'Reference'}</h3>${know}<h3>${de ? 'Werkzeuge' : 'Tools'}</h3>${tools}`;
+}
+
 const SECS = [['units', 'Einheiten', 'Units'], ['sites', 'Gebäude', 'Buildings'], ['own', 'Befestigungen', 'Defences'], ['research']];
 
 /** Turns the full-screen view `el` into the layer over `start`. Returns { page(faction or page id or null, section element), close() }. */
@@ -19,6 +36,14 @@ export function dressUnitsPc(el, start, o) {
     secs.append(b);
   }
   head.append(mark, name, tabs, secs);
+  const land = el.querySelector('.um-land');
+  list(land, o, de);
+  land.addEventListener('keydown', (e) => { // up and down walk through the list
+    const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, rows = [...land.querySelectorAll('.um-row')];
+    if (!d) return;
+    e.preventDefault();
+    rows[(rows.indexOf(document.activeElement) + d + rows.length) % rows.length].focus();
+  });
   let sec = 'units', shown = null;
   const apply = () => {
     if (!shown) return;
@@ -46,7 +71,7 @@ export function dressUnitsPc(el, start, o) {
       el.style.setProperty('--fc', p ? o.colorOf(p) : '#4fb35c');
       mark.hidden = !p; secs.hidden = !fac; tabs.hidden = !fac;
       mark.innerHTML = p ? o.logo(p) : '';
-      if (!p) name.innerHTML = `<b>${de ? 'Kommandozentrale' : 'Command centre'}</b>`;
+      if (!p) name.innerHTML = '';
       else if (!fac) name.innerHTML = `<b>${o.label(p)}</b>`;
       else {
         const facts = o.props(p).filter((x) => !o.tags.some((tag) => x.includes(tag)));

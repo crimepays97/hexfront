@@ -224,7 +224,7 @@ export function openUnits(lang, back) {
   const pageHtml = (p) => {
     if (p === 'shop') return shopHtml();
     if (p === 'cards') { const h = sitHead(l); return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${h.title}</h2><p class="um-tag">${h.sub}</p></div></div><div class="um-props">${h.facts.map((x) => `<span>${x}</span>`).join('')}</div>${SIT_GROUPS.map((g, i) => `<h3>${h.groups[i]}</h3><div class="um-g">${g.map(sitCard).join('')}</div>`).join('')}`; }
-    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}${[false, true].map((gun) => `<div class="um-cards">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => !FORT_FACTION[k] && FORT_KINDS.has(k) === gun).map((k) => card(k, gun || k === 'camp' ? cfac : undefined)).join('')}</div>`).join('')}<h3>${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div><h3>${l === 'de' ? 'Häuser der Stadt' : 'Houses of the town'}</h3><div class="um-g um-sites">${TOWN_SITES.map((k) => siteCard(k)).join('')}</div>`;
+    if (p === 'common') return `<div class="um-ph"><div class="um-pl">${logo(p)}</div><div><h2>${t.common}</h2><p class="um-tag">${t.commonSub}</p></div></div><h3>${t.forts}</h3>${facPick()}${[false, true].map((gun) => `<div class="um-cards">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => !FORT_FACTION[k] && FORT_KINDS.has(k) === gun).map((k) => card(k, gun || k === 'camp' ? cfac : undefined)).join('')}</div>`).join('')}<h3 class="um-at-tac">${t.tac}</h3><div class="um-g">${TACTICS.filter((k) => !TAC_FACTIONS[k]).map(card).join('')}</div><h3>${l === 'de' ? 'Häuser der Stadt' : 'Houses of the town'}</h3><div class="um-g um-sites">${TOWN_SITES.map((k) => siteCard(k)).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
     const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
@@ -236,7 +236,7 @@ export function openUnits(lang, back) {
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
   el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
   const start = matchMedia(PC_QUERY).matches && document.getElementById('stLst') ? document.getElementById('start') : null;
-  const pc = start && dressUnitsPc(el, start, { lang: l, label, logo, colorOf, isFac, diff, props: propsOf, tags: [o.tech, o.oilco], tagOf: (p) => ({ aegis: o.tech, krasny: o.oilco })[p] ?? FACTIONS[p][l].tag, research: t.research, draw: (rt) => drawLines(rt) });
+  const pc = start && dressUnitsPc(el, start, { lang: l, label, logo, colorOf, isFac, diff, props: propsOf, tags: [o.tech, o.oilco], tagOf: (p) => ({ aegis: o.tech, krasny: o.oilco })[p] ?? FACTIONS[p][l].tag, research: t.research, pages: PAGES, strikes: TACTICS.map((k) => cardName(k, l).replace(/\u00ad/g, '')).join(' · '), draw: (rt) => drawLines(rt) });
   const stage = el.querySelector('.um-stage');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -326,7 +326,7 @@ export function openUnits(lang, back) {
     }
     pg.scrollTop = 0;
     pc?.page(inPage ? PAGES[i] : null, pg);
-    (inPage ? (pc ? $('.pc-secs button.on') ?? $('.um-back') : $('.um-next')) : land.querySelector('.um-tile'))?.focus({ preventScroll: true, focusVisible: !pc });
+    (inPage ? (pc ? $('.pc-secs button.on') ?? $('.um-back') : $('.um-next')) : land.querySelector('.um-row, .um-tile'))?.focus({ preventScroll: true, focusVisible: !pc });
   };
   const step = (d) => { const j = cur + d; go(j < 0 ? PAGES.length - 1 : j >= PAGES.length ? 0 : j, j < 0 || j >= PAGES.length ? 'wrap' : 'step'); };
   /** The big firing demonstration of a card (unit-stage.js); leafs through the units of this page. */
@@ -352,9 +352,14 @@ export function openUnits(lang, back) {
   };
   el.addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]');
-    if (g) { go(PAGES.indexOf(g.dataset.go), 'open'); return; }
-    if (e.target.closest('.um-flag')) { info(null); import('./flag-designer.js').then((m) => m.openFlagDesigner(l, () => $('.um-flag')?.focus())); return; } // from the main menu to here (Bene 30.12.2026)
-    if (e.target.closest('.um-duel')) { info(null); openDuel(l, () => { $('.um-duel').focus(); info(null); }); return; }
+    if (g) {
+      go(PAGES.indexOf(g.dataset.go), 'open');
+      const pg = g.dataset.at && stage.querySelector('.um-page:not(.out)'); // the list has its own entry for the strikes
+      if (pg) pg.scrollTop = pg.querySelector('.um-at-tac').offsetTop - pg.offsetTop;
+      return;
+    }
+    if (e.target.closest('.um-flag, [data-do="flag"]')) { info(null); const f = e.target.closest('button'); import('./flag-designer.js').then((m) => m.openFlagDesigner(l, () => f.focus())); return; } // from the main menu to here (Bene 30.12.2026)
+    if (e.target.closest('.um-duel, [data-do="duel"]')) { info(null); const d = e.target.closest('button'); openDuel(l, () => { d.focus(); info(null); }); return; }
     if (e.target.closest('.lv-sw')) { // the level of an emplacement or a unit: only this card changes, the show room stays closed
       const b = e.target.closest('button'), c = e.target.closest('.um-c, .um-k'); if (!b) return;
       c.dataset.lv = b.dataset.lv; redraw(c); if (c === open) info(c); c.querySelector(`.lv-sw button[data-lv="${b.dataset.lv}"]`).focus({ preventScroll: true });
@@ -381,7 +386,7 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-back')) go(-1);
   });
   el.addEventListener('mouseover', (e) => info(e.target.closest('.um-k')));
-  el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-tab, .um-fpick'); if (!f || f.contains(e.relatedTarget)) return; if (isFac(f.dataset.go ?? f.dataset.fpick)) hoverClip('/audio/faction-hover.mp3', 0.45); else if (['common', 'cards', 'shop'].includes(f.dataset.go)) hoverClip('/audio/menu-hover-foot.mp3', 0.5); }); // once per entry, not for every child
+  el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-row, .um-tab, .um-fpick'); if (!f || f.contains(e.relatedTarget)) return; if (isFac(f.dataset.go ?? f.dataset.fpick)) hoverClip('/audio/faction-hover.mp3', 0.45); else if (['common', 'cards', 'shop'].includes(f.dataset.go)) hoverClip('/audio/menu-hover-foot.mp3', 0.5); }); // once per entry, not for every child
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) info(k); });
   el.addEventListener('mouseleave', () => info(null));
   el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)
@@ -406,5 +411,5 @@ export function openUnits(lang, back) {
     else if (cur !== -1 && e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
     e.stopPropagation();
   });
-  land.querySelector('.um-tile').focus();
+  land.querySelector('.um-row, .um-tile').focus();
 }
