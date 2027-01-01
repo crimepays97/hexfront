@@ -1,4 +1,5 @@
-import { handleAuth, isAdmin, userOf } from "./auth";
+import { cheatsOn, handleAuth, isAdmin, userOf } from "./auth";
+import { PT_BYTES, ptClean } from "./playtest";
 import { ADMIN_EXT } from "./admin-ext";
 import { TUG_ORDERS, TUG_ORDERS_V2, VERSION } from "./game-room";
 import { TUG_UPLOAD_BYTES, tugUpload } from "./tug-store";
@@ -296,6 +297,28 @@ export default {
       if (!lv || bad(lv.trim) || bad(lv.group) || (lv.master !== undefined && (typeof lv.master !== "number" || lv.master < -24 || lv.master > 12))) return Response.json({ error: "bad" }, { status: 400 });
       const n = await stats.soundApply(lv, user.name);
       return Response.json({ ok: true, stored: n });
+    }
+
+    // Notebook of the playtests (playtest.ts, public/playtest.js). Test system only, for good (Bene 1.1.2027): on live the route and the file are a 404.
+    if (url.pathname.startsWith("/playtest") && !cheatsOn(env)) return new Response("Not found", { status: 404 });
+    if (url.pathname === "/api/playtest") {
+      if (!cheatsOn(env)) return Response.json({ error: "not-found" }, { status: 404 });
+      const user = await userOf(request, env), headers = { "Cache-Control": "no-store" };
+      if (!user) return Response.json({ error: "signed-out" }, { status: 401 });
+      if (env.STAGING === "1" && !isAdmin(env, user.uid)) return Response.json({ error: "forbidden" }, { status: 403 });
+      const stats = env.STATS.get(env.STATS.idFromName("main"));
+      if (request.method === "GET") return Response.json({ items: await stats.ptList(user.uid) }, { headers });
+      if (request.headers.get("Origin") !== url.origin) return new Response("Forbidden", { status: 403 }); // only from our own page
+      const id = Number(url.searchParams.get("id"));
+      if (request.method === "DELETE" && Number.isInteger(id)) { await stats.ptDelete(id, user.uid); return new Response(null, { status: 204 }); }
+      if (request.method === "PATCH" && Number.isInteger(id)) { await stats.ptDone(id, url.searchParams.get("done") === "1"); return new Response(null, { status: 204 }); }
+      if (request.method !== "POST") return Response.json({ error: "method" }, { status: 405 });
+      const text = await request.text();
+      let body: unknown = null;
+      try { if (text.length <= PT_BYTES) body = JSON.parse(text); } catch { /* not JSON */ }
+      const entry = ptClean(body);
+      if (!entry) return Response.json({ error: "bad" }, { status: 400 });
+      return (await stats.ptAdd(entry, user.uid, user.name, VERSION)) ? new Response(null, { status: 204 }) : Response.json({ error: "full" }, { status: 507 });
     }
 
     // One finished (or left) match of "Tauziehen" for the balance numbers. Guests too; no name and no account is read or kept.
