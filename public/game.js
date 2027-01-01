@@ -402,7 +402,7 @@ function houseBars(){const b=B(),need=[];if(b?.city&&R.projC&&(S.ph==='bat'||S.p
 const hctxw=()=>{const c=fctx();return{b:view().p,i:HWI,team:PL,live:live(),money:view().money,lang:LANG,forts:c.forts,maxForts:RT.maxForts,kinds:c.kinds,maxPerFort:RT.maxPerFort}};
 function bossPickFx(){if(!BPICK)return;const n=performance.now();if(n-BPT<900)return;BPT=n;const b=B(),h=b?.hz;if(!h)return;const col=barColor(COL.own,true);h.ids.forEach((id,k)=>{if(h.own[k]!==ME||k===h.inside?.[PL]?.k)return;const c=b.city[id];if(c)R.pulse(c.x,c.y,Math.max(c.hw,c.hh)*3,col,800,c.fl*30*MAP.lift)})} // while the boss's new house is picked, every house he can move to flashes in the player's colour
 function yardPos(){bossPickFx();houseBars();if(YW==='house'&&++HWN%10===0)renderYard();const hs=YW==='house'&&!YP.hidden&&R.projC,on=(YW==='sat'&&!YP.hidden&&R.projC)||hs;YP.classList.toggle('above',!!on);YP.classList.toggle('house',YW==='house');if(!on){YP.style.left=YP.style.top='';return}const hc=hs?B().city[HWI]:null,p=hs?{x:hc.x,y:hc.y}:sitePos(PL,'sat',DU(),FW),c=R.projC(p.x,p.y,hs?hc.fl*75*MAP.lift+30:480),w=YP.offsetWidth,h=YP.offsetHeight;
-const x=Math.max(8,Math.min(innerWidth-w-8,c[0]-w/2)),y=Math.max(8,Math.min(innerHeight-h-8,c[1]-h-12));YP.style.left=x+'px';YP.style.top=y+'px'}
+const z=+getComputedStyle(YP).zoom||1,x=Math.max(8,Math.min(innerWidth-w*z-8,c[0]-w*z/2)),y=Math.max(8,Math.min(innerHeight-h*z-8,c[1]-h*z-12));YP.style.left=x/z+'px';YP.style.top=y/z+'px'}
 /* the new Classic (Bene 27.12.2026): the windows of houses and buildings stand in the info window at the bottom left, nothing pops up over the field */
 const laycl=()=>document.body.classList.contains('laycl'),selKey=()=>SEL+'|'+[...TSEL].join();let MENI=null,MENK=null,MSEL='';
 const menuOff=()=>{YW=null;HWI=null;MENI=MENK=null};
@@ -470,7 +470,7 @@ HB.addEventListener('contextmenu',e=>{e.preventDefault();if(e.target.closest('[d
 // what came back for taking a unit out of the order: shown briefly above its button
 function sellWorker(){const c=fctx();if(!live()||!(c.workers>0))return;au();if(order({type:'worker',d:-1}))renderBars()}
 function showRefund(key,n=1){const card=HB.querySelector('[data-card="'+key+'"]');if(!card)return;const r=card.getBoundingClientRect(),el=document.createElement('div');
-el.className='refund';el.textContent='+'+(refund(key,B()?.factions?.[PL],B()?.research?.[PL])*n).toLocaleString(LANG==='de'?'de-DE':'en-US');el.style.left=r.left+r.width/2+'px';el.style.top=r.top+'px';document.body.append(el);setTimeout(()=>el.remove(),1200)}
+el.className='refund';el.textContent='+'+(refund(key,B()?.factions?.[PL],B()?.research?.[PL])*n).toLocaleString(LANG==='de'?'de-DE':'en-US');const z=document.body.classList.contains('cu')?+getComputedStyle(document.body).getPropertyValue('--cu-k')||1:1;el.style.left=(r.left+r.width/2)/z+'px';el.style.top=r.top/z+'px';document.body.append(el);setTimeout(()=>el.remove(),1200)}
 YB.addEventListener('contextmenu',e=>{if(e.target.closest('[data-build="worker"]')){e.preventDefault();sellWorker()}});
 YB.addEventListener('click',e=>{if(e.target.closest('[data-hq]')){au();TREE?closeTree():openTree();return}const c=e.target.closest('[data-build]');if(c)yardCard(c.dataset.build)});
 FB.addEventListener('click',e=>{const c=fctx(),a=fortbarClick(c,e.target);if(!a){const k=e.target.closest('[data-card]')?.dataset.card;if(live()&&k)lackMsg(isWall(k)?((c.kinds.bag||0)+(c.kinds.hes||0)>=WALL.max?'walls':'money'):c.forts>=RT.maxForts?'forts':c.kinds[k]>=RT.maxPerFort?'kind':'money',{type:'fort',key:k});return}PLACING=PLACING===a.key?null:a.key;uiSnd('select');renderBars()});
@@ -772,7 +772,7 @@ for(const k of['pointerdown','pointerup','touchend','click'])addEventListener(k,
 document.head.append(Object.assign(document.createElement('style'),{textContent:'body:has(#tug) :is(#hud,#tools){z-index:96!important}body:has(#tug) #tools>:not(#sn){display:none!important}body:has(#tug) #radio{z-index:97!important}body:has(#tug) :is(#sn,#sn *,#radio.open,#radio.open *){visibility:visible!important}'})); // Tauziehen: the speaker alone stays in reach above its page
 $('sn').onclick=e=>{e.stopPropagation();au();RADIO.classList.toggle('open');radioPlace()}; // the speaker opens the music panel (no longer mutes)
 // the music panel hangs under its button wherever that stands (menu bar, match, phone)
-function radioPlace(){if(!RADIO.classList.contains('open'))return;const r=$('sn').getBoundingClientRect();RADIO.style.top=Math.round(r.bottom+6)+'px';RADIO.style.right=Math.max(8,Math.min(innerWidth-RADIO.offsetWidth-8,Math.round(innerWidth-r.right)))+'px'}
+function radioPlace(){if(!RADIO.classList.contains('open'))return;const r=$('sn').getBoundingClientRect();const z=+getComputedStyle(RADIO).zoom||1;RADIO.style.top=Math.round(r.bottom+6)/z+'px';RADIO.style.right=Math.max(8,Math.min(innerWidth-RADIO.offsetWidth*z-8,Math.round(innerWidth-r.right)))/z+'px'}
 addEventListener('resize',radioPlace);
 addEventListener('pointerdown',e=>{if(RADIO.classList.contains('open')&&!e.target.closest('#radio,#sn'))RADIO.classList.remove('open')});
 // test cheats: +/-1,000,000 $ for the own side (a logged action, the opponent sees it too)
@@ -794,7 +794,7 @@ addEventListener('keydown',()=>{if(!MUTE)au()},true);
 // ---------- options: volume and graphics, remembered in this browser ----------
 const MUSIC=createMusic(),NUKE_HUSH=6,NUKE_BACK=8;/* seconds after the impact until the wave has died away (its recording is then below -38 dB), and seconds the music takes to come back; both chosen by the AI */
 const num=(k,d)=>{const v=parseFloat(store.get(k));return v>=0&&v<=1?v:d};
-const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',dof:store.get('wf_dof')!=='0',smaa:store.get('wf_smaa')!=='0',day:store.get('wf_day')!=='0',chat:store.get('wf_chat')!=='0',perf:store.get('wf_perf')==='1',hq:store.get('wf_hq')==='1'&&store.get('wf_perf')!=='1'};PERF.on=OPT.perf;HQ.on=OPT.hq;
+const OPT={music:num('wf_vol_music',.6),fx:num('wf_vol_fx',1),res:num('wf_res',1)||1,shadows:store.get('wf_shadows')!=='0',dof:store.get('wf_dof')!=='0',smaa:store.get('wf_smaa')!=='0',grade:store.get('wf_grade')!=='0',day:store.get('wf_day')!=='0',chat:store.get('wf_chat')!=='0',perf:store.get('wf_perf')==='1',hq:store.get('wf_hq')==='1'&&store.get('wf_perf')!=='1'};PERF.on=OPT.perf;HQ.on=OPT.hq;
 /* the music of the menu starts by itself (Bene 22.12.2026, V587). A browser may forbid sound until the first click or key on the page; the track is then loaded and stands ready, so that it plays at that very moment. AC itself stays empty until sound is allowed: nothing of the field may pile up in a clock that stands still */
 function autoMusic(){if(AC||PAC||MUTE)return;try{PAC=newAC()}catch(e){return}const on=()=>{if(PAC.state==='running'&&!AC)au()};PAC.addEventListener('statechange',on);PAC.resume().catch(()=>{});MUSIC.start(PAC);on()}
 if(!navigator.webdriver||/[?&]start\b/.test(location.search))setTimeout(autoMusic,0);
@@ -807,15 +807,16 @@ MUSIC.onChange(i=>{RADIO.querySelector('.rd-t').textContent='\u266a '+i.name;RAD
 RADIO.querySelector('.rd-b0').onclick=()=>{au();MUSIC.prev()};RADIO.querySelector('.rd-p').onclick=()=>{au();MUSIC.toggle()};
 const RV=RADIO.querySelector('.rd-v');RV.value=Math.round(OPT.music*100);RV.oninput=e=>{OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);const o=$('volMusic');if(o)o.value=e.target.value;mix();ui()};RADIO.querySelector('.rd-n').onclick=()=>{au();MUSIC.next()};
 const RF=RADIO.querySelector('.rd-f');RF.value=Math.round(OPT.fx*100);RF.oninput=e=>{OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);const o=$('volFx');if(o)o.value=e.target.value;mix();if(au())uiSnd('open')};
-function gfx(){R3?.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq,dof:OPT.dof,smaa:OPT.smaa});$('gfxShadows').disabled=OPT.perf}
+function gfx(){R3?.setQuality({scale:OPT.res,shadows:OPT.shadows&&!OPT.perf,hq:OPT.hq,dof:OPT.dof,smaa:OPT.smaa,grade:OPT.grade});$('gfxShadows').disabled=$('gfxGrade').disabled=OPT.perf}
 function initOptions(){
-$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxDof').checked=OPT.dof;$('gfxSmaa').checked=OPT.smaa;$('gfxDay').checked=OPT.day;$('optChat').checked=OPT.chat;$('optChat').onchange=e=>{OPT.chat=e.target.checked;store.set('wf_chat',OPT.chat?'1':'0');CHATW.update()};initGfxMenu(OPT,gfx,store);
+$('volMusic').value=Math.round(OPT.music*100);$('volFx').value=Math.round(OPT.fx*100);$('gfxRes').value=String(OPT.res);$('gfxShadows').checked=OPT.shadows;$('gfxDof').checked=OPT.dof;$('gfxSmaa').checked=OPT.smaa;$('gfxGrade').checked=OPT.grade;$('gfxDay').checked=OPT.day;$('optChat').checked=OPT.chat;$('optChat').onchange=e=>{OPT.chat=e.target.checked;store.set('wf_chat',OPT.chat?'1':'0');CHATW.update()};initGfxMenu(OPT,gfx,store);
 $('volMusic').oninput=e=>{RV.value=e.target.value;OPT.music=e.target.value/100;store.set('wf_vol_music',OPT.music);mix()};
 $('volFx').oninput=e=>{RF.value=e.target.value;OPT.fx=e.target.value/100;store.set('wf_vol_fx',OPT.fx);mix()};
 $('gfxScenery').value=SCENERY.id;$('gfxScenery').onchange=e=>{setScenery(e.target.value);store.set('wf_scenery',SCENERY.id)}; // render3d.js sees the other theme at its next picture and builds the town anew
 $('gfxRes').onchange=e=>{OPT.res=Number(e.target.value);store.set('wf_res',OPT.res);gfx()};
 $('gfxDay').onchange=e=>{OPT.day=e.target.checked;store.set('wf_day',OPT.day?'1':'0')}; // the hour goes to R.frame (day-cycle.js)
 $('gfxSmaa').onchange=e=>{OPT.smaa=e.target.checked;store.set('wf_smaa',OPT.smaa?'1':'0');gfx()};$('gfxDof').onchange=e=>{OPT.dof=e.target.checked;store.set('wf_dof',OPT.dof?'1':'0');gfx()};
+$('gfxGrade').onchange=e=>{OPT.grade=e.target.checked;store.set('wf_grade',OPT.grade?'1':'0');gfx()};
 $('gfxShadows').onchange=e=>{OPT.shadows=e.target.checked;store.set('wf_shadows',OPT.shadows?'1':'0');gfx()};
 $('optBtn').onclick=e=>{e.stopPropagation();openOptions()};
 window.hfOptionsReady=true; // the options window may open now (options-menu.js)

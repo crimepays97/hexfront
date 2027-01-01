@@ -18,5 +18,5 @@ import './heat.js';
 import './sunrays.js';
 import './dof.js'; // back on 19.12.2026: focus plane with a dead zone, off in the follow view (docs/packages/aaa-grafik/bildabnahme-1.md)
 import './lens.js';
-import './grade.js';
+// grade.js is not here: the colour grading belongs to render3d.js itself (own switch, also in the normal mode)
 import './aa.js';

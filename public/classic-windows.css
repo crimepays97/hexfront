@@ -109,3 +109,8 @@ html:root body.cu .tu-b .tu-q{background:transparent;border-color:transparent}
 html:root body.cu .tu-box.end.won h2{color:var(--cuw-good)}
 html:root body.cu .tu-box.end.lost h2{color:var(--cuw-bad)}
 
+/* by day: the few tints of the frame in neutral grey */
+html:root body.cu:not(.cu-night){--cuw-well:rgba(30,34,38,.07);--cuw-line:rgba(30,34,38,.24);--cuw-scrim:rgba(20,24,28,.42)}
+/* the pop-ups of the match at the size of the surface; bars, windows of the band, minimap and top box have it through --cu-z (classic-layout.js) */
+html:root body.cu :is(#help,#optwin .ow-box,#rtree .rv-win,#radio,#msg,#alerts .al,.sitdock,#sitpick,#sitnote,#pausebox,#studydone,#inc .box,#fin .box,#bn .band,#sqscale,#wavemenu,#ywh .ywin,.refund,#chat,#markbar,#wspect,#replayhud,#si-hint,.tu-box){zoom:var(--cu-k)}
+html:root body.cu:not(.cu-night) #unitbox#unitbox .ub-view{background:radial-gradient(120% 90% at 50% 70%,#fdfefe,#dde0e1) !important}

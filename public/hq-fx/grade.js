@@ -1,5 +1,6 @@
-// hq-fx/grade.js - point 3: filmic colour grading, vignette, film grain (docs/packages/aaa-grafik.md).
-// One pass at the slot 'grade': after bloom, tilt-shift and lens, right before the output pass. It works on linear light that may exceed 1
+// hq-fx/grade.js - filmic colour grading, vignette, film grain (docs/packages/aaa-grafik.md).
+// One pass at the slot 'grade': after bloom, tilt-shift and lens, right before the output pass. NOT an effect of the high-quality mode any
+// more (Bene 01.01.2027): render3d.js holds the pass itself, it runs in the normal mode too and has its own switch in the options. It works on linear light that may exceed 1
 // (half float buffer); the renderer has no tone mapping, so without this pass everything above 1 is simply cut off. The pass
 //   1. tints the shadows cool and the lights warm (split toning, the brightness of a pixel stays what it was),
 //   2. lifts the contrast softly around middle grey (a power curve on the brightness, colours keep their ratios),
@@ -8,7 +9,6 @@
 //   5. lays fine film grain over the picture. The grain is noise per screen pixel and frame: pure optics of one screen, nothing two
 //      players have to see alike, so a hash of pixel and time is right here. It also dithers the sky (no banding in 8 bit).
 // The HTML surface lies above the canvas and is not touched.
-import { register } from './index.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 /** The look per skin. All values chosen by the AI against the pictures in docs/packages/aaa-grafik/grade/ (Ben has not confirmed them). */
@@ -87,28 +87,29 @@ void main() {
   gl_FragColor = vec4(clamp(c, 0.0, 24.0), src.a);
 }`;
 
-register('grade', {
-  skins: ['desert'],
-  cost: 0.1, // ms per frame at 1600 x 900, measured: BASE_URL=http://127.0.0.1:8902 node test/hq-fx.mjs cost grade,aa,lens
-  init(ctx) {
-    const T = ctx.THREE, L = LOOKS.desert;
-    const pass = new ShaderPass({
-      uniforms: {
-        tDiffuse: { value: null },
-        uShadows: { value: new T.Vector3(...L.shadows) }, uLights: { value: new T.Vector3(...L.lights) },
-        uCurve: { value: new T.Vector4(L.exposure, L.contrast, L.pivot, Math.pow(L.shoulder, 2.2)) },
-        uMix: { value: new T.Vector4(L.balance, L.tint, L.saturation, L.keepHue) },
-        uVig: { value: new T.Vector3(L.vignette, L.vignetteStart, L.grain) },
-        uTime: { value: 0 }, uRes: { value: new T.Vector2(1600, 900) },
-      },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: FRAG,
-    });
-    pass.setSize = (w, h) => { pass.uniforms.uRes.value.set(w, h); };
-    ctx.renderer.getDrawingBufferSize(pass.uniforms.uRes.value);
-    ctx.post.add('grade', pass);
-    return { pass, n: 0, look: 'standard' };
-  },
-  update(s) { if (s.look !== GRADE.name) put(s.pass, (s.look = GRADE.name)); s.n = (s.n + 1) % 4096; s.pass.uniforms.uTime.value = s.n * 0.618; }, // a new grain pattern every frame; small numbers keep the hash exact
-  dispose(s, ctx) { ctx.post.remove(s.pass); },
-});
+/** The pass with its own update: render3d.js puts it before the output pass and calls frame() before every picture it draws. */
+export function makeGrade(T) {
+  const L = LOOKS.desert;
+  const pass = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      uShadows: { value: new T.Vector3(...L.shadows) }, uLights: { value: new T.Vector3(...L.lights) },
+      uCurve: { value: new T.Vector4(L.exposure, L.contrast, L.pivot, Math.pow(L.shoulder, 2.2)) },
+      uMix: { value: new T.Vector4(L.balance, L.tint, L.saturation, L.keepHue) },
+      uVig: { value: new T.Vector3(L.vignette, L.vignetteStart, L.grain) },
+      uTime: { value: 0 }, uRes: { value: new T.Vector2(1600, 900) },
+    },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: FRAG,
+  });
+  pass.setSize = (w, h) => { pass.uniforms.uRes.value.set(w, h); };
+  let look = 'standard', n = 0;
+  return {
+    pass,
+    frame(on) {
+      pass.enabled = on; if (!on) return;
+      if (look !== GRADE.name) put(pass, (look = GRADE.name));
+      n = (n + 1) % 4096; pass.uniforms.uTime.value = n * 0.618; // a new grain pattern every frame; small numbers keep the hash exact
+    },
+  };
+}

@@ -1190,7 +1190,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
     const W = pivotGroup(A.I, H.R, H.R, S); // hinged at the grip; poseSoldier puts it into the right hand
     if (tf) {
       part(W.I, 'gun', TF_GUNS[tf]);
-      const X = TF_EXTRA[tf]; if (X) { const D = pivotGroup(W.I, X.at, X.at, S); part(D.I, 'extra', X.draw); drum = D.G; if (key === 'rpg') solo(D.G); } // the drum of the launcher, the grenade of the RPG
+      const X = TF_EXTRA[tf]; if (X) { const D = pivotGroup(W.I, X.at, X.at, S); part(D.I, 'extra', X.draw); drum = D.G; if (roleOf(tf).anim === 'rpg') solo(D.G); } // the drum of the launcher; the grenade of the RPG and of the Panzerfaust is hidden after the shot, so it must not be part of the skinned body (it hung in the air, Bene 01.01.2027)
     } else { gun(wc); wc.flush(W.I, mat); }
     wg = W.G; wg.scale.setScalar(H.ws * BUILD.gun);
     if (key === 'mol') { // the flame on the bottle: its own group, drawn unlit

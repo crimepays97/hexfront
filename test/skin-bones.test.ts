@@ -11,6 +11,11 @@ describe("bones of a skinned figure stay hidden", () => {
     const body = src("models3d.js").match(/export function skinify\(root\) \{[\s\S]*?\n\}/)![0];
     expect(body).toMatch(/p\.layers\.set\(31\);\s*p\.userData\.bone = 1;/);
   });
+  it("a grenade that is hidden after the shot is never merged into the body", () => {
+    // a hidden bone is not moved any more (quick-matrices.js), so its corners would stay where the shot was fired
+    expect(src("model-soldier.js")).toMatch(/if \(roleOf\(tf\)\.anim === 'rpg'\) solo\(D\.G\)/);
+    expect(src("model-soldier.js")).toMatch(/d\.drum && d\.anim === 'rpg'\) d\.drum\.visible/);
+  });
   it("trimFar never sets the layer of a bone", () => {
     const lines = src("far-cost.js").split("\n").filter((l) => /o\.layers\.mask\s*=/.test(l));
     expect(lines.length).toBeGreaterThan(0);

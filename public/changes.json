@@ -1,14 +1,127 @@
 {
-  "updated": "2027-01-01T13:49:02Z",
+  "updated": "2027-01-01T16:20:56Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "classic-groesse-823",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 823,
+   "created": "2027-01-01T16:20:56Z",
+   "updated": "2027-01-01T16:20:56Z",
+   "theme": "Oberfläche",
+   "icon": "🖥️",
+   "title": "Classic am PC: kleinere Anzeige, helles Blech",
+   "what": "Die Anzeige im Classic-Match steht am PC 20 % kleiner. Am Tag ist das Blech hellgrau statt sandfarben.",
+   "try": "Auf der Testseite am PC ein Classic-Match starten, Leiste, Fenster und Minikarte ansehen und auf die Minikarte klicken.",
+   "why": "Die Anzeige nahm zu viel Platz ein, und der Sandton sollte weg.",
+   "details": [
+    "Nur Classic am PC; Handy und Map-Editor behalten ihre Größe.",
+    "Fenster am Zeiger und Klicks auf die Minikarte rechnen die neue Größe mit.",
+    "Nur Darstellung, keine Spielwerte geändert."
+   ],
+   "commits": [
+    {
+     "sha": "d73947aa",
+     "text": "Classic-Anzeige am PC 20 % kleiner, am Tag hellgraues Blech"
+    },
+    {
+     "sha": "82adb561",
+     "text": "Minikarte: die Zeigerposition rechnet die neue Größe mit"
+    }
+   ]
+  },
+  {
+   "id": "menues-pc-822",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 822,
+   "created": "2027-01-01T17:00:00Z",
+   "updated": "2027-01-01T17:00:00Z",
+   "theme": "Oberfläche",
+   "icon": "🖥️",
+   "title": "Menüs am PC im neuen Stil",
+   "what": "Startbildschirm, Menüfenster, die Fenster vor dem Match, Kommandozentrale, Statistik, Duell-Simulator und Map-Editor haben am PC den neuen Stil.",
+   "try": "Auf der Testseite am PC den Startbildschirm ansehen, Optionen und Rangliste öffnen, ein Match starten und den Map-Editor öffnen.",
+   "why": "Die Menüs sollen zur neuen Classic-Oberfläche passen.",
+   "details": [
+    "Nur PC; Handy behält die bisherige Oberfläche.",
+    "Nur Bedienung und Darstellung, keine Spielwerte geändert."
+   ],
+   "commits": [
+    {
+     "sha": "66729e47",
+     "text": "WIP Map-Editor: Optik Vorschlag 2 angefangen, nicht lauffaehig (map-editor-look.js fehlt)"
+    },
+    {
+     "sha": "9b68c09d",
+     "text": "Map-Editor am PC im Look der neuen Classic-Oberflaeche"
+    },
+    {
+     "sha": "263fd886",
+     "text": "Map-Editor: Anordnung und Farben an den Entwurf angeglichen"
+    },
+    {
+     "sha": "cd986283",
+     "text": "Startbildschirm am PC: Liste links, Konto und Musik oben rechts"
+    },
+    {
+     "sha": "9727d6f2",
+     "text": "Fenster vor dem Match am PC: rechts der Liste, schlanke Zeilen auf weichem dunklem Grund"
+    },
+    {
+     "sha": "d76c3091",
+     "text": "Start screen on PC: unit overview as a soft layer with faction switch and sections"
+    },
+    {
+     "sha": "56062dd8",
+     "text": "Fenster vor dem Match: dunkler Grund wie im Zielbild (weich links und rechts, Einblendung oben), erledigte Schritte hell"
+    },
+    {
+     "sha": "770626e2",
+     "text": "Fenster vor dem Match: Schriftgroessen, Sperrung und Hoehen wie im Zielbild; Liste dunkelt rechts ab, Symbole gleich hell"
+    },
+    {
+     "sha": "5860d1a3",
+     "text": "Command centre on PC: one list (factions, reference, tools) as a soft layer over the start screen"
+    },
+    {
+     "sha": "97ca5898",
+     "text": "Weg ins Match am PC im Stil der Fenster vor dem Match (nur Optik)"
+    },
+    {
+     "sha": "181242a6",
+     "text": "Main menu windows on PC: options, graphics test, patch notes, account menu, profile, leaderboard, radio, tutorial choice in the new style"
+    },
+    {
+     "sha": "abbf2ca1",
+     "text": "Weg ins Match: Markierungs- und Wiederholungsleiste liegen frei, Kartenbild ohne Leisten, Kartenname links"
+    },
+    {
+     "sha": "28e0c988",
+     "text": "start-pre: only the windows before a match (.sp), profile and tutorial choice keep their own look"
+    },
+    {
+     "sha": "99cb03b5",
+     "text": "Command centre windows on PC: show room, workshop, situation cards and flag designer in the new style; account menu closes when leaderboard or statistics open"
+    },
+    {
+     "sha": "5adbbbfb",
+     "text": "start-pre: quiet chevrons darker, list names 1 px higher while the window is open (drawing vorspiel-1)"
+    },
+    {
+     "sha": "16b1bee8",
+     "text": "Statistics page and duel simulator on PC in the new style"
+    }
+   ]
+  },
   {
    "id": "classic-oberflaeche-819",
    "status": "test",
    "stufe": "mittel",
-   "version": 819,
+   "version": 820,
    "created": "2027-01-01T13:49:02Z",
-   "updated": "2027-01-01T13:49:02Z",
+   "updated": "2027-01-01T16:30:00Z",
    "theme": "Oberfläche",
    "icon": "🖥️",
    "title": "Classic am PC: neue Oberfläche",
@@ -18,7 +131,7 @@
    "details": [
     "Nur Classic am PC; Tauziehen und Handy behalten die bisherige Oberfläche.",
     "Nur Bedienung und Darstellung, keine Spielwerte geändert.",
-    "Noch offen: der Kisten-Balken hängt unter der Anzeige oben, seltene Fenster sind nicht angesehen."
+    "Noch offen: seltene Fenster sind nicht angesehen."
    ],
    "commits": [
     {
@@ -44,6 +157,46 @@
     {
      "sha": "17e8cd85",
      "text": "UI-Style in den Grafik-Optionen: Automatik, Hell oder Dunkel."
+    },
+    {
+     "sha": "476b11be",
+     "text": "Leiste, Spawn, Strategie-Zeichen, Knöpfe und Freischalten nachpoliert."
+    },
+    {
+     "sha": "2b846558",
+     "text": "Größen auch im breiten flachen Fenster, Anzeige oben neu, Hilfe-Knopf."
+    },
+    {
+     "sha": "3a896c51",
+     "text": "Strategie, Minikarte und oberer Rand überarbeitet, Verlassen-Knopf frei."
+    },
+    {
+     "sha": "503236f0",
+     "text": "Neue Zeichen auf den Knöpfen oben, Tempo-Faktor ab 2x darunter."
+    },
+    {
+     "sha": "d56e1558",
+     "text": "Rückfrage „Match verlassen?“ passt in ihr Feld."
+    },
+    {
+     "sha": "2f0ae998",
+     "text": "Beförderung ohne eigenen Kampf wirft keinen Fehler mehr."
+    }
+   ],
+   "history": [
+    {
+     "theme": "Oberfläche",
+     "version": 820,
+     "icon": "🖥️",
+     "title": "Classic am PC: nachgebessert",
+     "what": "Strategie, Minikarte, oberer Rand und Leiste sind überarbeitet, Größen stimmen auch im breiten flachen Fenster.",
+     "try": "Classic am PC gegen den Bot: Strategie wählen, Minikarte und Anzeige oben ansehen, Fenster breit und flach ziehen, freischalten, Verlassen-Knopf mit FPS-Anzeige.",
+     "details": [
+      "Neuer Hilfe-Knopf, Geld in einer Platte, Kistenanzeige im Kasten oben.",
+      "Neue Zeichen auf den Knöpfen oben; Rückfrage „Match verlassen?“ passt ins Feld.",
+      "Kein Fehler mehr bei einer Beförderung ohne eigenen Kampf.",
+      "Freischalten deckt keine Namen mehr."
+     ]
     }
    ]
   },
@@ -71,11 +224,13 @@
     }
    ]
   },
+{"id":"dusk-schalter-821","status":"test","stufe":"klein","version":821,"created":"2027-01-01T15:41:53Z","updated":"2027-01-01T15:41:53Z","theme":"Grafik","icon":"🎨","title":"Farbstimmung „Dusk“ mit eigenem Schalter","what":"Die Farbstimmung hängt nicht mehr am HQ-Modus: Sie läuft auch in „Normal“ und hat im Grafikmenü einen eigenen Schalter.","try":"Optionen, Grafik, „Farbstimmung (Dusk)“ an- und ausschalten.","why":"Wunsch von Bene (01.01.2027).","details":["Standard an. In „Normal“ kommen damit auch etwas Filmkorn und leicht dunklere Ecken dazu.","Aus im Performance-Modus, bei „Flat White“ und im Hologramm-Look.","Nicht auf schwachen Rechnern gemessen."],"commits":[{"sha":"fe9de07a","text":"Umsetzung und Tests."}]},
+{"id":"panzerfaust-geschoss-821","status":"test","stufe":"klein","version":821,"created":"2027-01-01T15:41:53Z","updated":"2027-01-01T15:41:53Z","theme":"Grafik","icon":"🛠️","title":"Panzerfaust: Geschoss bleibt nicht mehr in der Luft hängen","what":"Nach dem Schuss blieb der Sprengkopf der Panzerfaust sichtbar in der Luft stehen. Er verschwindet jetzt wie beim RPG.","try":"Panzerfaust bauen und beim Schießen zusehen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung. Der neue Sprengkopf erscheint weiter nach rund 4 s, geladen wird 8 s.","Im Gefecht nicht nachgestellt."],"commits":[{"sha":"fe9de07a","text":"Umsetzung und Tests."}]},
 {"id":"tauziehen-haupthaus","status":"test","stufe":"mittel","version":816,"created":"2027-01-01T01:16:08Z","updated":"2027-01-01T01:16:08Z","theme":"Tauziehen","icon":"🏰","title":"Tauziehen: Haupthäuser mit 100.000 Leben","what":"Die Haupthäuser haben 100.000 statt 36.000 Leben. Festung, Reparatur und Mauerbrecher sind daran angepasst.","try":"Auf der Testseite: Tauziehen gegen den Bot spielen, Haus ausbauen, reparieren und den Mauerbrecher schicken.","why":"Die Haupthäuser sollen mehr aushalten.","details":["Vorher gespeicherte Tauziehen-Partien lassen sich nicht mehr als Geist nachspielen.","Balance nicht gemessen."],"commits":[{"sha":"48dece31","text":"Haupthäuser 100.000 statt 36.000 Leben, Regelstand 2."},{"sha":"b6b303dc","text":"Festung, Reparatur und Mauerbrecher hochgerechnet."}]},
-{"id":"einheiten-optik-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🎨","title":"Einheiten und Fahrzeuge realistischer","what":"Einheiten zeigen echte Oberflächen (Stoff, Lack, Stahl, Gummi, Holz) mit Staub und Abrieb. Fahrzeuge sind runder und feiner geformt, Räder sinken leicht in den Sand. Waffen, Rohre und Stellungen aller Stufen haben echte Proportionen. Farbstimmung „Dusk“.","try":"Eine Partie spielen und nah an Fahrzeuge, Stellungen und Soldaten zoomen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung, keine Spielwerte geändert; die Prüfsummen der Simulation sind gleich.","Mündungen sitzen an denselben Stellen wie vorher.","Wracks zeigen noch das alte Aussehen. Karten-, Wiki- und Menübilder sind noch nicht neu gerendert.","Nicht auf schwachen Rechnern gemessen."],"commits":[]},
-{"id":"mastodon-optik-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🐘","title":"Mastodon mit Minenpflug und heller Lackierung","what":"Der Mastodon hat keine Stoßzähne mehr, sondern Minenpflüge vor den Ketten, eine helle cremefarbene Lackierung, runde Nieten, verzurrte Ausrüstung und einen gepinselten Namenszug.","try":"Einen Mastodon bauen und neben einen Kampfpanzer stellen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung. Entwurf von der KI, Farbton nach Benes Wunsch."],"commits":[]},
-{"id":"scheinwerfer-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🔦","title":"Scheinwerferlicht an allen Bodenfahrzeugen","what":"Morgens, ab der Dämmerung und nachts leuchten die Scheinwerfer und erhellen den Boden vor dem Fahrzeug.","try":"Eine Partie bis zum Abend spielen oder gleich zu Beginn (6 Uhr) ein Fahrzeug bauen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung, keine echten Lichtquellen: zwei Zeichnungen für alle Fahrzeuge.","Aus im Performance-Modus und ohne Tag und Nacht.","Nur in der Editor-Ansicht geprüft, nicht in einer Partie; die Lampen sitzen nach Rumpfmaß, nicht am Modell."],"commits":[]},
-{"id":"daria-name-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Einheiten","icon":"🚀","title":"DARIA-2 heißt DARIA","what":"Der Raketenwerfer von Terra Magnum heißt überall DARIA. Der LKW der K2-Volga ist länger, passend zur Rakete.","try":"Im Wiki und in der Kaufleiste den Namen ansehen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Name und Aussehen."],"commits":[]},
+{"id":"einheiten-optik-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🎨","title":"Einheiten und Fahrzeuge realistischer","what":"Einheiten zeigen echte Oberflächen (Stoff, Lack, Stahl, Gummi, Holz) mit Staub und Abrieb. Fahrzeuge sind runder und feiner geformt, Räder sinken leicht in den Sand. Waffen, Rohre und Stellungen aller Stufen haben echte Proportionen. Farbstimmung „Dusk“.","try":"Eine Partie spielen und nah an Fahrzeuge, Stellungen und Soldaten zoomen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung, keine Spielwerte geändert; die Prüfsummen der Simulation sind gleich.","Mündungen sitzen an denselben Stellen wie vorher.","Wracks zeigen noch das alte Aussehen. Karten-, Wiki- und Menübilder sind noch nicht neu gerendert.","Nicht auf schwachen Rechnern gemessen."],"commits":[{"sha":"eb6d3b81","text":"Umsetzung und Tests."}]},
+{"id":"mastodon-optik-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🐘","title":"Mastodon mit Minenpflug und heller Lackierung","what":"Der Mastodon hat keine Stoßzähne mehr, sondern Minenpflüge vor den Ketten, eine helle cremefarbene Lackierung, runde Nieten, verzurrte Ausrüstung und einen gepinselten Namenszug.","try":"Einen Mastodon bauen und neben einen Kampfpanzer stellen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung. Entwurf von der KI, Farbton nach Benes Wunsch."],"commits":[{"sha":"eb6d3b81","text":"Umsetzung und Tests."}]},
+{"id":"scheinwerfer-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Grafik","icon":"🔦","title":"Scheinwerferlicht an allen Bodenfahrzeugen","what":"Morgens, ab der Dämmerung und nachts leuchten die Scheinwerfer und erhellen den Boden vor dem Fahrzeug.","try":"Eine Partie bis zum Abend spielen oder gleich zu Beginn (6 Uhr) ein Fahrzeug bauen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Darstellung, keine echten Lichtquellen: zwei Zeichnungen für alle Fahrzeuge.","Aus im Performance-Modus und ohne Tag und Nacht.","Nur in der Editor-Ansicht geprüft, nicht in einer Partie; die Lampen sitzen nach Rumpfmaß, nicht am Modell."],"commits":[{"sha":"eb6d3b81","text":"Umsetzung und Tests."}]},
+{"id":"daria-name-818","status":"test","stufe":"klein","version":818,"created":"2027-01-01T05:37:58Z","updated":"2027-01-01T05:37:58Z","theme":"Einheiten","icon":"🚀","title":"DARIA-2 heißt DARIA","what":"Der Raketenwerfer von Terra Magnum heißt überall DARIA. Der LKW der K2-Volga ist länger, passend zur Rakete.","try":"Im Wiki und in der Kaufleiste den Namen ansehen.","why":"Wunsch von Bene (01.01.2027).","details":["Nur Name und Aussehen."],"commits":[{"sha":"eb6d3b81","text":"Umsetzung und Tests."}]},
 {"id":"javelin-55-817","status":"test","stufe":"mittel","version":817,"created":"2027-01-01T01:40:30Z","updated":"2027-01-01T01:40:30Z","theme":"Classic","icon":"🚀","title":"Javelin reicht 55 m","what":"Im neuen Classic schießt der Javelin 55 m weit statt 35 m.","try":"Einen Javelin anklicken und den Kreis ansehen.","why":"Wunsch von Bene (01.01.2027).","details":["Folgen: Er schießt jetzt vor Kampfpanzer, BTR-97 und Búfalo (50 m) und gleich weit wie der Zar.","Fahrzeuge verlieren damit ihren Reichweitenvorteil gegen ihn; Scharfschützen, Artillerie, Mastodon, Lobster und Panzerabwehr reichen weiter.","Die Balance ist nicht gemessen, Bene spielt sie selbst."],"commits":[{"sha":"8f5b2df5","text":"Umsetzung und Tests."}]},
 {"id":"citadel-tempo-817","status":"test","stufe":"klein","version":817,"created":"2027-01-01T01:40:30Z","updated":"2027-01-01T01:40:30Z","theme":"Technik","icon":"⚡","title":"Citadel flüssiger, richtige Karte beim Laden","what":"Nach der Eroberung des Funkturms ruckelt es nicht mehr. Citadel zeichnet etwa 40 % weniger. Beim Suchen und Laden erscheint nur noch die gewählte Karte.","try":"Citadel wählen, suchen, den großen Funkturm einnehmen.","why":"Wunsch von Bene (01.01.2027).","details":["Karten ohne eigenes Ladebild zeigen keins (von der KI gewählt).","Gemessen auf einem Rechner, nicht auf schwachen Geräten."],"commits":[{"sha":"8f5b2df5","text":"Umsetzung und Tests."}]},
 {"id":"gebaeude-weg-817","status":"test","stufe":"klein","version":817,"created":"2027-01-01T01:40:30Z","updated":"2027-01-01T01:40:30Z","theme":"Technik","icon":"🏚️","title":"Gebäude verschwinden nicht mehr, kein Schatten von Ruinen","what":"Nach einem Wechsel der Grafikstufe blieben alle Häuser bis zum Neuladen weg. Zerstörte Gebäude aus mehreren Teilen hinterließen unsichtbare Reste mit Schatten. Beides ist behoben.","try":"Im Spiel Performance-Modus an und aus schalten; Krankenhaus, Schule oder Fabrik zerstören.","why":"Wunsch von Bene (01.01.2027).","details":["Krankenhaus, Schule und Fabrik haben jetzt ein gemeinsames Leben und fallen als Ganzes."],"commits":[{"sha":"8f5b2df5","text":"Umsetzung und Tests."}]},
