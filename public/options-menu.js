@@ -50,9 +50,9 @@ function wire(w) {
 }
 
 /** Opens the window. In the menu the game code may still be loading: wait until it has wired the controls (window.hfOptionsReady, game.js). */
-export async function openOptions(tab = 'gfx') {
+export async function openOptions(tab = 'gfx', wanted = () => true) {
   for (let i = 0; i < 200 && !window.hfOptionsReady; i++) await new Promise((r) => setTimeout(r, 100));
-  const w = $('optwin'); if (!w) return;
+  const w = $('optwin'); if (!w || !wanted()) return; // the player went elsewhere while it loaded
   if (!w.dataset.wired) wire(w);
   if (w.hidden) { back = document.activeElement; w.hidden = false; addEventListener('keydown', onKey, true); }
   showTab(tab);
