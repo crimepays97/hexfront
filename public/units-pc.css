@@ -70,6 +70,7 @@
 /* the numbers of a card open as a window over it, large enough to read */
 #units.um-pc .um-k.on{overflow:visible;z-index:5}
 #units.um-pc .um-k:not(.um-sk).on>:not(.um-pic,.um-info,.lv-sw){opacity:1}
+#units.um-pc .um-k.on .um-pic{filter:none;transform:none}
 #units.um-pc .um-k:not(.um-sk)>.um-info{inset:auto;left:0;top:calc(100% + 4px);bottom:auto!important;width:270px;padding:10px 12px;background:#1d1f20;border:1px solid var(--fc);border-radius:4px;box-shadow:0 10px 30px #000c;overflow:visible;visibility:hidden}
 #units.um-pc .um-k.on:not(.um-sk)>.um-info{visibility:visible}
 #units.um-pc .um-tr:nth-last-of-type(-n+2) .um-k>.um-info{top:auto;bottom:calc(100% + 4px)!important}
