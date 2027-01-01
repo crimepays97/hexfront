@@ -90,6 +90,6 @@ Offen:
 ## Etappen
 
 1. Bonus nach Standort, nur mit dem Kartellboss (gebaut; die Warnung gab es schon). Test `test/boss-site.test.ts`.
-2. Prototyp der drei weiteren VIPs mit Figur, Auto und Versteck (gebaut). Test `test/vip-fraktionen.test.ts`. In der Kommandozentrale hat jeder VIP seine Karte, dazu sein Auto und sein Versteck; im Spiel bleibt er unverkäuflich (`VIP_CARDS` in `rt-cards.js`).
+2. Prototyp der drei weiteren VIPs mit Figur, Auto und Versteck (gebaut). Test `test/vip-fraktionen.test.ts`. In der Kommandozentrale hat jeder VIP seine Karte, dazu sein Auto und sein Versteck; im Spiel bleibt er unverkäuflich (`VIP_CARDS` in `rt-cards.js`). Dort steht er in einer eigenen Reihe „VIP“ über Tier I, nicht in Tier II (Bene, 01.01.2027); in den Regeln behält er Tier II (Preis, Panzerung, Durchbruch-Punkte).
 3. Auftrag „Aufklären“.
 4. Eigene Boni je Fraktion.

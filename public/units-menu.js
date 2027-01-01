@@ -135,7 +135,7 @@ export function openUnits(lang, back) {
     return `<article class="um-c${stageable(key) ? ' um-show" tabindex="0" role="button' : ''}" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${cardBody(key, f, lv)}</article>`;
   };
   const ROMAN = ['I', 'II', 'III', 'IV'];
-  const of = (f, tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && tierIn(k, true) === tier).sort((a, b) => spotBase(a, ALT_RES) - spotBase(b, ALT_RES));
+  const of = (f, tier) => WIKI_CARDS.filter((k) => cardIn(k, f) && (VIP_W.has(k) ? 'vip' : tierIn(k, true)) === tier).sort((a, b) => spotBase(a, ALT_RES) - spotBase(b, ALT_RES));
   const unitsOf = (f) => WIKI_CARDS.filter((k) => cardIn(k, f));
   // a unit type with levels has the same switch as an emplacement: mark, picture, numbers and price of level II and III
   const kcBody = (key, fac, lv) => {
@@ -237,7 +237,8 @@ export function openUnits(lang, back) {
     if (p === 'common') return `${plainHead(p)}${facPick()}${[false, true].map((gun) => `<div class="um-cards">${byPrice([...WALL_CARDS, ...FORT_CARDS], true).filter((k) => FORT_KINDS.has(k) === gun).map((k) => card(k, gun || k === 'camp' ? cfac : undefined)).join('')}</div>`).join('')}<h3>${t.take}</h3><div class="um-g um-sites um-take">${TOWN_SITES.map(takeCard).join('')}</div>`;
     if (p === 'tac') return `${plainHead(p)}<div class="um-g">${TACTICS.map(card).join('')}</div>`;
     const own = keys.filter((k) => RESEARCH_FACTIONS[k]?.includes(p));
-    const tiers = ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
+    const vip = of(p, 'vip').map((k) => kc(k, p)).join(''); // the VIP has a row of his own above Tier I, not among Tier II (Bene 01.01.2027); the rules keep his tier
+    const tiers = (vip && `<div class="um-tr"><div class="um-tl"><b>VIP</b></div><div class="um-cards">${vip}</div></div>`) + ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
     return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${{ aegis: o.tech, krasny: o.oilco }[p] ?? FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}${sitesHtml(p)}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree" data-fac="${p}">${researchTree(wikiTree(p))}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
