@@ -54,6 +54,8 @@ export function spawnButton(ctx) {
 }
 const OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V6.500a5 5 0 0 1 9.700-1.700l-2.300.9A2.500 2.500 0 0 0 9.500 6.500V10h9v10.500h-13V10zM12 12.500a1.700 1.700 0 0 0-.9 3.150V18h1.800v-2.350A1.700 1.700 0 0 0 12 12.500z"/></svg>';
 const LOCK = '<i class="hb-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 10V7.500a5 5 0 0 1 10 0V10h1.500v10.500h-13V10zM9.500 10h5V7.500a2.500 2.500 0 0 0-5 0z"/></svg></i>';
+/** A long German card name breaks between its parts ("Kampf-panzer"), never in the middle of one. */
+export const breakable = (name) => name.replace(/(?<=\p{L}{4})(panzer|schütze|gräber|soldat|faust|helikopter|boss|karre)/u, '\u00ad$1');
 /** ctx.now = { count {key: n}, places, max, cost(key) } in Classic only; ctx.once: Ctrl is held, the cards show and take the instant order. */
 export function hotbar(ctx) {
   const lang = ctx.lang === 'de' ? 'de' : 'en';
@@ -70,7 +72,7 @@ export function hotbar(ctx) {
     const why = !ctx.live ? t.off : gate ? t.junta : shut ? t.shut(ROMAN[tierIn(key, true)], priceK(XP.tier[tierIn(key, true)], lang)) : noField ? t.field : noRoom ? (ctx.squad ? t.sqFull : t.full) : poor ? t.need : noChips ? t.needChips : noScrap ? t.needScrap : `${t.places(placesOf(key, ctx.research?.spot))} · ${ctx.squad ? t.sqTip : t.tip}`;
     return `<button type="button" class="hb-card hb-u${MONEY_UNITS.has(key) ? ' hb-money' : ''}${HEAL_UNITS.has(key) ? ' hb-healer' : ''}${TOOL_UNITS.has(key) ? ' hb-utility' : ''}${off ? ' hb-off' : ''}${shut || (gate && ctx.squad) ? ' hb-shut' : ''}${n > 0 ? ' hb-on' : ''}" data-card="${key}" aria-disabled="${off}" aria-label="${esc(`${name} · ${num(price, lang)} $${cp ? ` · ${t.chipsAria(cp)}` : ''}${sp ? ` · ${t.scrapAria(sp)}` : ''} · ${why}`)}">` +
       `${sceneArt(key, ctx.faction)}` + // the action scene fills the card (Bene 22.12.2026, V583); no name on the card: it stands in the hover window and in the aria label
-      `<span class="hb-price">${priceK(price, lang)}</span><span class="hb-cu-name">${esc(name)}</span>` + (shut || (gate && ctx.squad) ? LOCK : '') + levelMark(ctx, key, lang) +
+      `<span class="hb-price">${priceK(price, lang)}</span><span class="hb-cu-name">${esc(breakable(name))}</span>` + (shut || (gate && ctx.squad) ? LOCK : '') + levelMark(ctx, key, lang) +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
       (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${uiIcon('chip', 12)}${cp}</i>` : '') +

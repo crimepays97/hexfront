@@ -97,3 +97,5 @@ html:root body.cu #svEnd :is(.sv-body,.sv-hero2,.sv-mc){background:var(--cu-plat
 html:root body.cu #svEnd :is(.sv-tab.on,.sv-tab:not(.on):hover){color:var(--cu-head-ink);background:var(--cu-head);box-shadow:inset 0 -3px var(--cu-select)}
 html:root body.cu #svEnd .sv-foot .sv-b:hover:not(:disabled){color:var(--cu-ink);background:var(--cu-plate);border-color:var(--cu-select)}
 html:root body.cu #svEnd .sv-foot .sv-b.main,html:root body.cu #svEnd .sv-foot .sv-b.main:hover:not(:disabled){color:var(--cu-head-ink);background:var(--cu-head)}
+html:root body.cu #svEnd .sv-ehead{background:var(--cu-sheet),var(--cu-ground);border-bottom:1px solid var(--cu-edge);box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--cu-ink)}
+html:root body.cu #svEnd .sv-ehead .sv-sub{color:var(--cu-ink-soft)}
