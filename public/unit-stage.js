@@ -6,6 +6,7 @@ import { SPW } from './spawn-truck.js';
 import { REK, WIKI_CARDS, FORT_CARDS, UNIT_FACTION } from './rt-cards.js';
 import { duelStep, gunner } from './duel-sim.js';
 import { XP } from './xp.js';
+import { VIP_W } from './vip.js';
 import { fitFx } from './fits.js';
 import { isSite } from './site-info.js';
 import { simUnit, statsFor, UNITS, WEAPONS, FORT_KINDS, FORT_LV } from './sim.js';
@@ -26,7 +27,7 @@ export const STAGE_TAC = {
 /** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh
  *  (units that drive or run away), foe: 'men' = visible soldiers who can die (only for the unit that needs them), ally: a damaged vehicle of its own side to be healed, yaw: where the camera stands (default: behind and beside it), pin: it stays where it is (it would walk off to a house or to its army). */
 export const STAGE = {
-  bos: { pin: 1 }, dar: { d: 1000, loop: 26 },
+  bos: { pin: 1 }, prs: { pin: 1 }, oba: { pin: 1 }, com: { pin: 1 }, dar: { d: 1000, loop: 26 },
   bik: { d: 700, loop: 9, foe: 'men' },
   flak: { d: 700, foe: 'air' },
   nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
@@ -71,7 +72,7 @@ export const SHOW = {
     const put = (u) => { const v = simUnit(b, { id: b.nid++, ...u }, 1.4); b.units.push(v); return v; };
     const men = (key === 'rek' ? REK.off : [[0, 0]]).map(([ox, oy]) => { const u = put({ ...spawnOf(key), team: 0, x: x + ox, y: y + oy }); u.card = key; return u; });
     if (FORT_KINDS.has(key) && SHOW.lv > 1) for (const u of men) { u.lv = SHOW.lv; u.mh *= FORT_LV[SHOW.lv].hp; u.hp = u.mh; } // the chosen upgrade fights with its own numbers
-    if (!FORT_KINDS.has(key) && SHOW.lv > 1 && !['bos', 'med', 'rad', 'spw'].includes(key)) for (const u of men) { u.xl = SHOW.lv; u.mh *= 1 + XP.hp * (SHOW.lv - 1); u.hp = u.mh; b.stat[u.id] = { dmg: 0, kills: 0, lv: SHOW.lv }; } // a unit of level II or III
+    if (!FORT_KINDS.has(key) && SHOW.lv > 1 && ![...VIP_W, 'med', 'rad', 'spw'].includes(key)) for (const u of men) { u.xl = SHOW.lv; u.mh *= 1 + XP.hp * (SHOW.lv - 1); u.hp = u.mh; b.stat[u.id] = { dmg: 0, kills: 0, lv: SHOW.lv }; } // a unit of level II or III
     const ft = SHOW.fit?.[key], fx = ft && fitFx(ft); if (fx) { b.research[0].fit = { [key]: ft }; for (const u of men) { u.ft = ft; u.mh = Math.round(u.mh * fx.hp); u.hp = u.mh; } } // the workshop: the unit as it is fitted out there
     if (key === 'spw') { men[0].stn = 1; men[0].stt = 90 + SPW.up; } // shown while it is set up
     SHOW.me = men[0]; SHOW.foes = []; SHOW.pinned = cfg.pin ? [men[0]] : [];

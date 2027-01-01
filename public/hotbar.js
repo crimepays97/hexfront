@@ -3,6 +3,7 @@
 // Hooks (delegation on #hotbar): data-card="KEY" on each .hb-card; left click -> hotbarClick(ctx, el, false), contextmenu -> hotbarClick(ctx, el, true).
 // Stylesheet: hotbar.css (+ tablet-kit.css variables). Locked cards stay buttons (no `disabled`) so the right click still reaches us to take an order back.
 import { XP } from './xp.js';
+import { VIP_W } from './vip.js';
 import { icon } from './tablet-icons.js';
 import { uiIcon } from './ui-icons.js';
 import { ALT_CARDS, UNIT_FACTION, UNIT_CARDS, CARD_ICON, tierIn, TIER_PLACES, tierShut, placesOf, unitOpen, needsJunta, cardName, cardPrice, chipPrice, unitPrice, buildDiscount, unitChips, unitScrap } from './rt-cards.js';
@@ -36,7 +37,7 @@ const ALSO = { krasny: ['spw'] };
 export const picOf = (key, faction) => (ALSO[faction]?.includes(key) ? `${key}-${faction}` : key);
 export const sceneUrl = (key, faction) => `/img/card/${OWN.has(key) ? `${key}-${key === 'meth' ? 'cartel' : key === 'chip' || !DRAWN.has(faction) || (key === 'worker' && faction === 'cartel') /* hires none */ ? 'aegis' : faction}` : picOf(key, faction)}.webp`;
 export const sceneArt = (key, faction) => `<span class="hb-art hb-scene" aria-hidden="true" style="background-image:url(${sceneUrl(key, faction)})"></span>`;
-export const MONEY_UNITS = new Set(['erp', 'smu', 'bos']); // the boss raises the income; he has no card in the bar, only in the wiki // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar
+export const MONEY_UNITS = new Set(['erp', 'smu', ...VIP_W]); // the boss raises the income; he has no card in the bar, only in the wiki // cards of units that bring the player money (a worker has its own card in yard.js): they wear the green dollar
 export const usdMark = '<i class="hb-usd" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="u-c"/><circle cx="12" cy="12" r="8" class="u-r"/><path d="M12 5.2v1.9M12 16.9v1.9M15.2 9.3c-.4-1.200-1.600-1.800-3.200-1.800-1.900 0-3.100.9-3.100 2.3 0 3.200 6.400 1.600 6.400 4.700 0 1.500-1.300 2.500-3.300 2.500-1.800 0-3.100-.7-3.500-2" class="u-s"/></svg></i>';
 export const HEAL_UNITS = new Set(['med']); // cards of units that heal: they wear the red cross at the top left (Bene 23.12.2026)
 export const healMark = '<i class="hb-heal" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="h-c"/><path d="M9.6 5.2h4.8v4.4h4.4v4.8h-4.4v4.4H9.6v-4.4H5.2V9.6h4.4z" class="h-x"/></svg></i>';

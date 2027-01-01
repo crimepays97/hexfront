@@ -100,7 +100,7 @@ export function sitInfo(b, me, { key, owner, own, goal }, lang) {
     if (ins && !on) add(t.bossIn, `${Math.max(1, Math.ceil(BOSS.secs - (b.tick - ins.at) / S))} s`);
     const f = foe && b.alt ? 'any' : ins ? bossSite(b, owner & 1, ins.k) : 1; // of the enemy's boss only the span: the exact figure would tell how far forward he sits
     add(t.inc[foe ? 1 : 0], `+${bossShare(BOSS.income, lang, f)} %`); add(t[b.cxp ? 'cxp' : 'rate'][foe ? 1 : 0], `+${bossShare(b.cxp ? BOSS.xp : BOSS.fire, lang, f)} %`); if (sh && !foe) add(t.bossHp, `${num(Math.max(0, sh.hp))} / ${num(sh.mh)}`);
-    return sheet(`<div class="mi-pic" style="background-image:url(${vipOf(b.factions?.[owner]).w === 'bos' ? '/img/card/bos.webp' : `/img/wiki/${b.factions[owner]}.webp`});background-position:center 6%"></div>`, t.bossSay[foe ? 1 : 0], boonName(key, l, b.factions?.[owner]));
+    return sheet(`<div class="mi-pic" style="background-image:url(/img/card/${vipOf(b.factions?.[owner]).w}.webp);background-position:center 6%"></div>`, t.bossSay[foe ? 1 : 0], boonName(key, l, b.factions?.[owner]));
   }
   if (key === 'square') { // the big square: who holds it, what it pays, how long nobody can take it
     add(t.inc[foe ? 1 : 0], `+${pc(sitSquare(b, RT.bonus))} %`); if (b.plaza.lock > b.tick) add(t.lock, clock((b.plaza.lock - b.tick) / S)); if (goal) add(t.take, `${PLAZA.secs} s`); add(t.secs, t.hold);

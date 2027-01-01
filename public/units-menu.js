@@ -13,7 +13,7 @@ import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
 import { GUNSHIP, NUKE, UNITS, BOSS } from './sim.js';
 import { bossShare } from './houses.js';
-import { vipText } from './vip.js';
+import { VIP_W, vipText } from './vip.js';
 import { MONEY_UNITS, picOf, usdMark } from './hotbar.js';
 import { yardText } from './yard.js';
 import { stageable } from './unit-stage.js';
@@ -36,17 +36,15 @@ const TEXT = {
 };
 /** Every faction page has the same four blocks in the same order (Ben 19.12.2026): properties, units, own emplacements and buildings, research. The own block holds
  *  what only this faction can place: the emplacements of FORT_FACTION (Rebels: tunnel) plus EXTRA, buildings and helper units that have no unit card (Cartel: drug lab, boss SUV, boss hideout). */
-const EXTRA = { cartel: ['bsv'] };
+const EXTRA = ['bsv'];
 const OWN = {
   de: { props: 'Eigenschaften', units: 'Einheiten', own: 'Eigene Befestigungen, Gebäude und Schläge', none: 'Keine eigenen. Diese Fraktion setzt die Befestigungen unter „Für alle“.', noCard: 'keine Karte', price: 'Preis', build: 'Bauzeit', level: 'Stufe', upg: 'Ausbau', shardUp: 'Splitter', tempo: 'Tempo', s: 's',
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Schmuggler bringen die Splitter ins Schmuggler-Lager; zurück an deiner Linie gibt es ${v} $ je Splitter.`,
-    bsv: 'Bringt den Boss mit seiner Leibwache zu dem Haus, das du wählst. Hat keine Karte: er steht von Beginn an mit dem Boss in der Hacienda und fährt auf deinen Befehl los. Im Hausbereich steigen alle aus.',
-    bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner sehen und beschießen ihn auch über Häuser hinweg.',
+    bsv: (v) => `${v} und Leibwache fahren darin zu dem Haus, das du wählst. Hat keine Karte: Der Wagen steht von Beginn an in der Basis und fährt auf deinen Befehl los. Im Hausbereich steigen alle aus.`,
     hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks', tech: 'Technologisierte Kriegsführung', oilco: 'Ölkonglomerat', derrick: (n) => `Exklusiv: Bohrturmstufe ${n}`, pumps: 'Arbeiter fördern Öl', firepower: 'Rohe Feuerkraft, hoher Verbrauch', asym: 'Asymmetrische Kriegsführung', digger: 'Exklusive Einheit: Tunnelgräber', onlyChips: (icon) => `Exklusive Ressource: ${icon} Mikrochips`, allround: 'Allrounder', runners: 'Einkommen durch Schmuggler und Erpresser', boss: (i, f, v) => `${v} aktiv: <i class="um-cash" title="Einkommen">${statIcon('money', 16)} +${i} %</i> <i>+${f} % Commander-XP</i>`, hoard: 'Geld horten' },
   en: { props: 'Properties', units: 'Units', own: 'Own emplacements, buildings and strikes', none: 'None of its own. This faction places the emplacements under “For everyone”.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
     meth: (v) => `Only La Familia can build it. Makes diamond shards. Smugglers carry the shards to the smuggler warehouse; back at your line each one pays ${v} $.`,
-    bsv: 'Takes the boss and his bodyguard to the house you choose. It has no card: it stands in the hacienda with the boss from the start and drives off on your order. Everyone gets out in the house area.',
-    bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies see it and shoot at it across houses.',
+    bsv: () => `Takes the VIP and his bodyguard to the house you choose. It has no card: it stands in the base from the start and drives off on your order. Everyone gets out in the house area.`,
     hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks', tech: 'Technology-driven warfare', oilco: 'Oil conglomerate', derrick: (n) => `Exclusive: oil tower level ${n}`, pumps: 'Workers pump oil', firepower: 'Raw firepower, heavy fuel use', asym: 'Asymmetric warfare', digger: 'Exclusive unit: tunnel digger', onlyChips: (icon) => `Exclusive resource: ${icon} microchips`, allround: 'All-rounder', runners: 'Income from smugglers and extortionists', boss: (i, f, v) => `${v} active: <i class="um-cash" title="Income">${statIcon('money', 16)} +${i}%</i> <i>+${f}% commander XP</i>`, hoard: 'Hoard money' },
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
@@ -139,7 +137,7 @@ export function openUnits(lang, back) {
     const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
     sc = unitScrap(key, fac, ALT_RES);
     const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}${lv > 1 ? `<div class="lv-mark um-lv">${levelMark(lv)}</div>` : ''}${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${key === 'bos' ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${key === 'bos' ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, { ...ALT_RES, ul: { [key]: lv || 1 } }) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + (st.armorVal ? row(t.armor, K(st.armorVal), 'armor') : '') /* without armour only the hover window and the show room name it (Bene 26.12.2026) */ + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, metres(st.range, l), 'range') : '') : ''}</article>`;
+    return `<div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}${lv > 1 ? `<div class="lv-mark um-lv">${levelMark(lv)}</div>` : ''}${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${VIP_W.has(key) ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${VIP_W.has(key) ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, { ...ALT_RES, ul: { [key]: lv || 1 } }) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + (st.armorVal ? row(t.armor, K(st.armorVal), 'armor') : '') /* without armour only the hover window and the show room name it (Bene 26.12.2026) */ + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, metres(st.range, l), 'range') : '') : ''}</article>`;
   };
   const kc = (key, fac) => { const lv = unitLevels(key) ? 1 : 0; return `<article class="um-k um-show" data-k="${key}"${fac ? ` data-fac="${fac}"` : ''}${lv ? ' data-lv="1"' : ''} tabindex="0" role="button">${kcBody(key, fac, lv)}</article>`; };
   // the worker is no unit card but leads the Tier I row, as in the unit bar; La Familia hires none (Bene 24.12.2026)
@@ -150,17 +148,17 @@ export function openUnits(lang, back) {
     return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp"><small class="um-from">${de ? 'ab' : 'from'}</small> ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${(RT.altWorkerPay[p] ?? RT.workerPay).toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
   };
   // an emplacement and the boss SUV: the same card as a unit, the numbers slide over the picture (Bene 29.12.2026). An emplacement with upgrades (artillery, MG nest, anti-tank) has the switch for level 1 to 3
-  const isFort = (key) => FORT_CARDS.includes(key) || isWall(key) || EXTRA.cartel.includes(key);
+  const isFort = (key) => FORT_CARDS.includes(key) || isWall(key) || EXTRA.includes(key);
   const fortBody = (key, fac, lv) => {
     const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), k = (n) => (n / 1000).toLocaleString(l) + ' K', up = lv > 1 ? fortPrice(key, lv) : null;
     const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`, hp = key === 'wire' || key === 'tun' ? 0 : key === 'bsv' ? UNITS.bsv.hp : st?.hp; // wire and tunnel: their length counts, it stands in the window
-    return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${key === 'bsv' ? OWN[l].noCard : `${up ? '+' : ''}${k(up ? up.up : priceIn(key, true))}`}${up ? `<i>${l === 'de' ? 'gesamt' : 'total'} ${k(up.total)}</i>` : ''}</div>${hp ? row(t.hp, K(Math.round(hp)), 'hp') : ''}${st?.armorVal ? row(t.armor, K(st.armorVal), 'armor') : ''}${st?.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : ''}${st?.range ? row(t.range, metres(st.range, l), 'range') : ''}`;
+    return `<div class="um-pic"></div>${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${key === 'bsv' ? vipText(fac, l).car : cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${key === 'bsv' ? OWN[l].noCard : `${up ? '+' : ''}${k(up ? up.up : priceIn(key, true))}`}${up ? `<i>${l === 'de' ? 'gesamt' : 'total'} ${k(up.total)}</i>` : ''}</div>${hp ? row(t.hp, K(Math.round(hp)), 'hp') : ''}${st?.armorVal ? row(t.armor, K(st.armorVal), 'armor') : ''}${st?.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : ''}${st?.range ? row(t.range, metres(st.range, l), 'range') : ''}`;
   };
   const fortCard = (key, fac) => {
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
     return `<article class="um-k um-fort${isWall(key) ? ' um-model' : ''}${stageable(key) ? ' um-show" role="button' : ''}" tabindex="0" data-k="${key}"${f ? ` data-fac="${f}"` : ''}${lv ? ' data-lv="1"' : ''}>${fortBody(key, f, lv)}</article>`;
   };
-  const extraTip = (key) => `<div class="ct-name">${cardName(key, l)}</div><div class="ct-desc">${OWN[l][key]}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, kmh(UNITS[key].s, l)) : ''}`;
+  const extraTip = (key, fac) => `<div class="ct-name">${vipText(fac, l).car}</div><div class="ct-desc">${OWN[l][key](vipText(fac, l).who)}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, kmh(UNITS[key].s, l)) : ''}`;
   const keys = Object.keys(RT.research);
   const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
@@ -172,11 +170,11 @@ export function openUnits(lang, back) {
   const colorOf = (p) => (p === 'common' || p === 'cards' || p === 'shop' ? '#ffcc55' : p === 'cartel' ? '#d9dbe0' : FACTIONS[p].color); // the cartel's own colour is black: a light grey on the dark menu
   const o = OWN[l], n = (x) => x.toLocaleString(l), pct = (f) => (f >= 1 ? '+' : '−') + Math.round(Math.abs(f - 1) * 100) + ' %';
   /** The numbers of a faction's rule values (MODS in factions.js) that differ from the standard, one chip each. The pages carry no description text (Bene, V669). */
-  const vipLine = (p) => o.boss(bossShare(BOSS.income, l, 'any'), bossShare(BOSS.xp, l, 'any'), vipText(p, l).who); // every faction has one in the new Classic (vip.js)
+  const vipLine = (p) => o.boss(bossShare(BOSS.income, l, 'any'), bossShare(BOSS.xp, l, 'any'), vipText(p, l).who); // the other factions' VIPs (vip.js) tell it on their own card: the head row of a page is full
   const propsOf = (p) => {
-    if (p === 'aegis') return [o.onlyChips(statIcon('chips', 16)), o.allround, vipLine(p)]; // Terra Magnum is described in words, not in numbers (Bene, V669)
+    if (p === 'aegis') return [o.onlyChips(statIcon('chips', 16)), o.allround]; // Terra Magnum is described in words, not in numbers (Bene, V669)
     if (p === 'cartel') return [o.runners, vipLine(p), o.hoard]; // La Familia too (Bene, V670)
-    if (p === 'krasny') return [o.oilSell(oilSellOf(p, true)), o.derrick(facMods(p).oilMax), o.pumps, o.firepower, vipLine(p)]; // Krasny Vektor too (Bene, V675)
+    if (p === 'krasny') return [o.oilSell(oilSellOf(p, true)), o.derrick(facMods(p).oilMax), o.pumps, o.firepower]; // Krasny Vektor too (Bene, V675)
     const m = facMods(p), r = [];
     if (m.hp !== 1) r.push(o.hp(pct(m.hp)));
     if (m.spd !== 1) r.push(o.spd(pct(m.spd)));
@@ -188,15 +186,15 @@ export function openUnits(lang, back) {
     if (m.noChips || p === 'cartel') r.push(o.noChips); // the chip factory is not built by the Cartel and Krasny Vektor (yard.js)
     if (m.oilMax > 6) r.push(o.oilMax(m.oilMax));
     if (unitsOf(p).some((k) => scrapPrice(k))) r.push(o.scrap);
-    if (p === 'freedom') r.push(o.asym, o.digger, vipLine(p)); // (Bene, V675; the two free workers are no longer listed, the worker card shows them)
+    if (p === 'freedom') r.push(o.asym, o.digger); // (Bene, V675; the two free workers are no longer listed, the worker card shows them)
     return r;
   };
   const row = (a, b) => `<div class="ct-row"><span>${a}</span><b>${b}</b></div>`;
   // a building: its 3D model, what it is for, its numbers; a click opens it in the show room
-  const siteBody = (key, fac, lv) => { const x = siteText(key, fac, l, lv || 1); return `<div class="um-pic um-site"></div>${siteSwitch(key, fac, lv || 1, l)}<div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div><div class="um-rows">${x.rows.map(([a, b]) => row(a, b)).join('')}</div><div class="um-foot">${x.price ? `<b>${x.first ? '' : '+'}${n(x.price)} $</b>` : `<small>${isSite(key) && TOWN_SITES.includes(key) ? (l === 'de' ? 'einnehmen' : 'take it') : key === 'bun' ? (l === 'de' ? 'kommt mit dem Boss' : 'comes with the boss') : l === 'de' ? 'von Beginn an' : 'from the start'}</small>`}</div>`; };
+  const siteBody = (key, fac, lv) => { const x = siteText(key, fac, l, lv || 1); return `<div class="um-pic um-site"></div>${siteSwitch(key, fac, lv || 1, l)}<div class="ct-name">${x.name}</div><div class="ct-desc">${x.what}</div><div class="um-rows">${x.rows.map(([a, b]) => row(a, b)).join('')}</div><div class="um-foot">${x.price ? `<b>${x.first ? '' : '+'}${n(x.price)} $</b>` : `<small>${isSite(key) && TOWN_SITES.includes(key) ? (l === 'de' ? 'einnehmen' : 'take it') : key === 'bun' ? (l === 'de' ? 'kommt mit dem VIP' : 'comes with the VIP') : l === 'de' ? 'von Beginn an' : 'from the start'}</small>`}</div>`; };
   const siteCard = (key, fac) => `<article class="um-c um-show" tabindex="0" role="button" data-k="${key}"${fac ? ` data-fac="${fac}"` : ''} data-lv="1">${siteBody(key, fac, 1)}</article>`;
-  const sitesHtml = (p) => `<h3>${l === 'de' ? 'Gebäude' : 'Buildings'}</h3><div class="um-og um-sites">${[...sitesOf(p), ...(p === 'cartel' ? ['bun', 'wrb'] : [])].map((k) => siteCard(k, p)).join('')}</div>`;
-  const ownHtml = (p) => { const cards = [...byPrice(['mor', 'mg', 'pak', 'flak', ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p)], true).map((k) => card(k, FORT_FACTION[k] ? undefined : p)), ...(EXTRA[p] || []).map((k) => fortCard(k)), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-cards">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
+  const sitesHtml = (p) => `<h3>${l === 'de' ? 'Gebäude' : 'Buildings'}</h3><div class="um-og um-sites">${[...sitesOf(p), 'bun', ...(p === 'cartel' ? ['wrb'] : [])].map((k) => siteCard(k, p)).join('')}</div>`;
+  const ownHtml = (p) => { const cards = [...byPrice(['mor', 'mg', 'pak', 'flak', ...FORT_CARDS.filter((k) => FORT_FACTION[k] === p)], true).map((k) => card(k, FORT_FACTION[k] ? undefined : p)), ...EXTRA.map((k) => fortCard(k, p)), ...TACTICS.filter((k) => TAC_FACTIONS[k]?.includes(p)).map(card)]; return cards.length ? `<div class="um-cards">${cards.join('')}</div>` : `<p class="um-none">${o.none}</p>`; };
   // "for everyone" belongs to no faction: its emplacements show the look of the faction chosen here, at first that of the page seen last
   let cfac = PAGES[0];
   const facPick = () => `<div class="um-facpick" role="group" aria-label="${l === 'de' ? 'Fraktion' : 'Faction'}">${PAGES.filter(isFac).map((p) => `<button type="button" class="um-fpick um-f-${p}" data-fpick="${p}" aria-pressed="${p === cfac}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`).join('')}<b>${label(cfac)}</b></div>`;
@@ -256,7 +254,7 @@ export function openUnits(lang, back) {
       if (isSite(k)) { shot ??= createCardModel({ w: 320, h: 190, idle: true }); c.querySelector('.um-pic').style.backgroundImage = `url(${shot.portrait(k, c.dataset.fac || null, lv, [320, 300])})`; return; } // a building: its 3D model (Bene 27.12.2026)
       // fortification and strike cards: an action picture with the models of the faction of the page, on "for everyone" of the chosen one (Bene 23.12.2026)
       const page = c.closest('.um-page'), own = PAGES.find((p) => isFac(p) && page.classList.contains('um-f-' + p));
-      const name = PER_FAC.has(k) ? `${k}-${c.dataset.fac || own || cfac}${lv > 1 ? '-' + lv : ''}` : k;
+      const name = PER_FAC.has(k) ? `${k}-${c.dataset.fac || own || cfac}${lv > 1 ? '-' + lv : ''}` : EXTRA.includes(k) && c.dataset.fac !== 'cartel' ? `${k}-${c.dataset.fac}` : k;
       c.querySelector('.um-pic').style.backgroundImage = `url(/img/wiki/build/${name}.webp)`;
     } catch (err) { console.warn('unit picture', k, err); }
   };
@@ -280,7 +278,7 @@ export function openUnits(lang, back) {
     if (!k.querySelector('.um-info')) { // built at the first look, and again after another level was drawn
       const d = document.createElement('div'), sw = k.querySelector('.lv-sw'), end = k.clientHeight - parseFloat(getComputedStyle(k).paddingBottom);
       d.className = 'um-info';
-      d.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : EXTRA.cartel.includes(k.dataset.k) ? extraTip(k.dataset.k) : cardTip(k.dataset.k, l, ALT_RES, isFort(k.dataset.k) ? k.dataset.fac : homeOf(k.dataset.k, PAGES[cur]), false, +k.dataset.lv || undefined);
+      d.innerHTML = k.dataset.k === 'worker' ? buildTip('worker', l, workerCtx(k.dataset.fac)) : EXTRA.includes(k.dataset.k) ? extraTip(k.dataset.k, k.dataset.fac) : cardTip(k.dataset.k, l, ALT_RES, isFort(k.dataset.k) ? k.dataset.fac : homeOf(k.dataset.k, PAGES[cur]), false, +k.dataset.lv || undefined);
       if (k.classList.contains('um-show')) d.querySelector('.ct-desc')?.remove(); // what it does is told in the show room only (Bene 29.12.2026): more room for the numbers. Without a show room (sandbags, boss SUV) it stays here
       d.querySelector('.ct-name')?.after(k.querySelector('.um-kp').cloneNode(true));
       if (sw) { k.style.setProperty('--dn', end - sw.offsetTop - sw.offsetHeight + 'px'); d.style.bottom = sw.offsetHeight + 14 + 'px'; } // the level switch moves to the lower edge, the numbers end above it

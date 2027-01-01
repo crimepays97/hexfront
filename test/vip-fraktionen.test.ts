@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { createRt, rtApply, rtStep, rtValid } from "../public/rt.js";
 import { bossIn } from "../public/houses.js";
 import { WEAPONS } from "../public/sim.js";
+import { cardIn, UNIT_CARDS, WIKI_CARDS } from "../public/rt-cards.js";
+import { cardTip, unitLevels } from "../public/card-tip.js";
+import { siteText } from "../public/site-info.js";
 import { VIP, vipOf, vipText } from "../public/vip.js";
 import cars from "../public/model-vip-cars.js?raw"; // (three.js is not there in the tests: the table is read as text)
 
@@ -31,6 +34,11 @@ describe("the VIP of every faction", () => {
   it("a VIP is no card: nobody can buy one", () => {
     const b = createRt(3, { probe: true, alt: true, factions: ["aegis", "krasny"] }); b.money = [1e9, 1e9];
     for (const f of FACS) { const a = { type: "deploy", units: { [VIP[f].w]: 1 } }; expect(rtValid(a) && rtApply(b, 0, a) === null, f).toBe(false); } // turned away at the door (not a card) or by the rules
+  });
+  it("each has a card in the unit wiki with his own guards, and stays out of the list of cards one can order", () => {
+    const guard = { cartel: "Sicarios", aegis: "Sturmsoldaten", krasny: "Elitesoldaten", freedom: "Guerilleros" };
+    for (const f of FACS) { const w = VIP[f].w; expect(WIKI_CARDS).toContain(w); expect(cardIn(w, f)).toBe(true); expect(UNIT_CARDS.includes(w)).toBe(w === "bos"); expect(unitLevels(w)).toBe(false);
+      expect(cardTip(w, "de", { spot: 1 }, f)).toContain(guard[f]); for (const l of ["de", "en"]) { expect(cardTip(w, l, { spot: 1 }, f)).not.toMatch(/\{|undefined/); expect(siteText("bun", f, l).name).toBe(vipText(f, l).hide); } }
   });
   it("same values for all four, a name of its own and a car of its own", () => {
     const base = WEAPONS.bos; for (const f of FACS) expect({ ...WEAPONS[VIP[f].w] }, f).toEqual({ ...base });

@@ -8,6 +8,7 @@ import { TUN } from './tunnel.js';
 import { nodesOf } from './research-tree.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
+import { VIP_W } from './vip.js';
 import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitPrice, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { XP } from './xp.js';
@@ -25,7 +26,7 @@ const T = {
 };
 
 /** Units whose type can be bought up to level II and III (type-levels.js): all but the boss (he collects no XP) and the two trucks without a weapon. */
-export const unitLevels = (key) => WIKI_CARDS.includes(key) && !['bos', 'med', 'rad', 'spw'].includes(key);
+export const unitLevels = (key) => WIKI_CARDS.includes(key) && ![...VIP_W, 'med', 'rad', 'spw'].includes(key);
 /** What level 2 or 3 of a type costs and what it brings, as one line; the mark is the one it wears on the field. */
 export const levelMark = (level) => (level > 2 ? '★' : level > 1 ? 'II' : '');
 export function levelNote(level, lang, key, fac) {
@@ -124,6 +125,9 @@ const DESC = {
     rpg: 'Raketenschütze mit RPG: trifft Ziele am Boden und in der Luft mit kleiner Sprengwirkung.',
     vos: 'Kampfhubschrauber: alle 5 s eine Salve aus 4 Raketen aus den seitlichen Werfern und ein MG unter dem Rumpf, gegen Boden und Luft.',
     bos: 'Steht von Beginn an mit {guards} Elite-Sicarios in seiner Hacienda, Pistole. Du schickst ihn in ein Haus, das deine Seite hält, die Leibwache umstellt es. Nach {secs} s dort: {bonus}{queue}. Nur einer: stirbt er, kommt er nicht wieder und die Boni sind weg.',
+    prs: 'Steht von Beginn an mit {guards} Sturmsoldaten in der Basis, Pistole. Du schickst ihn in ein Haus, das deine Seite hält, die Leibwache umstellt es. Nach {secs} s dort: {bonus}{queue}. Nur einer: stirbt er, kommt er nicht wieder und die Boni sind weg.',
+    oba: 'Steht von Beginn an mit {guards} Elitesoldaten in der Basis, Pistole. Du schickst ihn in ein Haus, das deine Seite hält, die Leibwache umstellt es. Nach {secs} s dort: {bonus}{queue}. Nur einer: stirbt er, kommt er nicht wieder und die Boni sind weg.',
+    com: 'Steht von Beginn an mit {guards} Guerilleros in der Basis, Pistole. Du schickst ihn in ein Haus, das deine Seite hält, die Leibwache umstellt es. Nach {secs} s dort: {bonus}{queue}. Nur einer: stirbt er, kommt er nicht wieder und die Boni sind weg.',
     nar: 'Weißer Pickup des Kartells mit drei Hoodlums: rast in Angriffsläufen am Gegner vorbei, der Beifahrer schießt in alle Richtungen, die zwei auf der Ladefläche rundum (360°), jeder auf sein eigenes Ziel, dann dreht er eine Runde.',
     erp: 'Steht in einem eingenommenen Haus und kassiert dort 250 $/s Schutzgeld (ein Mann je Haus). Pistole zur Verteidigung.',
     smu: 'Kurier des Kartells: Steht dein Schmuggler-Lager (ein Haus, {depot} $), trägt er bis zu {carry} Diamantensplitter dorthin, läuft zurück und kassiert an deiner Linie {value} $ je Splitter. Schießt unterwegs mit der Pistole. Ohne Lager kämpft er wie ein normaler Soldat.',
@@ -184,6 +188,9 @@ const DESC = {
     rpg: 'Rocket soldier with an RPG: hits targets on the ground and in the air with a small burst.',
     vos: 'Gunship: every 5 s a volley of 4 rockets from the side pods, and a machine gun under the hull, against ground and air.',
     bos: 'Stands in his hacienda with {guards} elite Sicarios from the start, pistol. You send him to a house your side holds, the guards surround it. After {secs} s there: {bonus}{queue}. Only one: if he dies he never comes back and the bonuses are gone.',
+    prs: 'Stands in the base with {guards} assault troopers from the start, pistol. You send him to a house your side holds, the guards surround it. After {secs} s there: {bonus}{queue}. Only one: if he dies he never comes back and the bonuses are gone.',
+    oba: 'Stands in the base with {guards} elite soldiers from the start, pistol. You send him to a house your side holds, the guards surround it. After {secs} s there: {bonus}{queue}. Only one: if he dies he never comes back and the bonuses are gone.',
+    com: 'Stands in the base with {guards} guerrilleros from the start, pistol. You send him to a house your side holds, the guards surround it. After {secs} s there: {bonus}{queue}. Only one: if he dies he never comes back and the bonuses are gone.',
     nar: 'The Cartel\'s white pickup with three Hoodlums: makes attack runs past the enemy; the passenger fires every way, the two in the bed all round (360°), each on his own target, then it loops round.',
     erp: 'Stands in a captured house and collects 250 $/s protection money (one man per house). A pistol for defence.',
     smu: "The Cartel's courier: with your smuggler warehouse standing (a house, ${depot}) he carries up to {carry} diamond shards there, walks back and collects ${value} per shard at your line. Fires his pistol on the way. Without a warehouse he fights like any soldier.",
@@ -236,7 +243,7 @@ function descVals(key, research, faction, s, l) {
   if (key === 'mol') return { secs: n(FIRE.secs), dps: n(FIRE.dps) };
   if (key === 'grb') return { dig: metres(TUN.dig * (research.stuetz ? 1.5 : 1), l, true) };
   if (key === 'tex') return { max: RT.maxPerFort, build: n(RT.buildTicks / 60), hp: n(s.hp) };
-  if (key === 'bos') return { guards: BOSS.guards, secs: n(BOSS.secs), bonus: bossBonusText(l, !!spot, spot ? 'any' : 1) + (spot ? (l === 'de' ? ', mehr nahe der Front' : ', more near the front') : ''), queue: spot ? '' : l === 'de' ? ` und ${BOSS.queue} Bestellplätze mehr` : ` and ${BOSS.queue} more deployment places` };
+  if (VIP_W.has(key)) return { guards: BOSS.guards, secs: n(BOSS.secs), bonus: bossBonusText(l, !!spot, spot ? 'any' : 1) + (spot ? (l === 'de' ? ', mehr nahe der Front' : ', more near the front') : ''), queue: spot ? '' : l === 'de' ? ` und ${BOSS.queue} Bestellplätze mehr` : ` and ${BOSS.queue} more deployment places` };
   if (key === 'smu') return { depot: n(HOUSE_UP.depotPrice), carry: RT.shardCarry, value: n(RT.shardValue * (research.fracht ? 1.5 : 1)) };
   if (key === 'sic') return { cd: n(C4.cd), fuse: n(C4.fuse), dm: n(C4.dm) };
   if (key === 'rsn') { const o = cardStats('snp', spot ? { spot } : {}); return { cd: n(s.cd), dmg: n(s.dmg), scd: n(o.cd), sdmg: n(o.dmg) }; }

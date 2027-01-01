@@ -1,6 +1,6 @@
 // rt-cards.js - card catalogue of the real-time game (plan echtzeit-umbau-plan.md, sections 2, 4b/A8).
 // Pure data and price helpers, no DOM. Used by hotbar.js (units) and fortbar.js (emplacements).
-import { VIP, vipText } from './vip.js';
+import { VIP, VIP_W, vipText } from './vip.js';
 import { WALL_CARDS } from './wall.js';
 import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
@@ -10,9 +10,11 @@ import { REKGUN } from './rek.js';
 export const UNIT_CARDS = ['uzi', 'ak', 'flame', 'rpg', 'gl', 'snp', 'snk', 'rsn', 'gue', 'gur', 'grb', 'mol', 'rkt', 'tec', 'smu', 'erp', 'tgr', 'nar', 'sic', 'eli', 'fco', 'bos', 'jav', 'hmr', 'bik', 'rek', 'med', 'rad', 'spw', 'btr', 'pkr', 'dhe', 'mini', 'apc', 'shm', 'kol', 'zar', 'plz', 'bab', 'hal', 'dro', 'dar', 'vos', 'mas', 'lob', 'vol', 'bmb']; // from the cheapest to the dearest
 /** Drafts: only the unit wiki and the duel simulator know them (WIKI_CARDS); no match can order them. None at the moment (DARIA can be bought since V631). */
 export const DRAFT_CARDS = [];
-export const WIKI_CARDS = [...UNIT_CARDS, ...DRAFT_CARDS];
+/** The VIPs of the other factions (vip.js, Bene 01.01.2027): like the Cartel boss they stand in the base from the start; cards only in the unit wiki and the duel simulator, no match can order them. */
+export const VIP_CARDS = Object.values(VIP).map((v) => v.w).filter((w) => !UNIT_CARDS.includes(w));
+export const WIKI_CARDS = [...UNIT_CARDS, ...DRAFT_CARDS, ...VIP_CARDS];
 /** Tier of every unit: it is worth that many points in the balance of forces (TIERS in the unit bar). */
-export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 2, snk: 2, rsn: 2, fco: 2, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, hmr: 2, eli: 2, sic: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, dar: 4, bik: 1, rek: 1, med: 2, rad: 1, spw: 2, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };
+export const TIER = { apc: 3, shm: 3, hal: 3, bos: 2, prs: 2, oba: 2, com: 2, nar: 2, erp: 1, smu: 1, uzi: 1, ak: 1, flame: 1, gl: 1, snp: 2, snk: 2, rsn: 2, fco: 2, gue: 1, grb: 1, mol: 1, gur: 2, rkt: 2, tgr: 2, hmr: 2, eli: 2, sic: 2, rpg: 1, vol: 4, tec: 2, jav: 2, btr: 3, pkr: 3, plz: 3, bab: 3, dar: 4, bik: 1, rek: 1, med: 2, rad: 1, spw: 2, mini: 3, dhe: 3, kol: 3, zar: 3, dro: 3, vos: 3, mas: 4, lob: 4, bmb: 4 };
 /** Deployment points a unit of a tier takes in the standing order (RT.maxQueue of them). The score of a breakthrough goes by TIER. */
 export const TIER_PLACES = [0, 1, 3, 5, 7];
 /** Other tiers in the new "Classic" (Bene 28.12.2026): the Ochotnik comes first, the Scorcher with Tier II. `alt`: b.alt or the `spot` of a research. */
@@ -27,6 +29,7 @@ export const UNIT_FACTION = {
   rek: 'krasny', btr: 'krasny', bab: 'krasny', zar: 'krasny', snk: 'krasny', flame: 'krasny', lob: 'krasny',
   rad: 'aurora',
   spw: 'aegis', // and one more, see ALSO_IN
+  prs: 'aegis', oba: 'krasny', com: 'freedom', // the VIPs (vip.js)
   dar: 'aegis', ak: 'aegis', gl: 'aegis', snp: 'aegis', med: 'aegis', jav: 'aegis', hmr: 'aegis', mini: 'aegis', kol: 'aegis', dro: 'aegis', mas: 'aegis', bmb: 'aegis',
 };
 /** Cards that further factions can order, too: the spawn truck (Nunca Voltar has the large tunnel exit instead, Bene 26.12.2026; La Familia the recruiting house, Bene 27.12.2026). */
@@ -37,14 +40,14 @@ export const homeOf = (key, faction) => (cardIn(key, faction) ? faction : UNIT_F
 /** Cards only the new "Classic" (b.alt) knows. */
 export const ALT_CARDS = new Set(['spw']);
 /** Without a faction (tutorial, tests) the old open set stays: these cards need a faction. */
-const NEEDS_FACTION = new Set(['dar', 'apc', 'shm', 'hal', 'bik', 'rek', 'btr', 'bab', 'zar', 'rsn', 'pkr', 'plz', 'med', 'lob', 'rad', 'spw', 'snk', 'gue', 'gur', 'grb', 'mol', 'rkt', 'dhe', 'rpg', 'vol', 'tgr', 'hmr', 'vos', 'eli', 'smu', 'erp', 'nar', 'bos', 'sic', 'fco']);
+const NEEDS_FACTION = new Set(['dar', 'apc', 'shm', 'hal', 'bik', 'rek', 'btr', 'bab', 'zar', 'rsn', 'pkr', 'plz', 'med', 'lob', 'rad', 'spw', 'snk', 'gue', 'gur', 'grb', 'mol', 'rkt', 'dhe', 'rpg', 'vol', 'tgr', 'hmr', 'vos', 'eli', 'smu', 'erp', 'nar', 'sic', 'fco', ...VIP_W]);
 /** May a side with this faction order this card? */
 export const unitOpen = (key, faction) => !UNIT_FACTION[key] || (faction ? cardIn(key, faction) : !NEEDS_FACTION.has(key));
 /** The squad of Krasny Vektor (docs/packages/spezialeinheiten-krasny-aegis-aurora.md): one card buys two poorly kitted soldiers with the AK-47 (five until 17.12.2026, three until 19.12.2026; the research 'wehr' makes it three).
  *  off: where the men stand behind the leader (forward is negative = behind, y sideways, field units). */
 export const REK = { ...REKGUN, off: [[0, 0], [-30, 26]], offWehr: [[0, 0], [-30, -26], [-30, 26]] };
 // card prices of the soldiers in the real-time match
-const SOLDIER_PRICE = { sic: 200_000, fco: 250_000, bos: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 110_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 200_000, snk: 200_000, jav: 250_000 };
+const SOLDIER_PRICE = { sic: 200_000, fco: 250_000, bos: 350_000, prs: 350_000, oba: 350_000, com: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 110_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 200_000, snk: 200_000, jav: 250_000 };
 /** The Cartel's Tier III vehicles and artillery emplacements are only open with the research 'Narco-Junta' (Bene 19.12.2026); Pax Mafiosa is the other fork top and gives +5 order places instead. */
 export const JUNTA_GATE = new Set(['apc', 'shm', 'hal', 'mor']);
 export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_GATE.has(key) && !res?.junta;

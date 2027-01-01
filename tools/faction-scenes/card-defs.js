@@ -36,7 +36,7 @@ function tower(scene, x, z, h) {
 const man = (o = {}) => ({ from: 0.42, a: 0.55, do: 'burst', ...o }), car = (o = {}) => ({ a: 0.55, do: 'burst', dust: 1, mv: 100, ...o }), tank = (o = {}) => ({ a: 0.8, do: 'cannon', dust: 1, ...o }), heli = (o = {}) => ({ a: 0.55, do: 'burst', air: 1, mv: 60, ...o });
 const U = {
   'worker-aegis': { f: 'aegis', a: 0.7, do: 'none', from: 0 }, 'worker-krasny': { f: 'krasny', a: 0.7, do: 'none', from: 0 }, 'worker-freedom': { f: 'freedom', a: 0.7, do: 'none', from: 0 },
-  uzi: man({ f: 'cartel', w: 'uzi0' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), fco: man({ f: 'cartel', do: 'snipe', a: 0.35 }), bos: man({ f: 'cartel', do: 'shot' }),
+  uzi: man({ f: 'cartel', w: 'uzi0' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), fco: man({ f: 'cartel', do: 'snipe', a: 0.35 }), bos: man({ f: 'cartel', do: 'shot' }), prs: man({ f: 'aegis', do: 'shot' }), oba: man({ f: 'krasny', do: 'shot' }), com: man({ f: 'freedom', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8, wiki: { up: 0.6 } }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
   ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
   mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, room: [0.02, 0.97] }), dar: { f: 'aegis', a: 0.55, do: 'cruise', add: 'cruise', dust: 1, to: 2.2, top: 0.07, ex: { er: 1, ms: 3 } }, bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
@@ -54,7 +54,7 @@ for (const f of FACS) { // the emplacements with a crew: the men of the faction
 }
 window.CARD_KEYS = Object.keys(U);
 // level II and III of the units, for the wiki (Bene 26.12.2026): <key>-2, <key>-3, the same scene with the look of the level (model-level.js, model-level-veh.js)
-if (window.__wiki) for (const [key, c] of Object.entries(U)) if (!c.k && !key.startsWith('worker') && !['bos', 'med', 'rad', 'spw', 'wire', 'bag', 'hes', 'tun', 'tex'].includes(key)) for (const lv of [2, 3]) { const sol = c.from !== undefined; U[`${key}-${lv}`] = { ...c, base: key, w: (sol ? c.w || key : '') + '~' + lv, ...(c.two ? { two: c.two + '~' + lv } : {}) }; window.CARD_KEYS.push(`${key}-${lv}`); }
+if (window.__wiki) for (const [key, c] of Object.entries(U)) if (!c.k && !key.startsWith('worker') && !['bos', 'prs', 'oba', 'com', 'med', 'rad', 'spw', 'wire', 'bag', 'hes', 'tun', 'tex'].includes(key)) for (const lv of [2, 3]) { const sol = c.from !== undefined; U[`${key}-${lv}`] = { ...c, base: key, w: (sol ? c.w || key : '') + '~' + lv, ...(c.two ? { two: c.two + '~' + lv } : {}) }; window.CARD_KEYS.push(`${key}-${lv}`); }
 const verts = (o, fn) => { const v = V(0, 0, 0); o.group.updateMatrixWorld(true); o.group.traverseVisible((m) => { if (!m.isMesh || m.isSkinnedMesh /* drawn, but its parts (layer 31) are what can be measured */ || m.material?.transparent || !m.geometry?.attributes?.position) return; const p = m.geometry.attributes.position, ix = m.geometry.index, dr = m.geometry.drawRange, n = ix ? ix.count : p.count; for (let j = dr.start, i; j < Math.min(n, dr.start + dr.count); j++) (i = ix ? ix.getX(j) : j), fn(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); }); };
 const jet = (scene, a, dir, L, k) => { for (let i = 0; i < 16; i++) { const t = i / 15, p = a.clone().addScaledVector(dir, t * L), r = (0.12 + t * 0.75) * k; A.sprite(scene, A.puffTex, p.clone().add(V(R(-r, r) * 0.25, R(-r, r) * 0.25, 0)), r * 2.6, t < 0.35 ? '#fff0b0' : t < 0.7 ? '#ffa030' : '#ff5a14', 0.95); } A.sprite(scene, A.glowTex, a.clone().addScaledVector(dir, L * 0.6), L * 1.5, '#ff6a14', 0.6); };
 
@@ -64,6 +64,7 @@ const upright = (key, c) => (window.__wiki ? { ...c, ...(c.from === undefined &&
 // The wiki cards of fortifications and buildings (Bene 23.12.2026): every level of an emplacement, the boss's hideout and his SUV.
 for (const f of FACS) for (const k of ['mor', 'mg', 'pak', 'flak']) for (const lv of [2, 3]) U[k + '-' + f + '-' + lv] = { ...U[k + '-' + f], w: '@' + f + ' L' + lv };
 U.bun = { f: 'cartel', k: 'bun', a: 0.75, do: 'none' }; U.bsv = { f: 'cartel', k: 'bsv', a: 0.8, do: 'none' };
+for (const f of ['aegis', 'krasny', 'freedom']) U['bsv-' + f] = { f, k: 'bsv', w: '@' + f, a: 1.15, do: 'none' }; // turned towards the camera: the wiki shows the middle of the picture only; the cars of the other VIPs (vip.js)
 for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const c = upright(key, c0);
   const F = FAC[c.f], W = A.W, H = A.H, floor = F.villa ? -0.4 : 0, M = moodOf(c.f, tierFor(key, c)); A.current.own = F.own;
