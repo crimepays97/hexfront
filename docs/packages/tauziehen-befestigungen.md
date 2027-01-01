@@ -90,3 +90,5 @@ Code: Regeln in `public/tug-keep.js`; Zustand `b.tug.keep[team]` (in der Prüfsu
 **Für die Grafik** (`tug-scene.js`, `tug-look-fx.js`): `b.tug.keep[team] {level, dir, done, seal, stun, aim}`; Ereignisse `keepdone {team, level, dir}`, `keeptower {team, tower, x, y}`, `keeparc {team, level, pts}`, `keepaim`/`keepsalvo {team, pts}` (1 s Abstand), `keepseal {team}`, `keepshot {team, id, x, y}`, `breach {team, x, y}`. Modelle je Stufe/Richtung, Gerüst, eigener Mauerbrecher, `roof[team]`/`u.rz`.
 
 **Geprüft:** `test/tug-keep.test.ts` (13), Gesamtlauf (rot nur `changes-coverage`; `preload` nach `gen-preload` grün), Start bei 1600×900 ohne Konsolenfehler. **Offen:** Messlatte (keine Bot-Messungen, auf Wunsch), 1 gegen 1 mit zwei Browsern und Raum-Server, 1280×720 und hochkant.
+
+01.01.2027: Haupthaus 100.000 statt 36.000 Leben (Inhaber: Spiel ging zu schnell), `TUG.v2.rules` 2; die Festungs-Zuschläge oben sind unverändert.

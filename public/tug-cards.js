@@ -2,7 +2,7 @@
 export const TUG_CH = 1400; // the width of the old lane; the rules read it from here or from b.ch
 export const TUG = {
   w: 4000, ch: TUG_CH, // the lane: wide enough for several waves side by side
-  hqX: 120, hqHp: 36_000, // the head quarters: distance from the own end, hit points
+  hqX: 120, hqHp: 100_000, // the head quarters: distance from the own end, hit points
   // every 0.5 s a row of cards leaves the house, one per lane across the width; a big order goes in at most `rows` rows, further cards of a row stand `deep` behind (AI's choice)
   door: { x: 90, y: [0, -130, 130, -260, 260, -390, 390, -520, 520], ticks: 30, rows: 12, deep: 40 },
   pair: [[0, 0], [-30, 26]], // where the two men of a card stand (x forward, y sideways)
@@ -24,7 +24,7 @@ export const TUG = {
   // the fortifications on the house (tug-keep.js, only b.tug.v2); by stage 1..4; tierNeed: the unit tier it asks for
   keep: {
     price: [0, 80, 200, 450, 1100], tierNeed: [0, 1, 1, 2, 3], build: 8 * 60, dmg: 1.2,
-    hp: { base: 3000, wall: [0, 0, 6000, 9000, 15000], guns: [0, 0, 0, 2200, 3000], spark: [0, 0, 0, 3000, 4500] }, // added to the house (36,000)
+    hp: { base: 3000, wall: [0, 0, 6000, 9000, 15000], guns: [0, 0, 0, 2200, 3000], spark: [0, 0, 0, 3000, 4500] }, // added to the house (TUG.hqHp)
     repair: { quiet: 5 * 60, rate: [0, 0, 30, 75, 75] }, // wall: per second, after so long without a hit
     towers: { n: 2, dps: 40, range: 700 }, seal: { ticks: 8 * 60, cool: 90 * 60 },
     guns: { dmg: [0, 1.2, 1.6, 2.2, 2.2], range: 1100 },
@@ -38,7 +38,7 @@ export const TUG = {
   // test system only (b.tug.v2), read through tugRules: a lane twice as long (the fire trenches move with it), a delivery every 15 s and a third more money
   // per second (base and workers), so that several waves are on the field at once
   v2: {
-    rules: 1, // the state of these rules, stored with saved matches: raise it when an order log would play differently
+    rules: 2, // the state of these rules, stored with saved matches: raise it when an order log would play differently
     // the crate in the middle: held by ground units of one side alone for `take` ticks within `radius`; gone after `life` without a winner,
     // shown for `stay` after one, the next one `again` after it is gone; `y`: share of the width it can land in; `money`: when nothing is ordered
     crate: { first: 2 * 60 * 60, again: 90 * 60, radius: 400, take: 6 * 60, life: 30 * 60, stay: 3 * 60, money: 150, y: [0.2, 0.8] },

@@ -23,7 +23,7 @@ describe("Tauziehen: setup and loadout", () => {
     const b = make();
     expect([b.w, b.ch, b.city.length]).toEqual([4000, 1400, 0]);
     expect(b.money).toEqual([72, 72]);
-    expect(b.units.map((u: any) => [u.t, u.hp, !!u.hq])).toEqual([["bun", 36_000, true], ["bun", 36_000, true]]);
+    expect(b.units.map((u: any) => [u.t, u.hp, u.mh, !!u.hq])).toEqual([["bun", 100_000, 100_000, true], ["bun", 100_000, 100_000, true]]);
   });
   it("the switch for the new rules is off unless the server sets it", () => {
     expect([make().tug.v2, createRt(1, { tug: { loadouts: [], v2: true } }).tug.v2]).toEqual([false, true]);
@@ -236,9 +236,9 @@ describe("Tauziehen: end of the match", () => {
   it("from 12:00 both houses lose 1 % per second, over at 13:40; level = draw, else who destroyed more", () => {
     const b = make();
     run(b, 12 * 60);
-    expect(house(b, 0).hp).toBe(36_000);
+    expect(house(b, 0).hp).toBe(100_000);
     run(b, 50);
-    expect(house(b, 0).hp).toBe(18_000);
+    expect(house(b, 0).hp).toBe(50_000); // 50 s of 1 % of the maximum
     run(b, 49.9);
     expect(b.over).toBe(false);
     run(b, 0.2);
