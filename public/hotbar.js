@@ -75,7 +75,7 @@ export function hotbar(ctx) {
       `<span class="hb-price">${priceK(price, lang)}</span><span class="hb-cu-name">${esc(breakable(name))}</span>` + (shut || (gate && ctx.squad) ? LOCK : '') + levelMark(ctx, key, lang) +
       (key === 'bos' ? '<i class="hb-vip" aria-hidden="true">VIP</i>' : '') + // the Cartel boss is the one card that is no ordinary unit: a gold VIP tag (Bene 20.12.2026)
       (disc ? `<i class="hb-disc" title="${esc(t.disc(disc))}">−${disc} %</i>` : '') +
-      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}">${uiIcon('chip', 12)}${cp}</i>` : '') +
+      (cp ? `<i class="hb-chip${noChips ? ' hb-short' : ''}" data-ch>${uiIcon('chip', 12)}${cp}</i>` : '') +
       (sp ? `<i class="hb-chip${noScrap ? ' hb-short' : ''}">${uiIcon('scrap', 12)}${sp}</i>` : '') +
       (MONEY_UNITS.has(key) ? usdMark : '') + (HEAL_UNITS.has(key) ? healMark : '') + (TOOL_UNITS.has(key) ? toolMark : '') + (n > 0 ? `<b class="hb-count">${n}</b>` : '') + nowBadge(ctx, key) + `</button>`;
   };
@@ -84,13 +84,15 @@ export function hotbar(ctx) {
     const open = !!ctx.open?.includes(tier), ordered = keys.reduce((a, k) => a + (q[k] > 0 ? q[k] : 0), 0), label = `Tier ${ROMAN[tier]}`;
     const up = ctx.live && ctx.tier?.next === tier; // the next one in order, it only costs money (type-levels.js tierBuy)
     const folded = !!ctx.folded?.has(tier), locked = keys.length > 0 && keys.every((k) => tierShut(k, ctx.research)); // folding: the new Classic on a PC (classic-bar.css)
-    return `<div class="hb-tier hb-open${folded ? ' hb-fold' : ''}"><div class="hb-tb" data-fold="${tier}" aria-expanded="${!folded}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
+    return `<div class="hb-tier hb-open${folded ? ' hb-fold' : ''}" style="--n:${keys.length + (tier === 1 && ctx.lead && !ctx.apart ? 1 : 0)}"><div class="hb-tb" data-fold="${tier}" aria-expanded="${!folded}" title="${esc(`${label}: ${t.places(TIER_PLACES[tier])}`)}">` +
       `<span class="hb-cu">${lang === 'de' ? 'Stufe' : 'Tier'} ${ROMAN[tier]}</span>` + (locked ? `<i class="hb-cu hb-cu-lock"></i>` : '') + (folded && ordered ? `<b class="hb-cu hb-cu-n">${ordered}</b>` : '') +
       `<span class="hb-ti">${icon(TIER_ICON[tier], { size: 24 })}</span><span class="hb-tier-l">${label}</span><b class="hb-pts hb-pts${tier}">+${TIER_PLACES[tier]}</b>` +
-      `</div><div class="hb-row">${tier === 1 && ctx.lead ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}${up ? `<b class="hb-tup hb-tup${tier}${ctx.money < ctx.tier.cost ? ' hb-tpoor' : ''}" role="button" data-tierup aria-label="${esc(t.openAria(ROMAN[tier], ctx.tier.cost.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')))}">${OPEN}<span>${t.open}<small>${priceK(ctx.tier.cost, lang)} $</small></span></b>` : ''}</div></div>`;
+      `</div><div class="hb-row">${tier === 1 && ctx.lead && !ctx.apart ? `<span class="hb-lead">${ctx.lead}<b class="hb-pts hb-zero" title="${esc(t.places(0))}">+0</b></span>` : ''}${keys.map(card).join('')}${up ? `<b class="hb-tup hb-tup${tier}${ctx.money < ctx.tier.cost ? ' hb-tpoor' : ''}" role="button" data-tierup aria-label="${esc(t.openAria(ROMAN[tier], ctx.tier.cost.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US')))}">${OPEN}<span>${t.open}<small>${priceK(ctx.tier.cost, lang)} $</small></span></b>` : ''}</div></div>`;
   }).join('');
+  // the new surface: the workers are no fighting units, their card stands in a group of its own left of tier I
+  const workers = ctx.apart && ctx.lead ? `<div class="hb-tier hb-open hb-workers" style="--n:1"><div class="hb-row">${ctx.lead}</div></div>` : '';
   const head = ctx.squad ? `<div class="hb-tick hb-fort${ctx.squad.field >= ctx.squad.cap ? ' hb-full' : ''}" title="${esc(t.fieldTip)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts">${ctx.squad.field}/${ctx.squad.cap}</b></div>` : max > 0 ? `<div class="hb-tick hb-fort${full ? ' hb-full' : ''}" title="${esc(full ? t.full : t.title)}"><span class="hb-tl">${esc(t.title)}</span><b class="hb-ts${max > (Number(ctx.baseQueue) || max) ? ' hb-boss' : ''}">${ctx.once && ctx.now ? `${ctx.now.places}/${ctx.now.max}` : `${total}/${max}`}</b></div>` : '';
-  return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${cards}</div>`;
+  return head + `<div class="hb-cards" role="group" aria-label="${esc(t.title)}">${workers}${cards}</div>`;
 }
 
 /** The badge of rank in the window of the next level: as many golden stripes as the level. */

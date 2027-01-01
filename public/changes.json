@@ -6,9 +6,9 @@
    "id": "classic-oberflaeche-819",
    "status": "test",
    "stufe": "mittel",
-   "version": 819,
+   "version": 820,
    "created": "2027-01-01T13:49:02Z",
-   "updated": "2027-01-01T13:49:02Z",
+   "updated": "2027-01-01T16:30:00Z",
    "theme": "Oberfläche",
    "icon": "🖥️",
    "title": "Classic am PC: neue Oberfläche",
@@ -18,7 +18,7 @@
    "details": [
     "Nur Classic am PC; Tauziehen und Handy behalten die bisherige Oberfläche.",
     "Nur Bedienung und Darstellung, keine Spielwerte geändert.",
-    "Noch offen: der Kisten-Balken hängt unter der Anzeige oben, seltene Fenster sind nicht angesehen."
+    "Noch offen: seltene Fenster sind nicht angesehen."
    ],
    "commits": [
     {
@@ -44,6 +44,46 @@
     {
      "sha": "17e8cd85",
      "text": "UI-Style in den Grafik-Optionen: Automatik, Hell oder Dunkel."
+    },
+    {
+     "sha": "476b11be",
+     "text": "Leiste, Spawn, Strategie-Zeichen, Knöpfe und Freischalten nachpoliert."
+    },
+    {
+     "sha": "2b846558",
+     "text": "Größen auch im breiten flachen Fenster, Anzeige oben neu, Hilfe-Knopf."
+    },
+    {
+     "sha": "3a896c51",
+     "text": "Strategie, Minikarte und oberer Rand überarbeitet, Verlassen-Knopf frei."
+    },
+    {
+     "sha": "503236f0",
+     "text": "Neue Zeichen auf den Knöpfen oben, Tempo-Faktor ab 2x darunter."
+    },
+    {
+     "sha": "d56e1558",
+     "text": "Rückfrage „Match verlassen?“ passt in ihr Feld."
+    },
+    {
+     "sha": "2f0ae998",
+     "text": "Beförderung ohne eigenen Kampf wirft keinen Fehler mehr."
+    }
+   ],
+   "history": [
+    {
+     "theme": "Oberfläche",
+     "version": 820,
+     "icon": "🖥️",
+     "title": "Classic am PC: nachgebessert",
+     "what": "Strategie, Minikarte, oberer Rand und Leiste sind überarbeitet, Größen stimmen auch im breiten flachen Fenster.",
+     "try": "Classic am PC gegen den Bot: Strategie wählen, Minikarte und Anzeige oben ansehen, Fenster breit und flach ziehen, freischalten, Verlassen-Knopf mit FPS-Anzeige.",
+     "details": [
+      "Neuer Hilfe-Knopf, Geld in einer Platte, Kistenanzeige im Kasten oben.",
+      "Neue Zeichen auf den Knöpfen oben; Rückfrage „Match verlassen?“ passt ins Feld.",
+      "Kein Fehler mehr bei einer Beförderung ohne eigenen Kampf.",
+      "Freischalten deckt keine Namen mehr."
+     ]
     }
    ]
   },

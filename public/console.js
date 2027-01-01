@@ -244,6 +244,7 @@ export function update(rt) {
     const free = sb.classList.contains('sc-alt') ? sc.hNone : 0, held = sc.hMe + sc.hFoe, sum = held + free, me = sum ? sc.hMe / sum : 0.5, none = document.getElementById('scHBNone'); // the new "Classic" (Bene 28.12.2026): the houses nobody holds as a third, grey part in the middle
     for (const [id, v] of [['scHBMe', me], ['scHBNone', sum ? free / sum : 0], ['scHBFoe', sum ? sc.hFoe / sum : 0.5]]) { const e = document.getElementById(id); e.style.flexGrow = String(v); if (id !== 'scHBMe') e.hidden = !v; }
     document.getElementById('scHBMe').hidden = !me; setText('scHBNone', free / (sum || 1) >= 0.08 ? String(free) : ''); // the number only where it has room
+    document.getElementById('scHBNone').parentElement.dataset.n = String(free); // the new Classic writes it in the middle of the bar
     const hs2 = document.getElementById('scHouses'); hs2.dataset.none = sum ? '' : '1';
  }
   setText('scTMeN', String(sc.tMe)); setText('scTFoeN', String(sc.tFoe));

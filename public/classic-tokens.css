@@ -13,6 +13,8 @@ body.cu{
   --cu-head-ink:#fffdf2;
   --cu-spawn:#4d5c22;
   --cu-spawn-ink:#fffdf2;
+  --cu-idle:#7c7d57;
+  --cu-idle-ink:#fffdf2;
   --cu-select:#f59a12;
 }
 body.cu.cu-night{
@@ -27,5 +29,7 @@ body.cu.cu-night{
   --cu-head-ink:#ffffff;
   --cu-spawn:#6e6e6e;
   --cu-spawn-ink:#ffffff;
+  --cu-idle:#3d3d3d;
+  --cu-idle-ink:#d2d2d2;
   --cu-select:#f59a12;
 }
