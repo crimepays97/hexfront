@@ -2,6 +2,7 @@
   "updated": "2027-01-01T16:56:53Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+{"id":"playtest-notizbuch","status":"test","stufe":"neu","version":826,"created":"2027-01-01T17:08:02Z","updated":"2027-01-01T17:08:02Z","theme":"Playtest","icon":"📋","title":"Playtest-Notizbuch (bleibt immer auf dem Testsystem)","what":"Nach jedem Match kommt ein kurzer Bogen, F8 schreibt im Match eine Notiz. Version, Zeit, Dauer, Karte und Fraktionen werden von selbst gespeichert, alles steht im Hauptmenü unter „Playtest“.","details":"Nur für Bene und Ben. Live bleibt es gesperrt: Datei und Schnittstelle antworten dort mit 404, das Spiel lädt nichts davon. Im Tauziehen kommt der Bogen noch nicht."},
   {
    "id": "tauziehen-stil-824",
    "status": "test",
