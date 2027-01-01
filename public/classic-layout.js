@@ -21,6 +21,7 @@ function measure() {
 /** Called in every frame of a match: true in the new Classic. */
 export function classicLayout(want) {
   want = want && document.body.classList.contains('ui2');
+  document.body.classList.toggle('cu', want && matchMedia('(hover:hover) and (pointer:fine) and (min-height:521px)').matches); // the new surface (classic-tokens.css): the Classic on a PC only
   if (want === on) return on;
   on = want; document.body.classList.toggle('laycl', on);
   setProfile(on ? '@classic' : '', { 'u2:mini': [1, 1], 'u2:tmbar': [1, 1] });
