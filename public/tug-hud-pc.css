@@ -187,3 +187,5 @@ body.cu-tug #sn#sn#sn{right:52px!important;left:auto!important}
 #tug.cu-tug:lang(en) .tg-info .tg-tierchip::before{content:'Tier '}
 #tug.cu-tug .tg-card .tg-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 #tug.cu-tug .tg-info .tg-gwho h4{flex:none}#tug.cu-tug .tg-info .tg-gwho small{min-width:0;text-overflow:ellipsis}
+/* the signs on the field grow with the bar; tug-view.js places them with a transform, so the type grows and not the zoom */
+#tug.cu-tug .tg-tank.tg-tank{font-size:calc(14px*var(--cu-z,1));padding:calc(4px*var(--cu-z,1)) calc(9px*var(--cu-z,1))}

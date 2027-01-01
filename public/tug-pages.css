@@ -3,6 +3,11 @@
 @media (min-width:701px) and (min-height:541px) and (pointer:fine){
 :root:root #tug :is(.tg-screen:has(>.tg-lo),.tg-draftwin),:root .tm-page.tm-stats{--tp-ink:#f1f0e9;--tp-mut:#c3c2ba;--tp-dim:#a9a8a1;--tp-sel:#f59a12;--tp-head:#f9a32b;--tp-card:#101112;color:var(--tp-ink);font-family:Bahnschrift,'Arial Narrow',sans-serif;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 
+/* the speaker beside the options button: the same dark plate with the gold sign */
+html:root[data-skin] body:has(:is(#tug .tg-lo,#tug .tg-draftwin,.tm-page.tm-stats)) #tools#tools>#sn{background:rgba(20,16,9,.84);color:#e3be6e;border:solid rgba(227,190,110,.55);border-width:1px 0 1px 1px;border-left-color:rgba(227,190,110,.28);border-radius:0;box-shadow:none}
+html:root[data-skin] body:has(:is(#tug .tg-lo,#tug .tg-draftwin,.tm-page.tm-stats)) #tools#tools>#sn :is(svg,.ui-i){color:inherit}
+html:root[data-skin] body:has(:is(#tug .tg-lo,#tug .tg-draftwin,.tm-page.tm-stats)) #tools#tools>#sn:hover{background:rgba(74,58,28,.94);color:#ffe9b4}
+
 /* ---------- choice of the cards ---------- */
 :root:root #tug .tg-screen:has(>.tg-lo){background:linear-gradient(90deg,rgba(10,11,12,.5),rgba(12,13,14,.92) 18%,rgba(12,13,14,.92) 82%,rgba(10,11,12,.5))}
 :root:root #tug .tg-box.tg-lo{width:min(1100px,calc(100% - 32px));max-width:1100px;padding:0;background:none;border:0;box-shadow:none;text-align:left;color:var(--tp-ink)}
@@ -17,7 +22,7 @@
 :root:root #tug .tg-lo .tg-chosen i{background-size:contain;background-repeat:no-repeat;background-position:center}
 :root:root #tug .tg-lo .tg-chosen small{font-size:10px;letter-spacing:0;color:var(--tp-ink)}
 :root:root #tug .tg-lo .tg-tabs{justify-content:flex-start;gap:34px;margin:0 0 14px;border-bottom:1px solid rgba(255,255,255,.18)}
-:root:root #tug .tg-lo .tg-tabs button{padding:8px 0;background:none;border:0;border-radius:0;font-size:17px;letter-spacing:.7px;color:var(--tp-dim)}
+:root:root #tug .tg-lo .tg-tabs button{padding:8px 0;background:none;border:0;border-radius:0;font-size:17px;letter-spacing:.6px;color:var(--tp-dim)}
 :root:root #tug .tg-lo .tg-tabs button:hover{color:var(--tp-ink)}
 :root:root #tug .tg-lo .tg-tabs button[aria-selected=true]{color:var(--tp-ink);box-shadow:inset 0 -3px 0 var(--tp-sel)}
 :root:root #tug .tg-lo .tg-tiers{min-height:300px}
