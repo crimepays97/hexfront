@@ -195,7 +195,7 @@ export function sitPanel(b, ctx) {
   } else show('', '');
   if (!(b?.alt && b.hold && s && (o || inMid(b, s)))) { CLOCK.stop(); line = null; called = -1; }
   root.classList.toggle('sk-mid', !!b?.alt); root.classList.toggle('sk-still', !!b?.alt && !!b.hold); if (!mode.startsWith('open')) root.classList.remove('sk-call', 'sk-hurry', 'sk-foelock', 'sk-both');
-  if (!root.hidden || mode) root.style.top = (b?.alt ? middle() : below()) + 'px';
+  if (!root.hidden || mode) root.style.top = (b?.alt ? middle() : below()) / (+getComputedStyle(root).zoom || 1) + 'px';
   running(b, s, ctx, l, t, m);
 }
 
@@ -255,7 +255,7 @@ function running(b, s, ctx, l, t, m) {
       if (!e) {
         e = document.createElement('div'); e.className = 'sd'; e.dataset.k = k; e.style.cssText = pic(k); e.innerHTML = '<span></span><u></u>'; box.append(e);
         const from = s.shown?.keys[p] === k ? root.querySelector(i ? '.sk-foe' : '.sk-me')?.getBoundingClientRect() : null, to = e.getBoundingClientRect();
-        if (from?.width && to.width && !matchMedia('(prefers-reduced-motion:reduce)').matches) e.animate([{ transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width})` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,.7,.2,1)' });
+        if (from?.width && to.width && !matchMedia('(prefers-reduced-motion:reduce)').matches) e.animate([{ transform: `translate(${(from.left - to.left) / (+getComputedStyle(box).zoom || 1)}px,${(from.top - to.top) / (+getComputedStyle(box).zoom || 1)}px) scale(${from.width / to.width})` }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.3,.7,.2,1)' });
         else e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE });
       }
       if (e.dataset.h !== h) { e.firstChild.innerHTML = h; e.dataset.h = h; }
@@ -275,7 +275,7 @@ function running(b, s, ctx, l, t, m) {
 export function sitNote({ key, mark, side = '', say = '', ms = 2600 }) {
   if (mode) return;
   if (!note) { note = document.createElement('div'); note.id = 'sitnote'; note.setAttribute('role', 'status'); document.body.append(note); }
-  clearTimeout(noteT); note.className = (side ? 'sk-' + side : '') + (key ? '' : ' sk-plain'); note.style.cssText = key ? pic(key) : ''; note.style.top = below() + 'px';
+  clearTimeout(noteT); note.className = (side ? 'sk-' + side : '') + (key ? '' : ' sk-plain'); note.style.cssText = key ? pic(key) : ''; note.style.top = below() / (+getComputedStyle(note).zoom || 1) + 'px';
   note.innerHTML = `<span class="sk-s">${mark}</span>`; note.setAttribute('aria-label', say); void note.offsetWidth; note.classList.add('sk-in');
   noteT = setTimeout(() => note.classList.remove('sk-in'), ms);
 }

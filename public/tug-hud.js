@@ -17,6 +17,7 @@ import { draftPic, SHOTS } from './tug-draft-ui.js';
 import { buyOrder, cardOfKey, createHold, refundOf } from './tug-buy.js';
 import { SHOW } from './unit-stage.js';
 import { createPlates } from './tug-plates.js';
+import { createTugPc } from './tug-hud-pc.js';
 import { pairLine, recapHtml } from './tug-recap.js';
 import { current } from './colors.js';
 
@@ -650,6 +651,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
     pairFrame();
   };
   const foeName = () => (online ? M.session.names[1 - team] || t.foe : M.ghost ? t.ghost : t.cpu);
+  const pcView = createTugPc(el, root, M, { own: (online && M.session.names[team]) || localStorage.getItem('wf_name') || t.own, foe: foeName(), name: (k) => tugName(k, lang), art: art(lo[0]), fit: fitArt });
   /** The balance of the two accounts; it comes once the room has counted the match. */
   const pairFrame = () => {
     const node = screen.querySelector('.tg-pair'); if (!node) return;
@@ -871,7 +873,7 @@ export function createHud(el, M, { lang, pause, again, cards: change, close }) {
       clearTimeout(sayT); clearTimeout(upT); bonusT.forEach(clearTimeout);
       el.removeEventListener('pointerdown', off);
       el.removeEventListener('keydown', key, true);
-      infoWin.dispose(); keyTab.dispose(); if (window.hfKeyTab === keyTab) delete window.hfKeyTab;
+      pcView.dispose(); infoWin.dispose(); keyTab.dispose(); if (window.hfKeyTab === keyTab) delete window.hfKeyTab;
       letGo();
       removeEventListener('pointerup', release); removeEventListener('pointercancel', release);
       removeEventListener('keyup', keyUp); removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', letGo);

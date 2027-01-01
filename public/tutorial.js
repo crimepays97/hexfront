@@ -159,7 +159,7 @@ export function createTutorial(ctx) {
     if (r) {
       hi.style.left = r.left - pad + 'px'; hi.style.top = r.top - pad + 'px'; hi.style.width = r.width + 2 * pad + 'px'; hi.style.height = r.height + 2 * pad + 'px';
     }
-    const bw = box.offsetWidth, bh = box.offsetHeight;
+    const z = +getComputedStyle(box).zoom || 1, bw = box.offsetWidth * z, bh = box.offsetHeight * z;
     let x = (vw - bw) / 2, y = (vh - bh) / 2;
     if (r) {
       const cx = r.left + r.width / 2;
@@ -169,7 +169,7 @@ export function createTutorial(ctx) {
       if (r.height > vh * 0.5 && r.width > vw * 0.5) y = 16; // a huge area: the box sits at the top
     }
     if (step?.aside && !ended) { x = Math.max(10, vw - bw - 10); y = 60; } // out of the way: the town below the score board is where one plays now
-    box.style.left = x + 'px'; box.style.top = y + 'px';
+    box.style.left = x / z + 'px'; box.style.top = y / z + 'px';
   }
 
   function render() {

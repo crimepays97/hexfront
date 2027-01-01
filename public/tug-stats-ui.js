@@ -54,6 +54,7 @@ export function statsHtml(season, me, l, now = Date.now()) {
 
 export async function openTugStats({ lang }) {
   const l = lang === 'de' ? 'de' : 'en', t = W[l], page = openPage(t.title, t.close);
+  page.el.classList.add('tm-stats');
   page.body.textContent = t.wait;
   try {
     const [season, me] = await Promise.all([api('/api/tug/season'), api('/api/tug/me')]);

@@ -37,6 +37,7 @@ Weiteres:
 - Arbeiten: `git fetch origin`, auf `staging` aufbauen (`git log HEAD..origin/staging` leer oder erst mergen), Tests grün, dann `git push origin HEAD:staging`. Cloudflare baut daraus das Testsystem.
 - Die Seite `/admin` (Live und Test) zeigt ganz oben „Offene Änderungen“: alles, was auf `staging` liegt und noch nicht auf `main`.
 - Das Testsystem hat die Cheats (+/− 1 Mio $), Live nicht: der Server lässt `give` nur mit `STAGING=1` zu.
+- **Playtest-Notizbuch: immer nur auf dem Testsystem, nie live (Bene 1.1.2027).** Es besteht aus `public/playtest.js`, `src/playtest.ts` und `/api/playtest`. Live antwortet für Datei und Schnittstelle mit 404 und lädt nichts davon (`test/playtest.test.ts`). Diese Sperre nie entfernen. Beim Rüberziehen nach `main` auf Live prüfen: `/playtest.js` muss 404 liefern.
 - `VERSION` in `src/game-room.ts` hochzählen wie bisher, auf `staging`.
 
 ## Neues und Änderungen im Spiel (seit 22.12.2026, Ben, gilt für Bene, Ben und jede KI)

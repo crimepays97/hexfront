@@ -1,0 +1,309 @@
+/* start-win.css - the windows of the main menu on a PC, in the look of the start screen: rows with thin rules, a soft blurred ground, an orange edge on the chosen entry. */
+body:has(#start.st-pc){--sw-ink:#f1f0e9;--sw-mut:#b9b8b1;--sw-dim:#8f8e88;--sw-sel:#f59a12;--sw-head:#f9a32b;--sw-olive:#46522a;--sw-on-olive:#f4f3e8;--sw-edge:#55585a;--sw-rule:rgba(255,255,255,.14);--sw-plate:linear-gradient(180deg,#2d2f30,#212223);--sw-panel:rgba(18,19,20,.9);--sw-font:Bahnschrift,'Arial Narrow',sans-serif;--sw-hot:linear-gradient(90deg,rgba(245,154,18,.17),rgba(245,154,18,.09) 60%,rgba(245,154,18,.03));--sw-top:calc(82px + 1.07 * clamp(38px,min(6.8vw,13vh),168px))}
+
+/* ---------- options ---------- */
+body:has(#start.st-pc) #optwin{background:linear-gradient(90deg,rgba(11,12,13,.75),rgba(11,12,13,.5));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--sw-ink);font-family:var(--sw-font)}
+body:has(#start.st-pc) #optwin .ow-box{background:var(--sw-panel);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+body:has(#start.st-pc) #optwin header{padding:12px 20px 12px 28px;border-bottom:1px solid var(--sw-rule)}
+body:has(#start.st-pc) #optwin h2{font:700 30px/normal var(--sw-font);letter-spacing:.75px;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #optwin button{border-radius:2px;text-shadow:none;clip-path:none}
+html:root:root body:has(#start.st-pc) #optwin .ow-x{width:44px;height:38px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #optwin .ow-x:hover{background:#3a3024;border-color:var(--sw-sel)}
+body:has(#start.st-pc) #optwin .ow-tabs{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #optwin .ow-tabs button{min-height:50px;padding:0 26px;background:none;border:0;border-radius:0;box-shadow:none;font:700 17px/1 var(--sw-font);letter-spacing:.75px;color:var(--sw-mut)}
+html:root:root body:has(#start.st-pc) #optwin .ow-tabs button:hover{background:var(--sw-hot);color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #optwin .ow-tabs button[aria-selected="true"]{background:linear-gradient(0deg,rgba(245,154,18,.17),rgba(245,154,18,0));color:var(--sw-ink);box-shadow:inset 0 -3px var(--sw-sel)}
+body:has(#start.st-pc) #optwin .ow-body{scrollbar-width:thin}
+body:has(#start.st-pc) #optwin section:not([data-p="keys"]){max-width:720px}
+body:has(#start.st-pc) #optwin .ow-row{min-height:56px;padding:0 14px;border-bottom:1px solid var(--sw-rule);font-size:16px;letter-spacing:.75px}
+body:has(#start.st-pc) #optwin .ow-row:hover{background:var(--sw-hot);box-shadow:inset 4px 0 0 var(--sw-sel)}
+body:has(#start.st-pc) #optwin input:is([type=range],[type=checkbox]){accent-color:var(--sw-sel)}
+body:has(#start.st-pc) #optwin :is(select,input[type=text],.km-pre input){background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #optwin :is(.ow-btn,#uiResetBtn,#optDev button,#colReset,#gfxMenu button,#langMenu button){min-height:38px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink);font:700 14px/1 var(--sw-font);letter-spacing:.75px;text-shadow:none}
+html:root:root body:has(#start.st-pc) #optwin :is(.ow-btn,#uiResetBtn,#optDev button,#colReset,#gfxMenu button,#langMenu button):hover{background:#3a3024;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #optwin :is(#gfxMenu,#langMenu) button.sel{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)}
+body:has(#start.st-pc) #optwin :is(#gfxMenu,#langMenu){gap:4px}
+body:has(#start.st-pc) #optwin .sw.on{outline-color:var(--sw-sel)}
+body:has(#start.st-pc) #optwin :is(button,input,select):focus-visible{outline:2px solid #ffe9a8;outline-offset:-2px}
+/* key mapper */
+html:root:root body:has(#start.st-pc) #optwin :is(.km-facs button,.km-card){border:1px solid var(--sw-edge);border-radius:3px}
+html:root:root body:has(#start.st-pc) #optwin .km-facs button[aria-pressed="true"]{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)}
+body:has(#start.st-pc) #optwin .km-cat{background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px}
+body:has(#start.st-pc) #optwin .km-set{border:1px solid var(--sw-edge);border-radius:3px}
+body:has(#start.st-pc) #optwin .km-set.rec{border-color:var(--sw-sel);background:var(--sw-hot)}
+body:has(#start.st-pc) #optwin .km-set em{color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #optwin :is(.km-card,.km-cat):hover{border-color:var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #optwin :is(.km-card,.km-cat).on{border:2px solid var(--sw-sel);box-shadow:0 0 10px rgba(245,154,18,.55)}
+
+/* ---------- graphics test ---------- */
+body:has(#start.st-pc) #gfxBench{background:var(--sw-panel);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);color:var(--sw-ink);font:600 14px/1.4 var(--sw-font);letter-spacing:.3px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body:has(#start.st-pc) #gfxBench.gb-res{box-shadow:0 0 0 100vmax rgba(11,12,13,.62)}
+body:has(#start.st-pc) #gfxBench h2{font:700 24px/1.2 var(--sw-font);letter-spacing:.75px;color:var(--sw-ink)}
+body:has(#start.st-pc) #gfxBench .gb-bar{height:8px;background:#222324;border:1px solid var(--sw-edge);border-radius:2px;box-shadow:none}
+body:has(#start.st-pc) #gfxBench .gb-fill{background:var(--sw-sel)}
+body:has(#start.st-pc) #gfxBench .gb-rec{color:var(--sw-head)}
+body:has(#start.st-pc) #gfxBench table{font-size:14px}
+body:has(#start.st-pc) #gfxBench :is(th,td){border-bottom:1px solid var(--sw-rule)}
+body:has(#start.st-pc) #gfxBench th{color:var(--sw-dim);opacity:1;text-transform:uppercase;font-size:12px}
+body:has(#start.st-pc) #gfxBench tr.gb-pick td{color:var(--sw-ink);background:rgba(245,154,18,.17)}
+body:has(#start.st-pc) #gfxBench tr.gb-pick td:first-child{box-shadow:inset 4px 0 0 var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #gfxBench button{min-height:38px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink);font:700 14px/1 var(--sw-font);letter-spacing:.75px;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #gfxBench .gb-apply{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #gfxBench button:hover:not(:disabled){filter:brightness(1.25)}
+
+/* ---------- patch notes and leaderboard: a soft layer over the start screen, the title stays ---------- */
+html:root:root body:has(#start.st-pc) :is(#changes,#lbPage){position:fixed;inset:0;top:0;z-index:80;display:block;overflow:hidden;background:linear-gradient(90deg,rgba(11,12,13,.45),rgba(11,12,13,.8) 392px,rgba(11,12,13,.55));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--sw-ink);font-family:var(--sw-font);text-shadow:0 1px 4px rgba(0,0,0,.9)}
+body:has(#start.st-pc) #changes header{position:absolute;left:392px;top:var(--sw-top);width:720px;display:flex;align-items:center;gap:18px;padding:0 0 12px;border-bottom:1px solid var(--sw-rule)}
+body:has(#start.st-pc) #changes h2{order:-1;font:700 30px/normal var(--sw-font);letter-spacing:.75px}
+body:has(#start.st-pc) #changes header small{color:var(--sw-dim);opacity:1;text-transform:uppercase;letter-spacing:.75px}
+html:root:root body:has(#start.st-pc) #changes .cl-x{margin-left:auto;width:44px;height:38px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #changes .cl-x:hover{border-color:var(--sw-sel);background:#3a3024}
+body:has(#start.st-pc) #changes .cl-body{position:absolute;left:392px;top:calc(var(--sw-top) + 56px);bottom:16px;width:720px;max-width:none;margin:0;padding:0 8px 24px 0;overflow-y:auto;scrollbar-width:thin}
+body:has(#start.st-pc) #changes .cl-r{margin:0;border:0;border-bottom:1px solid var(--sw-rule);background:none}
+html:root:root body:has(#start.st-pc) #changes .cl-h.cl-h{padding:14px 18px;background:none;border:0;border-radius:0;box-shadow:none}
+html:root:root body:has(#start.st-pc) #changes .cl-h.cl-h:is(:hover,:focus-visible),html:root:root body:has(#start.st-pc) #changes .cl-open .cl-h.cl-h{background:var(--sw-hot);box-shadow:inset 4px 0 0 var(--sw-sel)}
+body:has(#start.st-pc) #changes .cl-v b{font-size:20px;font-weight:700;color:var(--sw-ink)}
+body:has(#start.st-pc) #changes .cl-open .cl-v b{color:var(--sw-head)}
+body:has(#start.st-pc) #changes .cl-v i{border-radius:2px}
+body:has(#start.st-pc) #changes .cl-s{color:#d6d5cd;opacity:1}
+body:has(#start.st-pc) #changes .cl-h small{color:var(--sw-dim);opacity:1}
+body:has(#start.st-pc) #changes .cl-d{padding:2px 18px 14px;border-top:1px solid var(--sw-rule)}
+body:has(#start.st-pc) #changes .cl-d h4{color:var(--sw-head)}
+
+body:has(#start.st-pc) #lbPage .sv-wrap{position:absolute;left:392px;top:var(--sw-top);bottom:16px;width:min(900px,calc(100vw - 424px));box-sizing:border-box;padding:0;gap:12px;overflow-y:auto;scrollbar-width:thin}
+body:has(#start.st-pc) #lbPage header{justify-content:space-between;padding:0 0 12px;border-bottom:1px solid var(--sw-rule)}
+body:has(#start.st-pc) #lbPage h1{order:-1;font:700 30px/normal var(--sw-font);letter-spacing:.75px;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #lbPage .sv-x{min-height:38px;padding:0 16px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;color:var(--sw-ink);font:700 14px/1 var(--sw-font);letter-spacing:.75px}
+html:root:root body:has(#start.st-pc) #lbPage .sv-x:hover{border-color:var(--sw-sel);background:#3a3024;filter:none}
+body:has(#start.st-pc) #lbPage .lb-rules{color:var(--sw-mut);opacity:1;line-height:1.45;font-weight:400}
+body:has(#start.st-pc) #lbPage .sv-tabs{margin:0;border-bottom:1px solid var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #lbPage .sv-tab{padding:0 22px;min-height:44px;background:none;border:0;border-radius:0;color:var(--sw-mut);font:700 16px/1 var(--sw-font);letter-spacing:.75px}
+html:root:root body:has(#start.st-pc) #lbPage .sv-tab.on{background:linear-gradient(0deg,rgba(245,154,18,.17),rgba(245,154,18,0));color:var(--sw-ink);box-shadow:inset 0 -3px var(--sw-sel)}
+body:has(#start.st-pc) #lbPage .sv-t{font-size:15px}
+body:has(#start.st-pc) #lbPage .sv-t :is(th,td){height:38px;border-top:0;border-bottom:1px solid var(--sw-rule);font-family:var(--sw-font)}
+body:has(#start.st-pc) #lbPage .sv-t thead th{color:var(--sw-dim);font-size:12px}
+body:has(#start.st-pc) #lbPage .lb-t td:nth-child(3){color:var(--sw-head);font-weight:700}
+body:has(#start.st-pc) #lbPage .lb-t tbody tr:hover td{background:rgba(245,154,18,.09)}
+body:has(#start.st-pc) #lbPage .lb-self td{background:rgba(245,154,18,.17)}
+body:has(#start.st-pc) #lbPage .lb-self td:first-child{box-shadow:inset 4px 0 0 var(--sw-sel)}
+body:has(#start.st-pc) #lbPage .lb-t img{border-radius:3px}
+body:has(#start.st-pc) #lbPage .sv-none{color:var(--sw-mut)}
+
+/* ---------- account menu and the note of the developers ---------- */
+html:root:root body #start#start#start.st-pc .mb .mb-drop,html:root:root body #start#start#start.st-pc .mb-note{background:rgba(18,19,20,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);font-family:var(--sw-font);color:var(--sw-ink)}
+html:root:root body #start#start#start.st-pc .mb .mb-drop .mb-i{display:block;min-height:46px;margin:0;padding:0 18px;background:none;border:0;border-top:1px solid var(--sw-rule);border-radius:0;box-shadow:none;clip-path:none;color:var(--sw-ink);font:700 16px/46px var(--sw-font);letter-spacing:.75px;text-transform:uppercase;text-align:left;text-shadow:none}
+html:root:root body #start#start#start.st-pc .mb .mb-drop .mb-i:is(:hover,:focus-visible){background:var(--sw-hot);box-shadow:inset 4px 0 0 var(--sw-sel);color:var(--sw-ink);outline:0}
+html:root:root body #start#start#start.st-pc .mb .mb-drop .mb-out{color:var(--sw-mut)}
+html:root:root body #start#start#start.st-pc .mb .mb-drop .mb-in{background:#4a55dd;color:#fff}
+html:root:root body #start#start#start.st-pc .mb .mb-drop .mb-in:hover{background:#5d68f2;box-shadow:inset 4px 0 0 var(--sw-sel)}
+html:root:root body #start#start#start.st-pc .mb .mb-drop #stName{background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;color:var(--sw-ink);font-family:var(--sw-font)}
+html:root:root body #start#start#start.st-pc .mb .mb-drop #stName:focus{border-color:var(--sw-sel);outline:0}
+#start.st-pc .mb .mb-nh{color:var(--sw-head)}
+#start.st-pc .mb .mb-nl{color:var(--sw-mut);text-transform:uppercase;letter-spacing:.75px;opacity:1}
+#start.st-pc .mb .mb-g{border-top:1px solid var(--sw-rule);color:var(--sw-dim);opacity:1}
+#start.st-pc .mb-note p{line-height:1.5;color:#d6d5cd}
+#start.st-pc .mb-note b{color:var(--sw-head);letter-spacing:.75px}
+
+/* ---------- profile ---------- */
+html:root:root body #start#start#start.st-pc .st-rk:has(.pf-box){position:fixed;inset:0;z-index:30;display:grid;place-items:center;overflow:auto;background:rgba(11,12,13,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--sw-ink);font-family:var(--sw-font)}
+html:root:root body #start#start#start.st-pc .st-rk .st-rkb.pf-box{padding:20px 28px 24px;background:var(--sw-panel);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);clip-path:none}
+html:root:root body #start#start#start.st-pc .st-rk .st-rkb.pf-box h2{margin:0;padding:0 0 12px;border:0;border-bottom:1px solid var(--sw-rule);background:none;font:700 30px/normal var(--sw-font);letter-spacing:.75px;text-transform:uppercase;text-align:left;color:var(--sw-ink)}
+#start.st-pc .pf-box .pf-now strong{color:var(--sw-head)}
+#start.st-pc .pf-box .pf-f{background:var(--sw-edge);clip-path:none;border-radius:3px}
+#start.st-pc .pf-box .pf-f>span{clip-path:none;border-radius:2px;background:#222324}
+#start.st-pc .pf-box :is(.pf-p:hover,.pf-p[aria-pressed="true"]) .pf-f{background:var(--sw-sel)}
+html:root:root body #start#start#start.st-pc .st-rk .pf-grid .pf-p{border:1px solid transparent;border-radius:4px;background:none;box-shadow:none;clip-path:none}
+html:root:root body #start#start#start.st-pc .st-rk .pf-grid .pf-p:hover{background:rgba(245,154,18,.17)}
+html:root:root body #start#start#start.st-pc .st-rk .pf-box .pf-grid [data-pic][aria-pressed="true"]{background:rgba(245,154,18,.17);border:2px solid var(--sw-sel)}
+#start.st-pc .pf-box input[type=range]{accent-color:var(--sw-sel)}
+html:root:root body #start#start#start.st-pc .st-rk .st-rkb.pf-box .st-b{min-height:40px;margin:10px 8px 0 0;padding:0 18px;background:var(--sw-plate);border:1px solid var(--sw-edge)!important;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink);font:700 15px/1 var(--sw-font);letter-spacing:.75px;text-transform:uppercase}
+html:root:root body #start#start#start.st-pc .st-rk .st-rkb.pf-box .st-b[data-rkx]{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)!important}
+html:root:root body #start#start#start.st-pc .st-rk .st-rkb.pf-box .st-b:hover{filter:brightness(1.2)}
+
+/* ---------- radio in the menu ---------- */
+html:root[data-skin] body:has(#start.st-pc) #radio{background:rgba(18,19,20,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);color:var(--sw-ink);font-family:var(--sw-font)}
+html:root[data-skin] body:has(#start.st-pc) #radio .rd-t{font:700 17px/1.25 var(--sw-font);color:var(--sw-ink);padding-bottom:10px;border-bottom:1px solid var(--sw-rule)}
+html:root[data-skin] body:has(#start.st-pc) #radio button{width:44px;height:38px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink)}
+html:root[data-skin] body:has(#start.st-pc) #radio button:hover{background:#3a3024;color:var(--sw-ink)}
+html:root[data-skin] body:has(#start.st-pc) #radio .rd-p{width:54px;background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)}
+html:root[data-skin] body:has(#start.st-pc) #radio .rd-p:hover{background:#536131;color:var(--sw-on-olive)}
+html:root[data-skin] body:has(#start.st-pc) #radio .rd-l{color:var(--sw-ink);font:700 14px/1 var(--sw-font);letter-spacing:.75px;text-transform:uppercase}
+html:root[data-skin] body:has(#start.st-pc) #radio input{accent-color:var(--sw-sel)}
+html:root[data-skin] body:has(#start.st-pc) #radio .rd-note{color:var(--sw-mut);border-top:1px solid var(--sw-rule);opacity:1}
+
+/* ---------- tutorial: which game mode (rows beside the list) ---------- */
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"]{position:fixed;inset:0;z-index:30;display:block;margin:0;padding:0;overflow:auto;background:linear-gradient(90deg,rgba(11,12,13,.45),rgba(11,12,13,.8) 392px,rgba(11,12,13,.45));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--sw-ink);font-family:var(--sw-font)}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-rkb{position:absolute;left:392px;top:var(--sw-top);display:flex;flex-direction:column;align-items:flex-start;gap:0;width:560px;max-width:none;min-height:0;margin:0;padding:0;background:none;border:0;box-shadow:none;clip-path:none;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] h2{margin:0 0 18px;padding:0;border:0;background:none;font:700 30px/normal var(--sw-font);letter-spacing:.75px;text-transform:uppercase;color:var(--sw-ink);text-shadow:0 1px 4px rgba(0,0,0,.8)}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-gms{display:flex;flex-direction:column;gap:0;width:100%;max-width:none;margin:0}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-gm{position:relative;display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:18px;row-gap:4px;width:100%;height:auto;min-height:99px;margin:0;padding:13px 42px 13px 18px;box-sizing:border-box;text-align:left;background:none;border:0;border-bottom:1px solid var(--sw-rule)!important;border-radius:0;box-shadow:none;clip-path:none;overflow:visible;color:var(--sw-ink);text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#start.st-pc .st-rk[data-go="tut"] .st-gm i{position:static;grid-row:1/span 2;align-self:center;width:128px;height:72px;transform:none;filter:none;background-size:cover;background-position:center}
+#start.st-pc .st-rk[data-go="tut"] .st-gm::after{display:none}
+#start.st-pc .st-rk[data-go="tut"] .st-gm:disabled{opacity:.5;cursor:not-allowed}
+#start.st-pc .st-rk[data-go="tut"] .st-gm:disabled i{filter:grayscale(1) brightness(.4)}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-gm b{align-self:end;grid-column:2;font:700 20px/normal var(--sw-font);letter-spacing:.75px;text-transform:uppercase;color:var(--sw-ink)}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-gm span{align-self:start;grid-column:2;font:600 14px/1.35 var(--sw-font);letter-spacing:.28px;text-transform:none;color:#d6d5cd}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-gm:is(:hover,:focus):not(:disabled){background:var(--sw-hot);box-shadow:inset 4px 0 0 var(--sw-sel)!important;outline:0}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-rkb>.st-b{display:block;width:auto;min-width:0;min-height:0;margin:28px 0 0 4px;padding:0 0 4px;background:none;border:0;border-bottom:2px solid var(--sw-sel);border-radius:0;box-shadow:none;font:700 18px/normal var(--sw-font);letter-spacing:.75px;text-transform:uppercase;color:var(--sw-ink)}
+html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-rkb>.st-b::before{content:'✕\2002'}
+#start.st-pc:has(.st-rk[data-go="tut"]) #stLst .mb-go{background:none;color:var(--sw-ink)}
+#start.st-pc:has(.st-rk[data-go="tut"]) #stLst .mb-go::after{display:none}
+@media (max-width:1250px){html:root:root body:has(#start.st-pc) :is(#changes header,#changes .cl-body){width:calc(100vw - 424px)}}
+
+/* ---------- show room and workshop room (unit-stage-view.js) ---------- */
+html:root:root body:has(#start.st-pc) #stage{font-family:var(--sw-font);color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-x,html:root:root body:has(#start.st-pc) #stage .sg-a,html:root:root body:has(#start.st-pc) #stage .lv-sw button,html:root:root body:has(#start.st-pc) #stage .sw-var,html:root:root body:has(#start.st-pc) #stage .sw-fac,html:root:root body:has(#start.st-pc) #stage .sw-mod{background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-x:hover,html:root:root body:has(#start.st-pc) #stage .sg-a:hover,html:root:root body:has(#start.st-pc) #stage .lv-sw button:hover,html:root:root body:has(#start.st-pc) #stage .sw-var:not(:disabled):hover,html:root:root body:has(#start.st-pc) #stage .sw-fac:hover,html:root:root body:has(#start.st-pc) #stage .sw-mod:not(:disabled):hover{background:#3a3024;border-color:var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #stage button:focus-visible:not(.sw-spot){outline:2px solid #ffe9a8;outline-offset:1px}
+html:root:root body:has(#start.st-pc) #stage .sg-s,html:root:root body:has(#start.st-pc) #stage .sg-w,html:root:root body:has(#start.st-pc) #stage .sw-pick{background:var(--sw-panel);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+html:root:root body:has(#start.st-pc) #stage .sg-t{border-left:3px solid var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #stage .sg-t h2{font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-t small,html:root:root body:has(#start.st-pc) #stage .sw-row>span,html:root:root body:has(#start.st-pc) #stage .sw-pick h4{font-weight:700;letter-spacing:.14em;color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #stage .sg-t p{color:#d6d5cd}
+html:root:root body:has(#start.st-pc) #stage .sg-pr,html:root:root body:has(#start.st-pc) #stage .sg-m{border-color:var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #stage .sg-pr b,html:root:root body:has(#start.st-pc) #stage .sg-s b.ct-up{color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #stage .sg-r{border-bottom:1px solid var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #stage .sg-r span,html:root:root body:has(#start.st-pc) #stage .sg-m div{color:var(--sw-mut)}
+html:root:root body:has(#start.st-pc) #stage .sg-r b,html:root:root body:has(#start.st-pc) #stage .sg-m b,html:root:root body:has(#start.st-pc) #stage .sw-pips b{color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-s small,html:root:root body:has(#start.st-pc) #stage .sg-pr em,html:root:root body:has(#start.st-pc) #stage .sw-row.sw-none>b{color:var(--sw-dim)}
+html:root:root body:has(#start.st-pc) #stage .sw-row{border-top-color:var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #stage .lv-sw button[aria-pressed="true"],html:root:root body:has(#start.st-pc) #stage .sw-var[aria-pressed=true]{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel);box-shadow:none}
+html:root:root body:has(#start.st-pc) #stage .sw-fac[aria-pressed=true]{border:2px solid var(--sw-sel);background:#35373a;box-shadow:none;padding:4px}
+html:root:root body:has(#start.st-pc) #stage .sw-mod[aria-pressed=true]{border:2px solid var(--sw-sel);background:var(--sw-hot),#222324;box-shadow:0 0 10px rgba(245,154,18,.55);color:var(--sw-ink)}
+
+/* ---------- situation cards and workshop, inside the layer of the command centre ---------- */
+#units.um-pc .um-props{gap:0;border-bottom:1px solid rgba(255,255,255,.14)}
+#units.um-pc .um-props span{padding:7px 16px;background:none;border:0;border-left:1px solid rgba(255,255,255,.14);font-size:13.5px;color:#d6d5cd}
+#units.um-pc .um-props span:first-child{border-left:0;padding-left:2px}
+#units.um-pc .um-page>h3:not([data-sec]){margin:14px 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.2em;color:#8f9188}
+#units.um-pc .um-g .um-c.um-sit{background:linear-gradient(180deg,#2b2d2e,#202122);border:1px solid rgba(255,255,255,.18);border-radius:4px;box-shadow:none}
+#units.um-pc .um-g .um-c.um-sit:hover{border-color:#f59a12}
+#units.um-pc .um-sit .ct-name{font-size:14.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#f1f0e9}
+#units.um-pc .um-sit .ct-desc,#units.um-pc .um-sit .ct-row span{color:#b9b8b0}
+#units.um-pc .um-sit .um-foot{color:#f6b14a}
+#units.um-pc .um-facpick{gap:4px;margin-bottom:10px}
+#units.um-pc .um-facpick button{width:38px;height:38px;box-sizing:border-box;padding:5px;border:1px solid rgba(255,255,255,.18);border-radius:3px;background:#222324;box-shadow:none;opacity:1}
+#units.um-pc .um-facpick button svg{width:100%;height:100%}
+#units.um-pc .um-facpick button[aria-pressed="true"]{border:2px solid #f59a12;padding:4px;background:#35373a;box-shadow:none}
+#units.um-pc .um-facpick b{font-size:16.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+#units.um-pc .um-slots{color:#b9b8b0;margin-bottom:10px}
+#units.um-pc .um-slots u.on{background:#f59a12;border-color:#f59a12}
+#units.um-pc .um-k.um-sk{border:1px solid rgba(255,255,255,.18);border-radius:4px;overflow:hidden;box-shadow:none}
+#units.um-pc .um-k.um-sk:is(:hover,:focus-visible){border-color:#f59a12}
+#units.um-pc .um-k.um-sk.um-fitted{border:2px solid #f59a12}
+#units.um-pc .um-sk>.um-kn{text-transform:uppercase}
+#units.um-pc .um-sk>.um-kp{color:#f6b14a}
+
+/* ---------- flag designer: the same soft layer and panels ---------- */
+html:root:root body:has(#start.st-pc) #fdz{background:linear-gradient(90deg,rgba(11,12,13,.9),rgba(11,12,13,.74));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--sw-ink);font-family:var(--sw-font)}
+html:root:root body:has(#start.st-pc) #fdz header{padding:12px 24px;border-bottom:1px solid var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #fdz h2{font:700 30px/normal var(--sw-font);letter-spacing:.75px}
+html:root:root body:has(#start.st-pc) #fdz h3{margin:12px 0 8px;font-weight:700;font-size:14px;letter-spacing:.14em;color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #fdz .fz-body{padding:16px 24px;gap:16px}
+html:root:root body:has(#start.st-pc) #fdz section{background:var(--sw-panel);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:4px 16px 14px;scrollbar-width:thin}
+html:root:root body:has(#start.st-pc) #fdz section.fz-m{padding-top:10px}
+html:root:root body:has(#start.st-pc) #fdz button{background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink);font:700 13px/1.2 var(--sw-font);letter-spacing:.75px;text-shadow:none;clip-path:none}
+html:root:root body:has(#start.st-pc) #fdz button:hover{background:#3a3024;border-color:var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #fdz button:focus-visible{outline:2px solid #ffe9a8;outline-offset:1px}
+html:root:root body:has(#start.st-pc) #fdz .fz-x{min-height:38px;padding:0 16px;font-size:14px}
+html:root:root body:has(#start.st-pc) #fdz .fz-row button{min-height:34px;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #fdz .fz-row button[data-a="use"]{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #fdz .fz-sh button.on,html:root:root body:has(#start.st-pc) #fdz .fz-ly button.on,html:root:root body:has(#start.st-pc) #fdz .fz-sl button.on{border:2px solid var(--sw-sel);background:var(--sw-hot),#2d2f30}
+html:root:root body:has(#start.st-pc) #fdz .fz-hint,html:root:root body:has(#start.st-pc) #fdz .fz-sl em,html:root:root body:has(#start.st-pc) #fdz h3 small{color:var(--sw-mut)}
+html:root:root body:has(#start.st-pc) #fdz .fz-note{color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #fdz input:is([type=range],[type=color]){accent-color:var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #fdz .fz-cv canvas{border:1px solid var(--sw-edge);border-radius:3px}
+html:root:root body:has(#start.st-pc) #fdz .fz-th,html:root:root body:has(#start.st-pc) #fdz .fz-pc{background:#17181a;border-radius:2px}
+html:root:root body:has(#start.st-pc) #fdz .fz-sl button{padding:4px 8px}
+html:root:root body:has(#start.st-pc) #fdz .fz-th{height:54px}
+html:root:root body:has(#start.st-pc) #fdz .fz-th canvas{height:54px;width:84px}
+html:root:root body:has(#start.st-pc) #fdz .fz-sl button{grid-template-columns:84px 1fr}
+html:root:root body:has(#start.st-pc) #fdz .fz-th{width:84px}
+html:root:root body:has(#start.st-pc) #fdz .fz-s{margin:3px 0}
+html:root:root body:has(#start.st-pc) #fdz.fz-bad .fz-note{color:#ff6b6b}
+/* the choice of a slot stands beside the name: the name stays narrow */
+html:root:root body:has(#start.st-pc) #stage.sg-shop .sg-t{left:92px;max-width:calc(50vw - 440px)}
+html:root:root body:has(#start.st-pc) #stage.sg-shop .sg-t h2{font-size:32px;overflow-wrap:anywhere}
+html:root:root body:has(#start.st-pc) #fdz :is(.fz-cv canvas,.fz-pc){margin:0 auto}
+html:root:root body:has(#start.st-pc) #fdz :is(.fz-hint,.fz-note){text-align:center}
+/* music and sound would lie over its right column */
+html:root body:has(#start):has(#fdz) #tools{display:none!important}
+
+
+/* ---------- statistics page (account menu) ---------- */
+html:root:root body:has(#start.st-pc) #svPage{font-family:Bahnschrift,'Arial Narrow',sans-serif!important;color:#f1f0e9!important}
+html:root:root body:has(#start.st-pc) #svPage{background:linear-gradient(90deg,rgba(10,11,12,.55),rgba(12,13,14,.9) 16%,rgba(12,13,14,.9) 84%,rgba(10,11,12,.55))!important;backdrop-filter:blur(14px)!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-wrap{max-width:1240px!important;width:1240px!important;padding:26px 0!important;margin:0 auto!important;background:none!important;border:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-wrap header{display:flex!important;flex-direction:row-reverse;justify-content:space-between;align-items:center;margin:0 0 6px!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-wrap h1{font-size:34px!important;margin:0!important;color:#f1f0e9!important;letter-spacing:.05em;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #svPage .sv-x{background:none!important;border:0!important;border-bottom:2px solid #f59a12!important;border-radius:0!important;padding:0 0 4px!important;font-size:16px!important;color:#f1f0e9!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-warn{background:none!important;border:0!important;border-left:3px solid #d8503a!important;border-radius:0!important;padding:2px 0 2px 12px!important;margin:0 0 12px!important;font-size:12px!important;font-weight:600!important;color:#d9b3ab!important;text-transform:none}
+html:root:root body:has(#start.st-pc) #svPage .sv-rankline{display:flex;gap:28px;font-size:14px;margin:0 0 10px!important;color:#f9a32b}
+html:root:root body:has(#start.st-pc) #svPage .sv-filters{background:none!important;border:0!important;border-radius:0!important;border-top:1px solid rgba(255,255,255,.14)!important;border-bottom:1px solid rgba(255,255,255,.14)!important;padding:8px 0!important;display:flex!important;flex-wrap:nowrap!important;gap:14px!important;margin:0!important;align-items:end}
+html:root:root body:has(#start.st-pc) #svPage .sv-f{min-width:0!important;flex:1 1 0;margin:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-f span{font-size:10px!important;color:#8f9089!important;white-space:nowrap}
+html:root:root body:has(#start.st-pc) #svPage .sv-f select,html:root:root body:has(#start.st-pc) #svPage .sv-f input{width:100%!important;min-width:0!important;background:transparent!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.25)!important;border-radius:0!important;color:#f1f0e9!important;font:600 14px Bahnschrift!important;padding:2px 0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-filters .sv-b{background:none!important;border:0!important;color:#f9a32b!important;font-size:13px!important;padding:2px 0!important;white-space:nowrap}
+html:root:root body:has(#start.st-pc) #svPage .sv-count{margin:8px 0 0!important;font-size:12px!important;color:#8f9089!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-hero{margin:8px 0 6px!important;display:flex;align-items:baseline;gap:16px}
+html:root:root body:has(#start.st-pc) #svPage .sv-hero>div{display:flex;align-items:baseline;gap:16px}
+html:root:root body:has(#start.st-pc) #svPage .sv-name{font-size:30px!important}.sv-sub{font-size:14px!important;color:#b9b8b0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-cols{gap:44px!important;margin:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-s{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:10px 0 4px!important;margin:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-s h2{font-size:13px!important;letter-spacing:.14em;color:#f9a32b!important;border-bottom:1px solid rgba(255,255,255,.14)!important;padding:0 0 6px!important;margin:0 0 4px!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-s:not(.sv-fun) .sv-grid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;column-gap:28px!important;row-gap:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-k{background:none!important;border:0!important;border-radius:0!important;border-bottom:1px solid rgba(255,255,255,.1)!important;padding:6px 2px!important;display:flex!important;flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:10px;min-height:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-k b{font-size:21px!important;margin:0!important}.sv-k span{font-size:13px!important;color:#c3c2ba!important;margin:0!important;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #svPage .sv-split{font-size:13px!important;margin:8px 0 0!important;color:#b9b8b0}
+html:root:root body:has(#start.st-pc) #svPage .sv-s h3{font-size:12px!important;color:#8f9089!important;margin:6px 0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-bars li{padding:3px 0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-bb{height:4px!important;background:rgba(255,255,255,.1)!important;border:0!important;border-radius:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-bb i{background:#f59a12!important;border-radius:0!important}
+
+/* ---------- duel simulator ---------- */
+html:root:root body:has(#start.st-pc) #duel{font-family:Bahnschrift,'Arial Narrow',sans-serif!important}
+html:root:root body:has(#start.st-pc) #duel{color:#f1f0e9}
+html:root:root body:has(#start.st-pc) #duel .du-top{background:linear-gradient(180deg,rgba(10,11,12,.92),transparent)!important;border:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-top h2{color:#f1f0e9!important;font-size:30px!important;letter-spacing:.05em;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #duel .du-x{background:none!important;border:0!important;border-bottom:2px solid #f59a12!important;border-radius:0!important;color:#f1f0e9!important}
+html:root:root body:has(#start.st-pc) #duel .du-p{background:linear-gradient(90deg,rgba(11,12,13,.94) 78%,rgba(11,12,13,.7))!important;backdrop-filter:blur(12px);border:0!important;border-radius:0!important;box-shadow:none!important;width:352px!important;top:56px!important;bottom:76px!important}
+html:root:root body:has(#start.st-pc) #duel .du-p[data-side="0"]{left:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-p[data-side="1"]{right:0!important;background:linear-gradient(270deg,rgba(11,12,13,.94) 78%,rgba(11,12,13,.7))!important}
+html:root:root body:has(#start.st-pc) #duel .du-p header{background:none!important;border:0!important;border-bottom:2px solid var(--c0)!important}
+html:root:root body:has(#start.st-pc) #duel .du-p[data-side="1"] header{border-color:var(--c1)!important}
+html:root:root body:has(#start.st-pc) #duel .du-p button[data-do=clear],html:root:root body:has(#start.st-pc) #duel .du-f button{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#c3c2ba!important}
+html:root:root body:has(#start.st-pc) #duel .du-f button[aria-pressed=true]{box-shadow:inset 0 -3px 0 #f59a12!important;color:#fff!important}
+html:root:root body:has(#start.st-pc) #duel .du-c{color:#f9a32b!important;font-size:15px}
+html:root:root body:has(#start.st-pc) #duel .du-s h3{font-size:11px!important;letter-spacing:.14em;color:#f9a32b!important;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:4px}
+html:root:root body:has(#start.st-pc) #duel .du-un{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 10px!important}
+html:root:root body:has(#start.st-pc) #duel .du-k{display:flex!important;align-items:center!important;gap:6px;height:38px!important;min-height:0!important;aspect-ratio:auto!important;padding:0 2px!important;background:none!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important;border-radius:0!important;box-shadow:none!important;position:relative;overflow:hidden}
+html:root:root body:has(#start.st-pc) #duel .du-k i{position:static!important;width:34px!important;height:34px!important;flex:none!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;margin:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k>span{position:static!important;flex:1;min-width:0;background:none!important;text-align:left!important;font-size:11px!important;line-height:1.15!important;padding:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k small{display:block;color:#b9b8b0!important;font-size:10px!important;text-align:left!important}
+html:root:root body:has(#start.st-pc) #duel .du-k em{display:none!important}
+html:root:root body:has(#start.st-pc) #duel .du-k b{position:static!important;flex:none;font-size:17px!important;color:#f9a32b!important;background:none!important;padding:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k.on{box-shadow:inset 3px 0 0 #f59a12!important;background:linear-gradient(90deg,rgba(245,154,18,.24),transparent)!important}
+html:root:root body:has(#start.st-pc) #duel .du-k .du-m{position:static!important;flex:none;background:none!important;border:0!important;color:#c3c2ba!important;font-size:16px;width:14px;padding:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k:not(.on) .du-m,html:root:root body:has(#start.st-pc) #duel .du-k:not(.on) b{display:none!important}
+html:root:root body:has(#start.st-pc) #duel .du-r button{background:none!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important;border-radius:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-res{background:rgba(11,12,13,.72)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html:root:root body:has(#start.st-pc) #duel .du-hint{color:#d5d4cc!important;text-shadow:0 1px 3px #000}
+html:root:root body:has(#start.st-pc) #duel .du-bar{background:rgba(11,12,13,.94)!important;border:0!important;box-shadow:none!important;gap:22px!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar button{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#d5d4cc!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar button[aria-pressed=true]{color:#fff!important;box-shadow:inset 0 -3px 0 #f59a12!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar button.du-go{background:#46512a!important;box-shadow:inset 0 0 0 2px #f59a12!important;color:#fff!important;padding:10px 40px!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar label{background:none!important;border:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar input{accent-color:#f59a12}
+html:root:root body:has(#start.st-pc) #duel .du-k i{width:40px!important;height:36px!important;background-size:230% auto!important;background-position:center 38%!important}
+html:root:root body:has(#start.st-pc) #duel .du-top{top:0!important}
+/* the account and music buttons would lie over the close button; the duel is left with it or Esc */
+html:root:root body:has(#start.st-pc):has(#duel) #start .mb{display:none!important}
+html:root:root body:has(#duel) #start.st-pc::before{display:none!important}
+html:root:root body:has(#start.st-pc) #duel{top:0}
+html:root:root body:has(#start.st-pc) #duel .du-res{width:min(620px,calc(100vw - 728px))}
+/* three tactics in a row: the names stay whole (they may use the gap), count and minus sit on the picture */
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k{overflow:visible}
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k>span{min-width:max-content}
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k b{position:absolute!important;left:6px;top:1px;font-size:14px!important}
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k .du-m{position:absolute!important;left:6px;right:auto;top:auto;bottom:0;height:16px;line-height:1}
+html:root:root body:has(#start.st-pc) #duel .du-k>span{overflow-wrap:anywhere}

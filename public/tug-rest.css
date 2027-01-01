@@ -1,0 +1,95 @@
+/* tug-rest.css - "Tauziehen" on a PC: the net window, the result, the info and overview strips, the event drawing, the tutorial box and the ghost list
+   in the look of the windows before a match (start-pre.css): soft dark ground, slim rows, orange edge, olive button with orange rim. Looks only. */
+@media (hover:hover) and (pointer:fine) and (min-height:521px){
+html:root{--tr-ink:#f1f0e9;--tr-soft:#d6d5cd;--tr-mute:#8f8e88;--tr-head:#f9a32b;--tr-sel:#f59a12;--tr-olive:#46522a;--tr-edge:#55585a;--tr-line:rgba(255,255,255,.14);--tr-ground:rgba(12,13,14,.82);--tr-plate:linear-gradient(180deg,#2d2f30,#212223);--tr-font:Bahnschrift,'Arial Narrow',sans-serif;--tr-row:linear-gradient(90deg,rgba(245,154,18,.17),rgba(245,154,18,.09) 60%,rgba(245,154,18,.03))}
+html:root body #tug :is(.tg-netwin,.tg-net,.tg-count,.tg-info,.tg-map,.tuh,.tu-box,.tg-badge,.tg-screen:has(.tg-recap)),html:root body :is(.tg-draw,.tm-page.tm-ghosts){font-family:var(--tr-font);color:var(--tr-ink)}
+/* net window and result: the soft ground over the field, no box */
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)){background:linear-gradient(90deg,rgba(12,13,14,.5),var(--tr-ground) 30%,var(--tr-ground) 70%,rgba(12,13,14,.5))}
+html:root body #tug .tg-netwin .tg-box{background:none;border:0;border-radius:0;box-shadow:none}
+html:root body #tug .tg-screen:has(.tg-recap) .tg-box{background:rgba(18,19,20,.92);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) h2{font:700 30px/normal var(--tr-font);letter-spacing:.75px;text-transform:uppercase;color:var(--tr-ink);text-shadow:0 1px 4px rgba(0,0,0,.8)}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) p{font:600 14px/1.35 var(--tr-font);letter-spacing:.28px;color:var(--tr-soft)}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) footer button{min-height:42px;padding:0 22px;font:700 17px var(--tr-font);letter-spacing:.75px;text-transform:uppercase;color:var(--tr-ink);background:var(--tr-plate);border:1px solid var(--tr-edge);border-radius:3px;box-shadow:none;text-shadow:none;clip-path:none}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) footer button:hover:not(:disabled){background:#3a3024;border-color:var(--tr-sel)}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) footer button:is(.tg-hot,[data-hud="again"]){color:#f4f3e8;background:var(--tr-olive);border:2px solid var(--tr-sel);border-radius:2px}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) footer button:is(.tg-hot,[data-hud="again"]):hover:not(:disabled){background:#536131}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) footer button:disabled{opacity:.5}
+html:root body #tug :is(.tg-netwin,.tg-screen:has(.tg-recap)) :is(button,input):focus-visible{outline:1px solid #ffe9a8;outline-offset:2px}
+html:root body #tug .tg-link{font:600 16px var(--tr-font);color:var(--tr-ink);background:rgba(12,13,14,.6);border:0;border-bottom:1px solid var(--tr-line);border-radius:0}
+html:root body #tug .tg-net{color:var(--tr-ink);background:var(--tr-ground);border:0;border-radius:0;box-shadow:inset 4px 0 0 var(--tr-sel);padding:6px 14px 6px 18px;font-weight:700;letter-spacing:.75px;text-transform:uppercase}
+html:root body #tug .tg-count{color:var(--tr-head)}
+/* result: numbers and the course of the match */
+html:root body #tug .tm-over .tm-tile{align-items:flex-start;padding:8px 10px;background:none;border:0;border-bottom:1px solid var(--tr-line);border-radius:0;color:var(--tr-ink);text-align:left}
+html:root body #tug .tm-over b{font:700 20px var(--tr-font);letter-spacing:.75px}
+html:root body #tug .tm-over small{color:var(--tr-mute);opacity:1}
+html:root body #tug .tm-note{color:var(--tr-soft)}
+html:root body #tug .tm-note button{font:700 13px var(--tr-font);letter-spacing:.75px;text-transform:uppercase;color:var(--tr-ink);background:none;border:0;border-bottom:2px solid var(--tr-sel);border-radius:0}
+html:root body #tug .tg-pair{color:var(--tr-head)}
+html:root body #tug .tg-moves li{background:var(--tr-row);border-radius:0;border-top-width:2px;text-align:left}
+html:root body #tug .tg-moves b{text-transform:uppercase;letter-spacing:.75px}
+html:root body #tug .tg-moves small,html:root body #tug .tg-curve figcaption{color:var(--tr-mute);opacity:1;text-transform:uppercase;letter-spacing:.75px}
+html:root body #tug .tg-curve .tg-mark{stroke:var(--tr-sel)}
+html:root body #tug .tg-turn i{background:var(--tr-sel)}
+/* info strip and overview strip: dark plates with the orange edge */
+html:root body #tug .tg-bottom .tg-info:not(.tg-enemy){background:var(--tr-ground);border-color:transparent;border-radius:0;box-shadow:inset 4px 0 0 var(--tr-sel);color:var(--tr-ink)}
+html:root body #tug .tg-info:not(.tg-enemy) .tg-gwho h4{color:var(--tr-ink);letter-spacing:.75px}
+html:root body #tug .tg-info .tg-gwho small{color:var(--tr-mute)}
+html:root body #tug .tg-info>i{border-radius:3px}
+html:root body #tug .tg-info .tg-gstats dd i.on{background:var(--tr-head)}
+html:root body #tug .tg-info .tg-iprice{background:var(--tr-olive);color:#f4f3e8;border:2px solid var(--tr-sel);border-radius:2px}
+html:root body #tug .tg-info .tg-iprice.tg-poor{background:rgba(12,13,14,.6);color:var(--tr-mute);border:1px solid var(--tr-edge);box-shadow:none}
+html:root body #tug .tg-map canvas{background:var(--tr-ground);border:1px solid var(--tr-edge);border-radius:2px}
+html:root body #tug .tg-map button{color:var(--tr-ink);background:var(--tr-plate);border:1px solid var(--tr-edge);border-radius:3px;box-shadow:none;text-shadow:none;clip-path:none}
+html:root body #tug .tg-map button:hover{background:#3a3024;border-color:var(--tr-sel)}
+html:root body #tug .tg-map button[aria-pressed=true]{background:var(--tr-olive);border:2px solid var(--tr-sel)}
+html:root body #tug .tuh{color:var(--tr-ink)}
+html:root body #tug .tuh span{background:var(--tr-ground)}
+/* the drawing of the event and the badge that stays */
+html:root body .tg-draw{background:radial-gradient(circle at 50% 47%,rgba(40,41,43,.94),rgba(12,13,14,.97) 72%)}
+html:root body .tg-draw h2{color:var(--tr-ink);letter-spacing:.75px}
+html:root body .tgd-card{background:var(--tr-plate);border-radius:6px}
+html:root body .tgd-mark{border-color:var(--tr-sel);border-radius:6px}
+html:root body .tgd-mark::before{border-top-color:var(--tr-sel)}
+html:root body .tgd-mark::after{border-bottom-color:var(--tr-sel)}
+html:root body .tgd-win{background:rgba(18,19,20,.92);border-radius:6px}
+html:root body .tgd-win h3{letter-spacing:.75px;color:var(--tr-ink)}
+html:root body .tg-draw .tgd-count{color:var(--tr-head)}
+html:root body #tug .tg-badge{background:var(--tr-ground);border:0;border-radius:0;box-shadow:inset 4px 0 0 var(--ev);padding-left:12px}
+/* tutorial box */
+html:root[data-skin] body #tug .tu-box{--ac:var(--tr-sel);background:rgba(18,19,20,.92);color:var(--tr-ink);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:inset 4px 0 0 var(--tr-sel),0 18px 50px rgba(0,0,0,.6)}
+html:root[data-skin] body #tug .tu-box h2{font:700 22px/normal var(--tr-font);letter-spacing:.75px;text-transform:uppercase;color:var(--tr-ink)}
+html:root[data-skin] body #tug .tu-box p{color:var(--tr-soft)}
+html:root[data-skin] body #tug .tu-box .tu-h{background:var(--tr-row);border-left-color:var(--tr-sel);color:var(--tr-ink)}
+html:root[data-skin] body #tug .tu-box .tu-n{color:var(--tr-head);opacity:1}
+html:root[data-skin] body #tug .tu-b button{font:700 13px var(--tr-font);letter-spacing:.75px;color:var(--tr-ink);background:var(--tr-plate);border:1px solid var(--tr-edge);border-radius:3px}
+html:root[data-skin] body #tug .tu-b .tu-go{background:var(--tr-olive);color:#f4f3e8;border:2px solid var(--tr-sel);border-radius:2px}
+html:root[data-skin] body #tug .tu-b .tu-q{background:none;border-color:transparent;color:var(--tr-mute)}
+html:root[data-skin] body #tug .tu-box.end.won h2{color:var(--tr-head)}
+/* ghost matches: rows with thin rules over a dark ground */
+html:root body .tm-page.tm-ghosts{background:linear-gradient(90deg,#0c0d0e,#17181a 30%,#17181a 70%,#0c0d0e)}
+html:root body .tm-ghosts h2{font:700 30px/normal var(--tr-font);letter-spacing:.75px;color:var(--tr-ink)}
+html:root body .tm-ghosts .tm-b{font:700 14px var(--tr-font);letter-spacing:.75px;color:var(--tr-ink);background:var(--tr-plate);border:1px solid var(--tr-edge);border-radius:3px}
+html:root body .tm-ghosts .tm-b:is(:hover,:focus-visible):not(:disabled){background:#3a3024;border-color:var(--tr-sel)}
+html:root body .tm-ghosts header .tm-b{background:none;border:0;border-bottom:2px solid var(--tr-sel);border-radius:0;padding:0 0 4px;font-size:18px;text-transform:uppercase}
+html:root body .tm-ghosts .tm-side .tm-b:not(:disabled){background:var(--tr-olive);border:2px solid var(--tr-sel);border-radius:2px;color:#f4f3e8}
+html:root body .tm-ghosts .tm-side .tm-b:hover:not(:disabled){background:#536131}
+html:root body .tm-ghosts .tm-b.tm-danger{background:#8a2f26;border-color:#e0604f}
+html:root body .tm-ghosts .tm-intro{border-left-color:var(--tr-sel);color:var(--tr-soft)}
+html:root body .tm-ghosts .tm-game{background:none;border:0;border-bottom:1px solid var(--tr-line);border-radius:0;margin:0}
+html:root body .tm-ghosts .tm-game:hover{background:var(--tr-row);box-shadow:inset 4px 0 0 var(--tr-sel)}
+html:root body .tm-ghosts :is(.tm-when,.tm-game>i){color:var(--tr-mute);opacity:1}
+html:root body .tm-ghosts .tm-side p b{text-transform:uppercase;letter-spacing:.75px}
+html:root body .tm-ghosts .tm-tag{border-color:var(--tr-edge);border-radius:2px;color:var(--tr-mute)}
+html:root body .tm-ghosts .tm-tag.tm-on{background:var(--tr-olive);border-color:var(--tr-sel);color:#f4f3e8}
+html:root body .tm-ghosts .tm-cards i{border-color:var(--tr-edge);border-radius:3px;background-color:#1a1b1c}
+html:root body .tm-ghosts .tm-privacy{background:rgba(18,19,20,.9);border:1px solid rgba(255,255,255,.18);border-radius:6px;color:var(--tr-soft)}
+html:root body .tm-ghosts .tm-link{color:var(--tr-head)}
+html:root body .tm-ghosts .tm-long{border-color:var(--tr-line)}
+html:root body .tm-ghosts .tm-switch{font:700 14px var(--tr-font);color:var(--tr-ink)}
+html:root body .tm-ghosts .tm-switch i{border-color:var(--tr-edge)}
+html:root body .tm-ghosts .tm-switch i::after{background:var(--tr-mute)}
+html:root body .tm-ghosts .tm-switch[aria-checked=true] i{background:var(--tr-olive);border-color:var(--tr-sel)}
+html:root body .tm-ghosts .tm-switch[aria-checked=true] i::after{background:var(--tr-ink)}
+html:root body .tm-ghosts .tm-ask{border-color:#e0604f}
+html:root body .tm-ghosts .tm-empty{color:var(--tr-soft)}
+}

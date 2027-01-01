@@ -8,6 +8,8 @@ import { startCursors } from './cursor.js';
 startCursors();
 import { changelogText } from './changelog-menu.js';
 import { openBoard } from './leaderboard.js';
+import { oneAtATime, MENU_ENTRIES } from './menu-one.js';
+import { dressStart } from './start-pc.js';
 import { MAPS, mapName, noteName } from './maps/list.js';
 import { mapArt } from './map-loading.js';
 import './online.js'; // starts the heartbeat that counts the browsers on the page
@@ -68,6 +70,7 @@ function buildStart() {
       `<div class="mb-w"><button type="button" class="mb-f mb-s" data-drop="note" aria-expanded="false" aria-controls="mbNote">${LINE.note}${L.news}</button><div class="mb-drop mb-note" id="mbNote" hidden><p>${L.note}</p><b>${L.sign.replace('&', '&amp;')}</b></div></div>` +
       `<a class="mb-f mb-dc" href="${DISCORD_INVITE}" target="_blank" rel="noopener noreferrer" title="${L.dc}">${LINE.dc}Discord</a></div></footer>`;
     document.body.appendChild(el);
+    dressStart(el, lang());
     import('./menu-show.js').then((m) => m.mountShow(el)); // the slideshow of action scenes behind the menu (V544)
     const nm = el.querySelector('#stName');
     // the bar gets higher on small screens: the buttons top right (#tools) stay below it
@@ -203,16 +206,23 @@ function buildStart() {
       noteName(map, label); // a map of the community: the loading screen shows its name before the map is fetched
       resolve({ mode: b.dataset.mode, level: b.dataset.level, name, ranked: b.dataset.ranked === '1', alt: game === 'alt', map: game === 'alt' && b.dataset.mode !== 'tutorial' ? map : '' });
     };
+    // one section at a time: taking an entry of the menu closes what is open and drops a section that is still loading
+    const menu = oneAtATime(() => {
+      el.querySelector('.st-rk')?.remove();
+      for (const v of document.querySelectorAll('#units, #changes')) v.dispatchEvent(new Event('hf-close'));
+      window.hfOptions?.close();
+    });
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button:not(:disabled)');
+      if (b?.matches(MENU_ENTRIES)) { menu.leave(); if (!b.dataset.drop) drop(null); }
       if (b && b.dataset.drop) drop(b.getAttribute('aria-expanded') === 'true' ? null : b.dataset.drop);
       else if (b && b.dataset.acc === 'in') login();
       else if (b && b.dataset.acc === 'fake') fakeLogin(getName());
       else if (b && b.dataset.acc === 'out') logout().then(() => loadMe(true).then(paintMe));
       else if (b && b.dataset.acc === 'prof') import('./profile-menu.js').then((m) => { drop(null); m.openProfileMenu({ box, lang: lang(), discord: signedIn ? me0.user.avatar : null, changed: who }); });
-      else if (b && b.dataset.acc === 'stats') openProfile(lang());
-      else if (b && b.dataset.acc === 'board') openBoard(lang());
-      else if (b && b.dataset.acc === 'tugstats') import('./tug-stats-ui.js').then((m) => m.openTugStats({ lang: lang() }));
+      else if (b && b.dataset.acc === 'stats') (drop(null), openProfile(lang()));
+      else if (b && b.dataset.acc === 'board') { drop(null); openBoard(lang()); }
+      else if (b && b.dataset.acc === 'tugstats') import('./tug-stats-ui.js').then((m) => { drop(null); m.openTugStats({ lang: lang() }); });
       else if (b && b.dataset.ghost) import('./tug-ghost-ui.js').then((m) => m.openGhosts({ lang: lang(), onPlay: async (id, seat) => {
         const ok = await (await import('./tug-ghost.js')).startGhost(lang(), id, seat, () => el.querySelector('[data-go="bot"]')?.focus());
         if (ok) shut();
@@ -230,10 +240,10 @@ function buildStart() {
       else if (b && b.dataset.mode === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => {}, { online: true }); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.game === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.game) { game = b.dataset.game; map = ''; if (game === 'alt' && choosable()) maps(); else opponents(); }
-      else if (b && b.dataset.options) import('./options-menu.js').then((m) => m.openOptions());
-      else if (b && b.dataset.changes) import('./changelog-menu.js').then((m) => m.openChangelog(lang(), el.dataset.test === '1'));
-      else if (b && b.dataset.units) import('./units-menu.js').then((m) => m.openUnits(lang(), b));
-      else if (b && b.dataset.editor) { b.disabled = true; import('./map-editor.js').then((m) => m.openMapEditor(lang(), () => b.focus(), true)).finally(() => { b.disabled = false; }); }
+      else if (b && b.dataset.options) menu.take(import('./options-menu.js'), (m, wanted) => m.openOptions('gfx', wanted));
+      else if (b && b.dataset.changes) menu.take(import('./changelog-menu.js'), (m, wanted) => m.openChangelog(lang(), el.dataset.test === '1', wanted));
+      else if (b && b.dataset.units) menu.take(import('./units-menu.js'), (m) => m.openUnits(lang(), b));
+      else if (b && b.dataset.editor) { b.disabled = true; menu.take(import('./map-editor.js'), (m) => m.openMapEditor(lang(), () => b.focus(), true)).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.mode) pick(b);
     });
     function onKey(e) {

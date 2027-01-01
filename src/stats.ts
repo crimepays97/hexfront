@@ -6,6 +6,7 @@ import { aggregate, LIMIT, type Filters } from "./balance";
 import { TugGate } from "./balance-tug";
 import { tugBoard, tugDelete, tugDropGame, tugEnd, tugHidden, tugHide, tugList, tugMine, tugOne, tugSave, tugSchema, tugTidy, type TugEnd, type TugSaved } from "./tug-store";
 import { demoRecords } from "./balance-demo";
+import { PT_MAX, ptView, type PtRow } from "./playtest";
 import { RANK_MODES, type Mode } from "./modes";
 // @ts-ignore plain JS module, shared with the browser and the tests
 import { RANK, replay, rankStep } from "../public/rank.js";
@@ -255,6 +256,30 @@ export class Stats extends DurableObject<Env> {
     });
     return rows.filter(([, v]) => v).length;
   }
+
+  // ---------- notebook of the playtests (playtest.ts), test system only: the table is made at the first use, so live never has it ----------
+  private ptSql() {
+    const sql = this.ctx.storage.sql;
+    sql.exec("CREATE TABLE IF NOT EXISTS playtest (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, uid TEXT NOT NULL, who TEXT NOT NULL, kind TEXT NOT NULL, match TEXT NOT NULL, ver INTEGER NOT NULL, data TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)");
+    return sql;
+  }
+  ptList(uid: string) {
+    return ptView(this.ptSql().exec("SELECT * FROM playtest ORDER BY id DESC").toArray() as unknown as PtRow[], uid, Date.now());
+  }
+  /** Adds a note or a sheet (a second sheet of the same one for the same match replaces the first); false when the notebook is full. */
+  ptAdd(e: { kind: string; match: string; data: Record<string, unknown> }, uid: string, who: string, ver: number): boolean {
+    const sql = this.ptSql();
+    if ((sql.exec("SELECT COUNT(*) AS n FROM playtest").one() as { n: number }).n >= PT_MAX) return false;
+    this.ctx.storage.transactionSync(() => {
+      if (e.kind === "match" && sql.exec("SELECT id FROM playtest WHERE kind = 'match' AND match = ?", e.match).toArray().length) return; // both browsers report it
+      if (e.kind === "sheet") sql.exec("DELETE FROM playtest WHERE kind = 'sheet' AND uid = ? AND match = ?", uid, e.match);
+      sql.exec("INSERT INTO playtest (ts, uid, who, kind, match, ver, data) VALUES (?, ?, ?, ?, ?, ?, ?)", Date.now(), uid, who, e.kind, e.match, ver, JSON.stringify(e.data));
+    });
+    return true;
+  }
+  ptDone(id: number, on: boolean): void { this.ptSql().exec("UPDATE playtest SET done = ? WHERE id = ?", on ? 1 : 0, id); }
+  /** Only what somebody wrote himself can be taken out again. */
+  ptDelete(id: number, uid: string): void { this.ptSql().exec("DELETE FROM playtest WHERE id = ? AND uid = ?", id, uid); }
 
   upsertUser(uid: string, name: string, avatar: string | null): void {
     const now = Date.now();
