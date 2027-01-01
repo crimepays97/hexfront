@@ -86,14 +86,16 @@ function cascadeSound(times) {
 
 // quiet recordings of Bene's (31.12.2026) when the mouse moves onto a faction, or onto "Für alle", "Lagekarten" or "Werkstatt" (the sound of the buttons bottom left in the main menu, start.js)
 const hoverBufs = {};
-function hoverClip(file, level) {
+let cardSnd = null, cardAt = 0; // the running sound of a card: the next card fades it out, so a sweep over many cards does not pile up
+function hoverClip(file, level, card = false) {
   let vol = 1;
   try { const v = localStorage.getItem('wf_vol_fx'); if (v !== null && !Number.isNaN(+v)) vol = Math.max(0, Math.min(1, +v)); } catch { /* private mode */ }
   if (!vol) return;
   try {
     sndCtx ??= new (window.AudioContext || window.webkitAudioContext)();
     const ac = sndCtx; if (ac.state === 'suspended') ac.resume();
-    const play = (buf) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = level * vol; s.connect(g); g.connect(ac.destination); s.start(); };
+    const mine = card ? ++cardAt : 0;
+    const play = (buf) => { if (card && mine !== cardAt) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = level * vol; s.connect(g); g.connect(ac.destination); s.start(0, card ? 0.065 : 0); /* the file of the card begins with 75 ms of silence */ if (card) { cardSnd?.g.gain.setTargetAtTime(0, ac.currentTime, 0.03); cardSnd?.s.stop(ac.currentTime + 0.2); cardSnd = { s, g }; } };
     (hoverBufs[file] ??= fetch(file).then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a))).then(play).catch(() => { delete hoverBufs[file]; });
   } catch { /* no audio */ }
 }
@@ -396,10 +398,11 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-next')) step(1);
     else if (e.target.closest('.um-back')) go(-1);
   });
-  el.addEventListener('mouseover', (e) => info(e.target.closest('.um-k')));
+  let under = null; // the card under the mouse: its sound (Bene 02.01.2027) comes once per entry, not again when a level switch redraws it
+  el.addEventListener('mouseover', (e) => { const k = e.target.closest('.um-k'); if (k && k !== under) hoverClip('/audio/unit-hover.mp3', 0.35, true); under = k; info(k); });
   el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-row, .um-tab, .um-fpick'); if (!f || f.contains(e.relatedTarget)) return; if (isFac(f.dataset.go ?? f.dataset.fpick)) hoverClip('/audio/faction-hover.mp3', 0.45); else if (['common', 'tac', 'cards', 'shop'].includes(f.dataset.go) || f.dataset.do) hoverClip('/audio/menu-hover-foot.mp3', 0.5); }); // once per entry, not for every child
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) info(k); });
-  el.addEventListener('mouseleave', () => info(null));
+  el.addEventListener('mouseleave', () => { under = null; info(null); });
   el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)
   document.body.appendChild(el);
   initStatHint();
