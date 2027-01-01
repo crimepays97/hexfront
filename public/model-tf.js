@@ -29,6 +29,7 @@ const DARK_SKIN = { [SKIN]: '#7a5237', [SKIN_D]: '#56392a', [SKIN_L]: '#8d6042',
 const TATTOOED = camo('', SKIN_D, '#46545c', SKIN_D, '#53606a');
 const FDE = '#8f7a55', FDE_D = '#6e5c3f', OD = '#4d533a', SOLE = '#2c251c', LEATHER = '#8c7350', LEATHER_D = '#6b5639';
 
+import { CAMO_SIG } from './camo-baked.js';
 // ---- the camouflage texture ----
 // One atlas for all patterns (COLS x ROWS tiles of 256 pixels). A tile is ${SPAN} field units wide and repeats every 8, so a triangle of up to 2
 // units can lie anywhere on it. The vertex colour is the lightest tone of the cloth, the texture darkens it into the four colours: without
@@ -53,11 +54,26 @@ const TONE = {
   check: (u, v) => { const a = frac(u / 0.8) < 0.32 ? 1 : 0, c = frac(v / 0.8) < 0.32 ? 1 : 0; return a && c ? 3 : a ? 1 : c ? 2 : 0; }, // a woven scarf or a plaid shirt
   pin: (u) => (frac(u / 0.5) < 0.16 ? 1 : 0), // pinstripes
 };
+// Computing the atlas cost about 1.5 s at every start (Bene 01.01.2027: the editor loaded slowly), so it is delivered as a picture
+// (textures/camo.webp, made by tools/camo-bake.mjs). CAMO_SIG names the patterns the picture was made of: if they differ, it is computed as before.
+const BAKED = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: new URL('./textures/camo.webp', import.meta.url).href }); // fetched with the module: as a rule it is there before the first man is built
+export const camoSig = () => { let h = 0x811c9dc5; for (const ch of PATTERNS.map((c) => c.kind + ':' + c.camo.join(',')).join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h.toString(16); };
 let TEX_MAT = null;
 function camoMaterial() {
   if (TEX_MAT || typeof document === 'undefined') return TEX_MAT;
   const cv = document.createElement('canvas'); cv.width = COLS * TILE; cv.height = ROWS * TILE;
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  if (camoSig() !== CAMO_SIG) paintAtlas(g);
+  else { // white until the picture is there: a man is then dressed in his plain cloth colour
+    const put = () => { g.drawImage(BAKED, 0, 0); tex.needsUpdate = true; }, fail = () => { paintAtlas(g); tex.needsUpdate = true; };
+    if (BAKED.complete) (BAKED.naturalWidth ? put : fail)(); else { BAKED.addEventListener('load', put, { once: true }); BAKED.addEventListener('error', fail, { once: true }); }
+  }
+  TEX_MAT = unitSkin(new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), true); TEX_MAT.userData.src = 'vc';
+  return TEX_MAT;
+}
+/** The atlas computed pixel by pixel: the source of the delivered picture, and the stand-in when the patterns have changed since. */
+export function paintAtlas(g) {
   const enc = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.min(1, v), 1 / 2.4) - 0.055));
   for (const cl of PATTERNS) {
     const base = new THREE.Color(lightest(cl)), tones = cl.camo.map((h) => { const c = new THREE.Color(h); return [enc(c.r / base.r), enc(c.g / base.g), enc(c.b / base.b)]; });
@@ -71,10 +87,8 @@ function camoMaterial() {
     }
     g.putImageData(img, (cl.tile % COLS) * TILE, Math.floor(cl.tile / COLS) * TILE);
   }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  TEX_MAT = unitSkin(new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), true); TEX_MAT.userData.src = 'vc';
-  return TEX_MAT;
 }
+export const CAMO_SIZE = [COLS * TILE, ROWS * TILE];
 
 // ---- the builder of one rigid part ----
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
@@ -241,6 +255,7 @@ export const TF_HOLD = {
 export function tfPelvis(b, role, sh) {
   const R = ROLES[role];
   b.body(0, 0, [[7.75, 2.5, 1.8], [8.3, 3.7, 2.35], [9.1, 4.05, 2.6, -0.05], [10.0, 3.6, 2.35], [10.35, 3.45, 2.25]], R.pants || R.cloth, 0.8);
+  if (R.belt === 'none') return; // under a closed jacket
   if (R.civil) { b.body(0, 0, [[9.75, 3.82, 2.56], [10.2, 3.7, 2.48]], R.belt || BLACK, 0.75); b.box(1.34, 0, 9.74, 0.14, 0.72, 0.46, R.buckle || BRASS); return; }
   b.body(0, 0, [[9.35, 4.02, 2.66, -0.02], [10.0, 3.76, 2.5]], R.gearD, 0.7); // battle belt
   b.box(1.36, 0, 9.42, 0.14, 0.7, 0.45, BLACK); // buckle
@@ -520,7 +535,7 @@ export function tfUpperArm(b, role, side, sh) {
 /** A hand in a glove: palm, four fingers curled towards the body, the thumb. */
 function hand(b, role, side, bare) {
   const R = ROLES[role], y = side * SHY, in_ = -side, g = R.glove, tip = bare ? R.skin : g;
-  b.tube([[0, y, 8.45, 0.52, 0.58], [0.02, y, 8.05, 0.55, 0.62]], g, 10, 40); // cuff
+  b.tube([[0, y, 8.45, 0.52, 0.58], [0.02, y, 8.05, 0.55, 0.62]], R.cuff || g, 10, 40); // cuff
   b.hull([[-0.55, y - 0.32, 8.1], [0.55, y - 0.32, 8.1], [-0.6, y + 0.36, 8.1], [0.6, y + 0.36, 8.1], [-0.6, y - 0.3, 7.35], [0.62, y - 0.3, 7.35], [-0.62, y + 0.36, 7.35], [0.62, y + 0.36, 7.35]], g, 45); // palm
   const n = b.lite ? 2 : 4;
   for (let i = 0; i < n; i++) {

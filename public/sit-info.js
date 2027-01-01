@@ -6,7 +6,8 @@ import { RT, oilRate } from './rt.js';
 import { BOON, PLAZA } from './plaza.js';
 import { boonPic, boonRow, boonTitle } from './boons.js';
 import { BOSS } from './sim.js';
-import { HOUSE } from './houses.js';
+import { HOUSE, bossShare, bossSite } from './houses.js';
+import { vipOf } from './vip.js';
 import { pointsMult } from './probe.js';
 import { boonHouseKey, boonName, clock, sitName, sitSay } from './situation-ui.js';
 
@@ -80,7 +81,7 @@ export function sitInfo(b, me, { key, owner, own, goal }, lang) {
   if (bk) { // another bonus house (boons.js): what it gives, how many of them the side holds, how long it takes
     const n = owner >= 0 && owner !== null ? Math.max(1, b.boon?.[owner]?.n?.[bk] ?? 1) : 1, h = b.hz, k = hk >= 0 ? hk : h.bon.indexOf(bk), need = h.need?.[k] ?? HOUSE.secs, by = h.ct[k];
     add(...boonRow(bk, l, n)); if (n > 1) add(t.houses.split(' ')[0], n); if (foe) { add(t.takeH, `${need} s`); if (by >= 0 && h.cs[k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[k] / need) * 100)} %`); } add(t.secs, t.hold);
-    return { card: 'sit', title: boonTitle(bk, l), lang, sheet: `<div class="mi-pic" style="background-image:url(${boonPic(bk, true)})"></div>${who}${rows.join('')}` };
+    return { card: 'sit', title: boonTitle(bk, l), lang, sheet: `${boonPic(bk, true) ? `<div class="mi-pic" style="background-image:url(${boonPic(bk, true)})"></div>` : ''}${who}${rows.join('')}` };
   }
   if (key === 'block') { // a block of houses as the goal of "conquer" (blocks.js): how many, how many are yours, what they pay together
     const h = b.hz, ks = goal.ks; add(t.houses, `${ks.length}`); add(t.yours, `${ks.filter((k) => h.own[k] === me).length} / ${ks.length}`); add(t.pays, `${num(ks.reduce((a, k) => a + h.val[k], 0))} / ${HOUSE.every} s`);
@@ -97,8 +98,9 @@ export function sitInfo(b, me, { key, owner, own, goal }, lang) {
   if (key === 'boss') { // La Familia: the boss in his hideout; the bonuses begin ten seconds after he moved in
     const ins = b.hz.inside?.[owner], sh = ins && b.units.find((u) => u.id === ins.sid), on = !!b.hz.boss?.[owner];
     if (ins && !on) add(t.bossIn, `${Math.max(1, Math.ceil(BOSS.secs - (b.tick - ins.at) / S))} s`);
-    add(t.inc[foe ? 1 : 0], `+${pc(BOSS.income)} %`); add(t[b.cxp ? 'cxp' : 'rate'][foe ? 1 : 0], `+${pc(b.cxp ? BOSS.xp : BOSS.fire)} %`); if (sh && !foe) add(t.bossHp, `${num(Math.max(0, sh.hp))} / ${num(sh.mh)}`);
-    return sheet('<div class="mi-pic" style="background-image:url(/img/card/bos.webp);background-position:center 6%"></div>', t.bossSay[foe ? 1 : 0], boonName(key, l));
+    const f = foe && b.alt ? 'any' : ins ? bossSite(b, owner & 1, ins.k) : 1; // of the enemy's boss only the span: the exact figure would tell how far forward he sits
+    add(t.inc[foe ? 1 : 0], `+${bossShare(BOSS.income, lang, f)} %`); add(t[b.cxp ? 'cxp' : 'rate'][foe ? 1 : 0], `+${bossShare(b.cxp ? BOSS.xp : BOSS.fire, lang, f)} %`); if (sh && !foe) add(t.bossHp, `${num(Math.max(0, sh.hp))} / ${num(sh.mh)}`);
+    return sheet(`<div class="mi-pic" style="background-image:url(${vipOf(b.factions?.[owner]).w === 'bos' ? '/img/card/bos.webp' : `/img/wiki/${b.factions[owner]}.webp`});background-position:center 6%"></div>`, t.bossSay[foe ? 1 : 0], boonName(key, l, b.factions?.[owner]));
   }
   if (key === 'square') { // the big square: who holds it, what it pays, how long nobody can take it
     add(t.inc[foe ? 1 : 0], `+${pc(sitSquare(b, RT.bonus))} %`); if (b.plaza.lock > b.tick) add(t.lock, clock((b.plaza.lock - b.tick) / S)); if (goal) add(t.take, `${PLAZA.secs} s`); add(t.secs, t.hold);

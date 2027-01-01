@@ -35,7 +35,7 @@ const within = (v: unknown, [lo, hi]: number[]) => typeof v === "number" && v >=
 /** The body of POST /api/maps, checked; null: bad input. */
 export function publishOf(body: unknown): { name: string; by: string; map: Record<string, {}> } | null {
   if (!isObj(body)) return null;
-  const name = clean(body.name, 1, 40), by = clean(body.by, 0, 16), m = body.map;
+  const name = clean(body.name, 1, 40), by = clean(body.by, 0, 20), m = body.map;
   if (name === null || by === null || !isObj(m)) return null;
   if (typeof m.v !== "number" || typeof m.name !== "string" || !within(m.w, MAP_LIM.w) || !within(m.h, MAP_LIM.h) || !isObj(m.layers)) return null;
   if (!Array.isArray(m.items) || m.items.length > MAP_LIM.items || !Array.isArray(m.units) || m.units.length > MAP_LIM.units || !Array.isArray(m.sides)) return null;

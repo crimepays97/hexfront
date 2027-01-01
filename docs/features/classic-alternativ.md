@@ -43,7 +43,7 @@ Wie Classic (Fraktion, Taktikschläge, Häuser, Kisten, Lagekarten, Akte). Der 2
 Wie Classic.
 - **Langes Feld (25./26.12.2026):** 22.800 statt 11.400 lang und 6.076 statt 5.064 breit (`RT.hAlt`, +20 %); die Stadt nimmt denselben Anteil des Weges ein und ist davon noch einmal 32 % länger (`RT.wAlt`, `RT.altTown`, 552 Häuser samt Ständen). MG-Nester behalten ihren Anteil des Weges.
 - **Kürzerer Weg (Bene 27.12.2026):** Feld 20.400 statt 22.800 lang. An beiden Enden fallen 1.200 weg, der Weg vom Feldrand zur Stadt ist damit rund 15 % kürzer (6.461 statt 7.661). Stadt, Platz und Häuser sind gleich, die MG-Nester behalten ihren Abstand zur Stadt (`RT.nestAlt`). Karte: `public/maps/classic-v2.js`.
-- **Punkteziel (Bene 27.12.2026):** 10.000 statt 4.000 (`HOUSE.targetAlt`); das Zeitlimit bleibt.
+- **Punkteziel (Bene 27.12.2026):** 10.000 statt 4.000 (`HOUSE.targetAlt`); das Zeitlimit ist seit 01.01.2027 weg.
 - **Mengen-Skala (26.12.2026):** Umschalt über einer Karte, Maus oder Mausrad, Loslassen legt bis zu 50 in die Warteschlange (Grenze `SQUAD.queue` 50, vorher 30); Leertaste spawnt die ganze Warteschlange.
 - **Sandsäcke/HESCO ziehen:** die Reihe zeigt sich als Vorschau und wird beim Loslassen gebaut (Esc oder Rechtsklick verwirft).
 
@@ -164,6 +164,14 @@ Geprüfte Fälle (`test/classic-alternativ.test.ts`): bei 98 Punkten passt kein 
 ## XP und Kartellboss (Bene, 29.12.2026, V731)
 - Alles, was XP bringt, zählt 10 % mehr (`XP.gain`, in `gain` in `type-levels.js`).
 - Der Boss im Versteck gibt im neuen Classic +15 % Commander-XP (`BOSS.xp`) statt +15 % Feuerrate; beide Faktoren multiplizieren sich. Die +20 % Einkommen bleiben. Die anderen Modi kennen keine XP und behalten die Feuerrate.
+
+## Kein Punktebonus für viele Häuser (Bene, 01.01.2027)
+
+**Einkommen (Bene, 01.01.2027):** Wer über die Hälfte aller Häuser hält, bekommt +10 % Einkommen (vorher auf Karten ohne Stadtplatz: wer mehr hält als der Gegner). Der Stadtplatz gibt auf Karten, die einen haben, seine +10 % weiter; wer beides hat, bekommt +20 % (Addieren von der KI gewählt).
+
+**Kein Zeitlimit mehr (Bene, 01.01.2027):** Die Uhr zählt hoch. Eine Partie endet nur durch das Punkteziel, K.O. oder Aufgabe; der Gleichstand nach 30 Minuten entfällt. Die Nacht bleibt ab Minute 21 stehen. Strategie-Befehle: über 30 Minuten hinaus anteilig mehr (`TAC_PER_GAME`, höchstens dreifach, von der KI gewählt). Test `test/rt.test.ts`.
+
+Häuser zahlen immer ihren einfachen Wert; × 1,1 ab 50 % und × 1,2 ab 80 % der Häuser (Ben, 17.12.2026) gelten hier nicht mehr. Lagekarten wie „Alles auf Rot“ wirken weiter. Folge: Der Führende braucht länger bis zum Ziel, Aufholen wird leichter. Geprüft in `test/houses.test.ts`: 45 %, 60 % und 100 % der Häuser.
 
 ## Reichweiten in Metern und Sicht (Bene, 01.01.2027)
 

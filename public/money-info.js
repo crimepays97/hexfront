@@ -1,14 +1,14 @@
 // money-info.js - what the info window shows while the mouse is over the panel of money and resources in the new "Classic" (Bene 27.12.2026):
 // where the income of this moment comes from, money earned and spent so far, oil made and burned. The parts add up to the figure in the panel (test/money-info.test.ts).
 import { postOil } from './outpost.js';
-import { RT, baseIncome, bossIncome, extortPer, fieldCount, gnssPrice, oilDemand, oilRate, oilRatesOf, own, sideOf, startOf, workerPay } from './rt.js';
+import { RT, incomeMore, baseIncome, bossIncome, extortPer, fieldCount, gnssPrice, oilDemand, oilRate, oilRatesOf, own, sideOf, startOf, workerPay } from './rt.js';
 import { boonCash, boonOil } from './plaza.js';
-import { bossIn, extortRate } from './houses.js';
+import { bossIn, extortRate, halfOf } from './houses.js';
 import { facMods } from './factions.js';
 import { cardName } from './rt-cards.js';
 import { earnedOf, spentOf } from './ledger.js';
 import { SQUAD } from './squad.js';
-import { sitDry, sitOil, sitSquare, sitTax } from './situation.js';
+import { sitDry, sitOil, sitTax } from './situation.js';
 
 /** The income per second of a player, part by part: [{ k, v, n? }], only what is not 0. */
 export function incomeParts(b, p) {
@@ -19,8 +19,8 @@ export function incomeParts(b, p) {
   if (r.schmier) add('schmier', Math.min(3000, held * 60));
   if (r.gazprom) add('gazprom', (b.oilLv?.[p] ?? 0) * RT.gazprom);
   if (r.konto) add('konto', Math.min(r.pax ? 3000 : 2000, Math.max(0, b.money[p]) * 0.0015));
-  const sum = out.reduce((a, x) => a + x.v, 0), more = b.bonusOf[sideOf(p)] ? sitSquare(b, RT.bonus) : 0;
-  add('bonus', sum * more);
+  const sum = out.reduce((a, x) => a + x.v, 0), more = incomeMore(b, sideOf(p)), half = halfOf(b, sideOf(p)) ? RT.bonus : 0;
+  add('bonus', sum * (more - half)); add('half', sum * half);
   if (bossIn(b, p)) add('boss', sum * (1 + more) * bossIncome(b, p));
   add('extort', extortRate(b, p, extortPer(b, p)));
   add('tax', sitTax(b, p)); add('town', boonCash(b, sideOf(p)));
@@ -41,8 +41,8 @@ export function oilParts(b, p) {
   return { made: oilRate(b, p) - postShare(b, p) - heatShare(b, p), post: postShare(b, p), heat: heatShare(b, p), work: f * Math.min(b.workers[p], RT.maxWorkers) * oilRatesOf(b.factions?.[p], b.alt)[b.oilLv[p]], used: oilDemand(b, p), by: [...by.values()].sort((a, c) => c.v - a.v) };
 }
 const T = {
-  de: { title: 'Einnahmen', pump: 'Tankstellen', heat: 'Kesselhaus', town: 'Garagen und Trafohäuser', oilT: 'Öl', rig: 'Bohrturm', lv: 'Stufe', noRig: 'nicht gebaut', stock: 'Vorrat', now: 'Einnahmen pro Sekunde', base: 'Grundeinkommen', work: 'Arbeiter', schmier: 'Schmiergeld-Netz', gazprom: 'Gazprom-Aktien', konto: 'Schwarzgeld-Konto', bonus: 'Stadtplatz', boss: 'Boss', extort: 'Schutzgeld', tax: 'Stadtsteuer', lab: 'Drogenlabor', gnss: 'GNSS-Lizenz', none: 'keine', all: 'Bisher im Match', got: 'Eingenommen', sales: 'davon Verkäufe', smug: 'davon Schmuggel', spent: 'Ausgegeben', oil: 'Öl pro Sekunde', made: 'Förderung', mWork: 'davon Arbeiter', used: 'Verbrauch', rest: 'Weitere' },
-  en: { title: 'Income', pump: 'Filling stations', heat: 'Boiler house', town: 'Garages and transformer houses', oilT: 'Oil', rig: 'Oil derrick', lv: 'Level', noRig: 'not built', stock: 'Stock', now: 'Income per second', base: 'Base income', work: 'Workers', schmier: 'Bribe network', gazprom: 'Gazprom shares', konto: 'Black money account', bonus: 'Town square', boss: 'Boss', extort: 'Protection money', tax: 'City tax', lab: 'Drug lab', gnss: 'GNSS licence', none: 'none', all: 'This match so far', got: 'Earned', sales: 'of it sales', smug: 'of it smuggling', spent: 'Spent', oil: 'Oil per second', made: 'Production', mWork: 'of it workers', used: 'Consumption', rest: 'Others' },
+  de: { title: 'Einnahmen', pump: 'Tankstellen', heat: 'Kesselhaus', town: 'Garagen und Trafohäuser', oilT: 'Öl', rig: 'Bohrturm', lv: 'Stufe', noRig: 'nicht gebaut', stock: 'Vorrat', now: 'Einnahmen pro Sekunde', base: 'Grundeinkommen', work: 'Arbeiter', schmier: 'Schmiergeld-Netz', gazprom: 'Gazprom-Aktien', konto: 'Schwarzgeld-Konto', bonus: 'Stadtplatz', half: 'Über die Hälfte der Häuser', boss: 'Boss', extort: 'Schutzgeld', tax: 'Stadtsteuer', lab: 'Drogenlabor', gnss: 'GNSS-Lizenz', none: 'keine', all: 'Bisher im Match', got: 'Eingenommen', sales: 'davon Verkäufe', smug: 'davon Schmuggel', spent: 'Ausgegeben', oil: 'Öl pro Sekunde', made: 'Förderung', mWork: 'davon Arbeiter', used: 'Verbrauch', rest: 'Weitere' },
+  en: { title: 'Income', pump: 'Filling stations', heat: 'Boiler house', town: 'Garages and transformer houses', oilT: 'Oil', rig: 'Oil derrick', lv: 'Level', noRig: 'not built', stock: 'Stock', now: 'Income per second', base: 'Base income', work: 'Workers', schmier: 'Bribe network', gazprom: 'Gazprom shares', konto: 'Black money account', bonus: 'Town square', half: 'More than half of the houses', boss: 'Boss', extort: 'Protection money', tax: 'City tax', lab: 'Drug lab', gnss: 'GNSS licence', none: 'none', all: 'This match so far', got: 'Earned', sales: 'of it sales', smug: 'of it smuggling', spent: 'Spent', oil: 'Oil per second', made: 'Production', mWork: 'of it workers', used: 'Consumption', rest: 'Others' },
 };
 export function moneyInfo(b, p, lang) {
   const de = lang === 'de', t = T[de ? 'de' : 'en'], loc = de ? 'de-DE' : 'en-US', parts = incomeParts(b, p), st = b.st;

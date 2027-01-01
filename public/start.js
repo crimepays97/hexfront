@@ -60,7 +60,7 @@ function buildStart() {
       tab('data-go="match"', 'find', L.find, L.findS, L.findD, ' mb-go') +
       tab('data-go="bot"', 'bot', L.bot, L.botS, L.botD) + tab('data-units="1"', 'units', L.units, '', L.unitsD) + tab('data-editor="1"', 'map', L.editor, '', L.editorD) + '</nav>' +
       `<div class="mb-w mb-aw"><button type="button" class="mb-t mb-acc" data-drop="acc" aria-expanded="false" aria-controls="mbAcc"><span class="mb-av" id="stAv"></span><span class="mb-x"><b id="stWho"></b></span></button>` +
-      `<div class="mb-drop mb-ad" id="mbAcc" hidden><label class="mb-nl" for="stName">${L.name}</label><input id="stName" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="${L.name}"><span class="mb-nh" id="stNh">${L.nameH}</span><span id="stBtns"></span></div></div></header>` +
+      `<div class="mb-drop mb-ad" id="mbAcc" hidden><label class="mb-nl" for="stName">${L.name}</label><input id="stName" type="text" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="${L.name}"><span class="mb-nh" id="stNh">${L.nameH}</span><span id="stBtns"></span></div></div></header>` +
       '<footer class="mb-foot"><div class="mb-brand" role="heading" aria-level="1">No Man’s <i>Table</i></div><div class="mb-fl">' +
       `<button type="button" class="mb-f mb-opt" data-options="1">${LINE.gear}${L.opt}</button>` +
       `<button type="button" class="mb-f" data-changes="1">${LINE.news}${CL.btn}<span class="cl-new" hidden>${CL.neu}</span></button>` +
@@ -84,7 +84,7 @@ function buildStart() {
     };
     const opened = () => el.querySelector('[data-drop][aria-expanded="true"]');
     el.addEventListener('pointerdown', (e) => { if (opened() && !e.target.closest('.mb-w')) drop(null); });
-    const getName = () => nm.value.trim().slice(0, 16);
+    const getName = () => nm.value.trim().slice(0, 20);
     let me0 = null;
     const who = () => { // the account button: the name, below it what the menu behind it holds
       const n = getName();
@@ -96,7 +96,7 @@ function buildStart() {
     };
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     let signedIn = false;
-    try { nm.value = (localStorage.getItem('wf_name') || '').slice(0, 16); } catch (e) {}
+    try { nm.value = (localStorage.getItem('wf_name') || '').slice(0, 20); } catch (e) {}
     nm.addEventListener('input', () => { nm.dataset.auto = '0'; who(); });
     who();
     const keys = () => [...el.querySelectorAll('button:not(:disabled),a.mb-f')].filter((b) => b.offsetParent);

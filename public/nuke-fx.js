@@ -19,7 +19,7 @@ export function buildBomb() {
   return bomb;
 }
 
-/** Returns update(nukes, tick, facs): nukes = [{ id, x, y, tick }] of the match, or null. It gives back how much the fire outshines the daylight, 0..1 (render3d.js). */
+/** Returns update(nukes, tick, facs): nukes = [{ id, x, y, tick }] of the match, or null. It gives back the seconds since the latest blast, -1 without one (render3d.js lights the map by it, nuke-light.js). */
 export function createNukeFx(scene, warmUp) {
   const live = new Map(), R = NUKE.r * WS;
   function build(n) {
@@ -31,7 +31,7 @@ export function createNukeFx(scene, warmUp) {
   const drop = (e) => { scene.remove(e.g); e.g.traverse((o) => { if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose(); } }); };
   return function update(nukes, tick) {
     const list = (nukes ?? []).filter((n) => (tick - n.tick) * DT < NUKE.delay + NUKE.secs), ids = new Set(list.map((n) => n.id));
-    let glare = 0;
+    let blast = -1;
     for (const [id, e] of live) if (!ids.has(id)) { drop(e); live.delete(id); }
     for (const n of list) {
       let e = live.get(n.id);
@@ -41,12 +41,12 @@ export function createNukeFx(scene, warmUp) {
       if (e.bomb.visible) { const k = 1 + age / NUKE.delay; e.bomb.position.y = 2600 * (1 - k * k) * WS + 60 * WS; e.bomb.rotation.y = k * 3; e.bomb.scale.setScalar(1.6); }
       e.ground.set(age); e.cloud.set(age); e.ring.set(age); { const f = nukeFront(Math.max(0, age)), over = Math.max(0, f - NUKE.wave.r) / NUKE.wave.speed; e.wave.set(Math.min(f, NUKE.wave.r + over * 300) * WS, age < 0 ? 0 : smooth(age / 0.12) * (1 - smooth(over / 1.1))); } /* the wave of sim.js, to the tick; at its end it slows down and settles */ e.sparks.set(Math.max(0, age), Math.min(smooth(age / 0.8), smooth((NUKE.secs - age) / 3)));
       if (age < 0) continue;
-      glare = Math.max(glare, smooth(age / 0.15) * (1 - smooth((age - 2.5) / 9)));
+      if (blast < 0 || age < blast) blast = age;
       if (REAL && !PERF.on && realFx.ready) {
         const p = { x: e.g.position.x, y: 0, z: e.g.position.z }, dt = e.last === undefined ? 0 : Math.max(0, Math.min(0.1, age - e.last)); e.last = age;
         realFx.nukeCloud(p, age, NUKE.r, dt, n.id);
       }
     }
-    return glare;
+    return blast;
   };
 }

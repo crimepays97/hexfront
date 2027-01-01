@@ -140,6 +140,7 @@ const GUNS = {
   mini: { fl: 20, lick: 34, smoke: 0.8, case: 0.5, spin: 1 }, kol: { fl: 70, lick: 120, smoke: 14, big: 1 }, zar: { fl: 80, lick: 135, smoke: 16, big: 1 }, shm: { fl: 80, lick: 135, smoke: 16, big: 1 }, mas: { fl: 100, lick: 170, smoke: 22, big: 1.5 },
   pak: { fl: 26, lick: 30, smoke: 6, tube: 1, back: 1 }, flak: { fl: 22, lick: 34, smoke: 3 }, mor: { fl: 60, lick: 90, smoke: 16, big: 1.2, up: 1 },
 };
+for (const k of ['prs', 'oba', 'com']) GUNS[k] = GUNS.bos; // the pistols of the other VIPs (vip.js)
 const gunKey = (t, w) => (t === 'sol' ? Object.keys(GUNS).find((k) => (w || '').startsWith(k)) || 'ak' : t);
 
 export function createShotFx({ dyn, unitMap, flash, shake }) {

@@ -1,10 +1,11 @@
 // map-data.js - the maps of the map editor: format, limits, water and bridges, and a fight on such a map (docs/features/map-editor.md). Pure rules, no DOM and no three.
-// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team?, zone? (take-area.js) }], roads?: [{ k, n, p: [[x, y], …] }] (curved roads), units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), height?: hills and valleys (map-height.js), bases?: [{ y, w }, { y, w }] (base-place.js), sides: [{ fac, res }, …] }
+// A map: { v, name, w, h, layers: { water: { key: kind }, bridge, road }, items: [{ a, x, y, r, s, fl?, fac?, team?, zone? (take-area.js), boon? (a line of boons.js PICKS or 'none'; without it the usual one of the building) }], roads?: [{ k, n, p: [[x, y], …] }] (curved roads), units: [{ k, team, x, y }], ground?: painted materials, picture only (map-ground.js), height?: hills and valleys (map-height.js), bases?: [{ y, w }, { y, w }] (base-place.js), sides: [{ fac, res }, …] }
 // key of a cell of 100 x 100: column * 1000 + row, so that a map keeps its cells when its size changes.
 import { ASSETS, LAYERS, LAYER_NOT, FACS, footOf } from './map-assets.js';
 import { cleanGround } from './map-ground.js';
 import { cleanHeight } from './map-height.js';
-import { CELL, keyOf, cellOf, wet, mapCity, coarse, turnBox, partsOf, houseOf, waterRects, shapes } from './map-town.js';
+import { CELL, keyOf, cellOf, wet, mapCity, coarse, turnBox, partsOf, houseOf, waterRects, shapes, pickable } from './map-town.js';
+import { PICKS, NO_BOON } from './boons.js';
 import { cleanZone } from './take-area.js';
 import { cleanBases } from './base-place.js';
 import { RT, createRt, rtApply, spawnOf } from './rt.js';
@@ -44,6 +45,7 @@ export function cleanMap(m) {
     if (a.fac) { o.fac = FACS.includes(i.fac) ? i.fac : 'aegis'; o.team = i.team === 1 ? 1 : 0; }
     if (a.one && out.items.some((q) => q.a === a.id)) continue; // only one of these a map (the great radio tower)
     if (shapes(a)) { const z = cleanZone(i.zone); if (z) o.zone = z; } // the area in which it is taken, when the map shapes it (take-area.js)
+    if (pickable(a) && (i.boon === NO_BOON || PICKS.includes(i.boon))) o.boon = i.boon;
     out.items.push(o);
   }
   for (const u of Array.isArray(m.units) ? m.units : []) if (UNIT_KEYS.has(u?.k) && Number.isFinite(u.x) && Number.isFinite(u.y) && u.x >= 0 && u.y >= 0 && u.x <= w && u.y <= h && out.units.length < LIM.units) out.units.push({ k: u.k, team: u.team === 1 ? 1 : 0, x: Math.round(u.x), y: Math.round(u.y) });

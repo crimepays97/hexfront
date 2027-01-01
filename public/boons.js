@@ -16,16 +16,28 @@ export const BOONS = {
   school: { xp: 0.1, n: 'f', icon: P.book, de: 'Schule', en: 'School' },
   garage: { cash: 50, small: 1, n: 'f', icon: P.gate, de: 'Garagenreihe', en: 'Row of garages' },
   sub: { cash: 100, small: 1, n: 'n', icon: P.bolt, de: 'Trafohaus', en: 'Transformer house' },
+  // pick: what the map editor offers for any building that is taken but no home (Bene 01.01.2027; map-town.js pickable). Tied to no building, so the name says what the place is good for (names and the 100 $ chosen by the AI).
+  gHeal: { heal: 1, pick: 1, n: 'n', icon: P.cross, de: 'Lazarett', en: 'Field hospital' },
+  gCheap: { cheap: 0.1, pick: 1, n: 'm', icon: P.hall, de: 'Markt', en: 'Market' },
+  gVeh: { veh: 0.1, pick: 1, n: 'f', icon: P.works, de: 'Werkstatt', en: 'Workshop' },
+  gOil: { oil: 2, pick: 1, n: 'n', icon: P.heat, de: 'Öllager', en: 'Oil store' },
+  gXp: { xp: 0.1, pick: 1, n: 'f', icon: P.book, de: 'Akademie', en: 'Academy' },
+  gCash: { cash: 100, pick: 1, n: 'f', icon: P.bolt, de: 'Geldquelle', en: 'Source of money' },
 };
+/** The lines the map editor offers, and the word for "gives nothing". */
+export const PICKS = Object.keys(BOONS).filter((k) => BOONS[k].pick), NO_BOON = 'none';
+/** A map may hold many such places: prices fall by no more than this share (chosen by the AI), or units would be free. */
+export const MAX_OFF = 0.5;
 const FIELDS = ['heal', 'cheap', 'veh', 'oil', 'xp', 'cash'];
 /** The picture of such a house: on the map Vostokgorod (ost) a view of the house that stands there. No bazaar stands there, so it has no such view. */
-export const boonPic = (key, ost) => (ost && key !== 'bazaar' ? `/img/op/ost-${key}.webp` : BOONS[key].pic ? `/img/op/${BOONS[key].pic}.webp` : null);
-/** The bonus of a building (a line of BOONS), or null. The maps before Vostokgorod name their two by the model. */
-export const boonKey = (c) => c?.boon ?? (c?.model === 'hospital' || c?.model === 'bazaar' ? c.model : null);
+export const boonPic = (key, ost) => (BOONS[key].pick ? null : ost && key !== 'bazaar' ? `/img/op/ost-${key}.webp` : BOONS[key].pic ? `/img/op/${BOONS[key].pic}.webp` : null);
+/** The bonus of a building (a line of BOONS), or null (also when its map takes it away: NO_BOON). The maps before Vostokgorod name their two by the model. */
+export const boonKey = (c) => c?.boon === NO_BOON ? null : c?.boon ?? (c?.model === 'hospital' || c?.model === 'bazaar' ? c.model : null);
 /** What a side holds, added up: { heal, cheap, veh, oil, xp, cash, n: { key: how many } }. */
 export function boonSum(keys) {
   const out = { heal: 0, cheap: 0, veh: 0, oil: 0, xp: 0, cash: 0, n: {} };
   for (const k of keys) { out.n[k] = (out.n[k] ?? 0) + 1; for (const f of FIELDS) out[f] += BOONS[k][f] ?? 0; }
+  out.cheap = Math.min(MAX_OFF, out.cheap); out.veh = Math.min(MAX_OFF, out.veh);
   return out;
 }
 export const boonTitle = (key, lang) => BOONS[key][lang === 'de' ? 'de' : 'en'];
@@ -35,7 +47,7 @@ const W = {
 };
 /** The gift of one such house as [what, number] for a row of a window. times: how many of them. */
 export function boonRow(key, lang, times = 1) {
-  const f = FIELDS.find((x) => BOONS[key][x]), v = BOONS[key][f] * times, w = W[lang === 'de' ? 'de' : 'en'][f];
+  const f = FIELDS.find((x) => BOONS[key][x]), v = f === 'cheap' || f === 'veh' ? Math.min(MAX_OFF, BOONS[key][f] * times) : BOONS[key][f] * times, w = W[lang === 'de' ? 'de' : 'en'][f];
   return [w[0], f === 'cheap' || f === 'veh' ? `−${Math.round(v * 100)} %` : f === 'xp' ? `+${Math.round(v * 100)} %` : `+${v} ${w[1]}`];
 }
 /** The same as one line: "Wer es hält: Einheiten heilen +1 HP/s". */

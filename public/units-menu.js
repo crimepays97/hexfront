@@ -12,6 +12,8 @@ import { cardTip, cardStats, fortPrice, levelSwitch, buildTip, unitLevels, level
 import { FORT_KINDS } from './sim.js';
 import { statTag, initStatHint, statIcon } from './stat-icons.js';
 import { GUNSHIP, NUKE, UNITS, BOSS } from './sim.js';
+import { bossShare } from './houses.js';
+import { vipText } from './vip.js';
 import { MONEY_UNITS, picOf, usdMark } from './hotbar.js';
 import { yardText } from './yard.js';
 import { stageable } from './unit-stage.js';
@@ -38,12 +40,12 @@ const OWN = {
     meth: (v) => `Nur La Familia kann es bauen. Stellt Diamantensplitter her. Schmuggler bringen die Splitter ins Schmuggler-Lager; zurück an deiner Linie gibt es ${v} $ je Splitter.`,
     bsv: 'Bringt den Boss mit seiner Leibwache zu dem Haus, das du wählst. Hat keine Karte: er steht von Beginn an mit dem Boss in der Hacienda und fährt auf deinen Befehl los. Im Hausbereich steigen alle aus.',
     bun: 'Sobald der Boss sein Haus betritt, ist er keine Einheit mehr: das Haus trägt den Unterschlupf. Der Boss stirbt nur, wenn der Unterschlupf fällt. Gegner sehen und beschießen ihn auch über Häuser hinweg.',
-    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks', tech: 'Technologisierte Kriegsführung', oilco: 'Ölkonglomerat', derrick: (n) => `Exklusiv: Bohrturmstufe ${n}`, pumps: 'Arbeiter fördern Öl', firepower: 'Rohe Feuerkraft, hoher Verbrauch', asym: 'Asymmetrische Kriegsführung', digger: 'Exklusive Einheit: Tunnelgräber', onlyChips: (icon) => `Exklusive Ressource: ${icon} Mikrochips`, allround: 'Allrounder', runners: 'Einkommen durch Schmuggler und Erpresser', boss: (i, f) => `Kartellboss aktiv: <i class="um-cash" title="Einkommen">${statIcon('money', 16)} +${i} %</i> <i>+${f} % Commander-XP</i>`, hoard: 'Geld horten' },
+    hp: (p) => `${p} Leben aller Einheiten`, spd: (p) => `${p} Tempo aller Einheiten`, income: (n) => `+${n} $/s Grundeinkommen`, noWorkers: 'Keine Arbeiter', noIncome: 'Kein Geld pro Sekunde, nur Öl', workerOil: (n, m) => `Jeder Arbeiter: +${n} % Öl (höchstens +${m} %)`, oilSell: (n) => `${n}-facher Ölverkaufspreis`, noChips: 'Keine Mikrochips', oilMax: (n) => `Eine Bohrturmstufe mehr (${n} statt 6)`, scrap: 'Fahrzeuge kosten Schrott aus Fahrzeugwracks', tech: 'Technologisierte Kriegsführung', oilco: 'Ölkonglomerat', derrick: (n) => `Exklusiv: Bohrturmstufe ${n}`, pumps: 'Arbeiter fördern Öl', firepower: 'Rohe Feuerkraft, hoher Verbrauch', asym: 'Asymmetrische Kriegsführung', digger: 'Exklusive Einheit: Tunnelgräber', onlyChips: (icon) => `Exklusive Ressource: ${icon} Mikrochips`, allround: 'Allrounder', runners: 'Einkommen durch Schmuggler und Erpresser', boss: (i, f, v) => `${v} aktiv: <i class="um-cash" title="Einkommen">${statIcon('money', 16)} +${i} %</i> <i>+${f} % Commander-XP</i>`, hoard: 'Geld horten' },
   en: { props: 'Properties', units: 'Units', own: 'Own emplacements, buildings and strikes', none: 'None of its own. This faction places the emplacements under “For everyone”.', noCard: 'no card', price: 'Price', build: 'Build time', level: 'Level', upg: 'Upgrade', shardUp: 'shard', tempo: 'Speed', s: 's',
     meth: (v) => `Only La Familia can build it. Makes diamond shards. Smugglers carry the shards to the smuggler warehouse; back at your line each one pays ${v} $.`,
     bsv: 'Takes the boss and his bodyguard to the house you choose. It has no card: it stands in the hacienda with the boss from the start and drives off on your order. Everyone gets out in the house area.',
     bun: 'As soon as the boss steps into his house he is no longer a unit: the house carries the hideout. The boss only dies when the hideout falls. Enemies see it and shoot at it across houses.',
-    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks', tech: 'Technology-driven warfare', oilco: 'Oil conglomerate', derrick: (n) => `Exclusive: oil tower level ${n}`, pumps: 'Workers pump oil', firepower: 'Raw firepower, heavy fuel use', asym: 'Asymmetric warfare', digger: 'Exclusive unit: tunnel digger', onlyChips: (icon) => `Exclusive resource: ${icon} microchips`, allround: 'All-rounder', runners: 'Income from smugglers and extortionists', boss: (i, f) => `Cartel boss active: <i class="um-cash" title="Income">${statIcon('money', 16)} +${i}%</i> <i>+${f}% commander XP</i>`, hoard: 'Hoard money' },
+    hp: (p) => `${p} health for all units`, spd: (p) => `${p} speed for all units`, income: (n) => `+${n} $/s base income`, noWorkers: 'No workers', noIncome: 'No money per second, only oil', workerOil: (n, m) => `Every worker: +${n} % oil (up to +${m} %)`, oilSell: (n) => `${n} times the oil sale price`, noChips: 'No microchips', oilMax: (n) => `One more oil tower level (${n} instead of 6)`, scrap: 'Vehicles cost scrap from vehicle wrecks', tech: 'Technology-driven warfare', oilco: 'Oil conglomerate', derrick: (n) => `Exclusive: oil tower level ${n}`, pumps: 'Workers pump oil', firepower: 'Raw firepower, heavy fuel use', asym: 'Asymmetric warfare', digger: 'Exclusive unit: tunnel digger', onlyChips: (icon) => `Exclusive resource: ${icon} microchips`, allround: 'All-rounder', runners: 'Income from smugglers and extortionists', boss: (i, f, v) => `${v} active: <i class="um-cash" title="Income">${statIcon('money', 16)} +${i}%</i> <i>+${f}% commander XP</i>`, hoard: 'Hoard money' },
 };
 const TACTICS = ['strike', 'emp', 'gunship', 'nuke'];
 // fortification and building cards whose picture differs by faction (img/wiki/build/<key>-<faction>[-<level>].webp)
@@ -168,10 +170,11 @@ export function openUnits(lang, back) {
   const colorOf = (p) => (p === 'common' || p === 'cards' || p === 'shop' ? '#ffcc55' : p === 'cartel' ? '#d9dbe0' : FACTIONS[p].color); // the cartel's own colour is black: a light grey on the dark menu
   const o = OWN[l], n = (x) => x.toLocaleString(l), pct = (f) => (f >= 1 ? '+' : '−') + Math.round(Math.abs(f - 1) * 100) + ' %';
   /** The numbers of a faction's rule values (MODS in factions.js) that differ from the standard, one chip each. The pages carry no description text (Bene, V669). */
+  const vipLine = (p) => o.boss(bossShare(BOSS.income, l, 'any'), bossShare(BOSS.xp, l, 'any'), vipText(p, l).who); // every faction has one in the new Classic (vip.js)
   const propsOf = (p) => {
-    if (p === 'aegis') return [o.onlyChips(statIcon('chips', 16)), o.allround]; // Terra Magnum is described in words, not in numbers (Bene, V669)
-    if (p === 'cartel') return [o.runners, o.boss(Math.round(BOSS.income * 100), Math.round(BOSS.xp * 100)), o.hoard]; // La Familia too (Bene, V670)
-    if (p === 'krasny') return [o.oilSell(oilSellOf(p, true)), o.derrick(facMods(p).oilMax), o.pumps, o.firepower]; // Krasny Vektor too (Bene, V675)
+    if (p === 'aegis') return [o.onlyChips(statIcon('chips', 16)), o.allround, vipLine(p)]; // Terra Magnum is described in words, not in numbers (Bene, V669)
+    if (p === 'cartel') return [o.runners, vipLine(p), o.hoard]; // La Familia too (Bene, V670)
+    if (p === 'krasny') return [o.oilSell(oilSellOf(p, true)), o.derrick(facMods(p).oilMax), o.pumps, o.firepower, vipLine(p)]; // Krasny Vektor too (Bene, V675)
     const m = facMods(p), r = [];
     if (m.hp !== 1) r.push(o.hp(pct(m.hp)));
     if (m.spd !== 1) r.push(o.spd(pct(m.spd)));
@@ -183,7 +186,7 @@ export function openUnits(lang, back) {
     if (m.noChips || p === 'cartel') r.push(o.noChips); // the chip factory is not built by the Cartel and Krasny Vektor (yard.js)
     if (m.oilMax > 6) r.push(o.oilMax(m.oilMax));
     if (unitsOf(p).some((k) => scrapPrice(k))) r.push(o.scrap);
-    if (p === 'freedom') r.push(o.asym, o.digger); // (Bene, V675; the two free workers are no longer listed, the worker card shows them)
+    if (p === 'freedom') r.push(o.asym, o.digger, vipLine(p)); // (Bene, V675; the two free workers are no longer listed, the worker card shows them)
     return r;
   };
   const row = (a, b) => `<div class="ct-row"><span>${a}</span><b>${b}</b></div>`;

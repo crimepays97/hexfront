@@ -136,3 +136,11 @@ andere einläuft, gilt als Einfädelung und bekommt keine.
 - Autos sind niedrige Hindernisse (600 HP, Laster 1500), Bäume und Möbel Deko mit Radius wie die übrige Deko.
 - Von der KI gewählt: eigener Reiter, Auswahl und Namen der Stücke, die Boni der Stadt gelten auch für die Einzelstücke, Fabrik und Kesselhaus zählen als Industrie, die 20-s/60-s-Einnahmezeiten von Vostokgorod gelten auf Editor-Karten nicht (dort die üblichen Zeiten), Flügel fallen nur mit dem Hauptteil.
 - **Abschlussfeld**, geprüft in `test/east-assets.test.ts`: (1) ein gedrehtes Krankenhaus: Hauptteil und beide Flügel drehen mit, bleiben ein Haus, zählen einmal; (2) Wohnhäuser bekommen keinen formbaren Einnahmebereich und keinen Bonus; (3) eine Karte ohne solche Stücke hat kein solches Haus, die Prüfsummen der Simulation sind gleich (`tools/tactics-measure.mjs hash`).
+
+## Bonus eines Gebäudes wählen (Bene 01.01.2027)
+
+- **Zweck:** Wer eine Karte baut, bestimmt selbst, welches Gebäude sich lohnt. Gilt für jedes einnehmbare Gebäude außer Wohnhäusern.
+- **Werte:** Heilung 1 HP/s, Einheiten 10 % billiger, Fahrzeuge 10 % billiger, Öl 2/s, Commander-XP 10 %, Geld 100 $/s; „Keiner“ nimmt den üblichen Bonus weg, „Standard“ lässt ihn.
+- **Spielertext:** Reihe „Bonus“, Wirkung beim Darüberfahren; in der Partie Rädchen und Fenster wie bei den übrigen Bonusgebäuden. Einnehmen dauert wie dort 20 s.
+- **Entscheidungen:** alte Karten bleiben gleich (kein Feld = üblicher Bonus); Werte und Namen von der KI gewählt.
+- **Abschlussfeld**, geprüft in `test/map-boon.test.ts`: (1) zwölf Gebäude mit Rabatt machen nichts kostenlos (höchstens 50 %); (2) ein Wohnhaus oder ein unbekannter Wert in der Kartendatei bekommt keinen Bonus; (3) „Keiner“ am Krankenhaus nimmt die Heilung wirklich weg.

@@ -1,5 +1,8 @@
 // pick.js - Fraktionswahl nach "Bereit" (Server-Phase "pick"): ein Overlay über dem sichtbaren Spielfeld, 30 s Zeit.
 // Wer bis dahin nicht gewählt hat, bekommt vom Server eine zufällige Fraktion; dann beginnt das Spiel.
+import { VIP, vipText } from './vip.js';
+import { BOSS } from './sim.js';
+import { bossShare } from './houses.js';
 import { FACTION_IDS, PLAYABLE_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
 
 const T = {
@@ -13,10 +16,12 @@ export const ALT_ECO = {
     en: ['Oil selling price: 400%, base income 1,000 $/s', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'],
   },
   cartel: {
-    de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 200 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +20 % Einkommen', 'Exklusiv: Drogenlabor'],
-    en: ['No workers, base income 500 $/s', 'Extortioners collect 200 $/s in held houses', 'Cartel boss in a house: +20% income', 'Exclusive: drug lab'],
+    de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 200 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +10 bis 30 % Einkommen', 'Exklusiv: Drogenlabor'],
+    en: ['No workers, base income 500 $/s', 'Extortioners collect 200 $/s in held houses', 'Cartel boss in a house: +10 to 30% income', 'Exclusive: drug lab'],
   },
 };
+/** In the new "Classic" every faction has a VIP (vip.js); La Familia names hers among the economy lines above. */
+export const vipLine = (id, lang) => (lang === 'de' ? `${vipText(id, lang).who} im Haus: +${bossShare(BOSS.income, lang, 'any')} % Einkommen` : `${vipText(id, lang).who} in a house: +${bossShare(BOSS.income, lang, 'any')}% income`);
 export const PICK_SECONDS = 30;
 const PICK_LOW = 5; // the last seconds without a choice
 /** May this seat choose now? Without a draft always; in a ranked draft only on its own turn. */
@@ -71,7 +76,7 @@ export const STYLE = {
 const card = (id, lang, i, alt) => {
   const F = FACTIONS[id], t = F[lang], x = T[lang];
   const sec = (head, body) => (body ? `<span class="fc-s"><em>${head}</em>${body}</span>` : '<span class="fc-s fc-empty"></span>'); // an empty one keeps its row: the same lines of all cards lie side by side
-  const lock = FACTION_SOON.includes(id), st = STYLE[id]?.[lang] && { ...STYLE[id][lang], ...(alt && ALT_ECO[id] ? { eco: ALT_ECO[id][lang] } : {}) }, list = (a) => `<span class="fc-l fc-ul">${a.map((v) => `<span>${v}</span>`).join('')}</span>`;
+  const lock = FACTION_SOON.includes(id), st = STYLE[id]?.[lang] && { ...STYLE[id][lang], ...(alt && ALT_ECO[id] ? { eco: ALT_ECO[id][lang] } : {}), ...(alt && id !== 'cartel' && VIP[id] ? { army: [...STYLE[id][lang].army, vipLine(id, lang)] } : {}) }, list = (a) => `<span class="fc-l fc-ul">${a.map((v) => `<span>${v}</span>`).join('')}</span>`;
   const lore = LORE[id], dots = lore?.diff ? `<span class="fc-diff" title="${DIFF_TXT[lang][lore.diff]}">${[1, 2, 3].map((n) => `<i class="${n <= lore.diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[lang][lore.diff]}</em></span>` : '<span class="fc-diff"></span>';
   return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span>${dots}` +
     (st ? sec(x.style, `<b class="fc-k">${x.eco}:</b>${list(st.eco)}`) + sec(x.army, list(st.army)) : sec(x.style, `<span class="fc-soon">${x.soon}</span>`) + sec('', '')) +

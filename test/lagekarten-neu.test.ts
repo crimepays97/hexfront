@@ -31,7 +31,7 @@ describe("the draw looks at the match", () => {
   });
   it("comeback cards come up more often behind than level", () => {
     const share = (prep) => { let n = 0; for (let seed = 1; seed <= 30; seed++) { const b = make(["aegis", "krasny"], seed); prep(b); b.tick = SIT.window[0][1] * 60 - 1; run(b, 2); if (COMEBACK.has(handOf(b.sit.open, 0)[2])) n++; } return n / 30; };
-    const level = (b) => { for (const t of [0, 1]) for (let i = 0; i < 6; i++) man(b, t, t ? b.w - 400 : 400, 400 + i * 100, t ? "rpg" : "ak"); };
+    const level = (b) => { for (const t of [0, 1]) for (let i = 0; i < 6; i++) man(b, t, t ? b.w - 400 : 400, 400 + i * 100, "ak"); }; // the same men on both sides: truly level
     expect(share(behind)).toBe(1); expect(share(level)).toBeLessThan(0.5);
   }, 30_000);
   it("a card that could do nothing is never dealt: no oil to tap, no tanks to crack, no house to trap", () => {
@@ -67,7 +67,7 @@ describe("what the 14 cards do", () => {
     for (const win of [true, false]) { const b = make(); b.money[0] = 80_000; turn(b, "wette"); expect(b.money[0]).toBeLessThan(31_000); b.tick += C.wette.secs * 60 - 2; b.hz.own.fill(-1); b.hz.own[0] = win ? 0 : 1; b.hz.n = win ? [1, 0] : [0, 1]; const m = b.money[0]; const ev = run(b, 4); expect(b.money[0] - m > 149_000).toBe(win); expect(ev.filter((e) => e.k === "sitgain").length).toBe(win ? 1 : 0); expect(b.sit.on[0].wette).toBeUndefined(); }
   });
   it("Stadtsteuer: 15 $/s a house, at most 1,000, and the money window adds up", () => {
-    const b = make(); turn(b, "steuer"); const r = rate(b, 0); b.hz.n = [4, 0]; expect(rate(b, 0) - r).toBeCloseTo(60); expect(incomeParts(b, 0).reduce((a, p) => a + p.v, 0)).toBeCloseTo(rate(b, 0)); b.hz.n = [999, 0]; expect(rate(b, 0) - r).toBeCloseTo(1000);
+    const b = make(); turn(b, "steuer"); const r = rate(b, 0); b.hz.n = [4, 0]; expect(rate(b, 0) - r).toBeCloseTo(60); expect(incomeParts(b, 0).reduce((a, p) => a + p.v, 0)).toBeCloseTo(rate(b, 0)); b.hz.n = [100, 0]; /* under half of the houses: no income bonus on top */ expect(rate(b, 0) - r).toBeCloseTo(1000);
   });
   it("Pipeline-Klau: half of the enemy's oil goes over, nothing is made twice", () => { const b = make(); b.oilLv = [1, 2]; const o = [oilRate(b, 0), oilRate(b, 1)]; turn(b, "pipe"); expect(oilRate(b, 1)).toBeCloseTo(o[1] / 2); expect(oilRate(b, 0)).toBeCloseTo(o[0] + o[1] / 2); });
   it("Panzerknacker: foot soldiers go through 10 armour, vehicles do not get it", () => {
@@ -78,7 +78,7 @@ describe("what the 14 cards do", () => {
   });
   it("Katakomben: the next six foot soldiers come out at an own house, tanks and the seventh from the base", () => {
     const b = make(); b.money[0] = 5e6; b.chips[0] = 999; b.research[0] = { ...b.research[0], tr: 4 }; b.hz.own[3] = 0; const h = b.city[b.hz.ids[3]]; turn(b, "tunnel"); expect(rtApply(b, 0, { type: "deploy", units: { ak: 7, kol: 1 } })).toBeNull(); const v = rtPreview(b, 0); expect(v.sit.on[0].tunnel).toBe(6); run(b, 1);
-    const men = b.units.filter((u) => u.card === "ak"); expect(men.filter((u) => Math.abs(u.x - h.x) < h.hw + 400).length).toBe(6); expect(men.filter((u) => u.x < 600).length).toBe(1); expect(b.units.find((u) => u.card === "kol").x).toBeLessThan(600); expect(b.sit.on[0].tunnel).toBe(0);
+    const men = b.units.filter((u) => u.card === "ak" && u.esc === undefined); /* not the guards of the President */ expect(men.filter((u) => Math.abs(u.x - h.x) < h.hw + 400).length).toBe(6); expect(men.filter((u) => u.x < 600).length).toBe(1); expect(b.units.find((u) => u.card === "kol").x).toBeLessThan(600); expect(b.sit.on[0].tunnel).toBe(0);
   });
   it("Leihgabe: every faction gets its vehicles, they need no oil and leave after 90 s", () => {
     for (const f of FACS) { const b = make([f, "aegis"]); b.oil[0] = 0; b.oilLv[0] = 0; turn(b, "leih"); const l = b.units.filter((u) => u.loan); expect(l.length, f).toBe(Object.values(LOAN[f]).reduce((a, n) => a + n, 0)); const x = l[0].x; run(b, 300); expect(l[0].x - x, f).toBeGreaterThan(50); b.tick += C.leih.secs * 60; run(b, 7); expect(b.units.some((u) => u.loan)).toBe(false); expect(commander(b, 1).xp).toBe(0); }

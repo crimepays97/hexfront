@@ -4,13 +4,13 @@
 //        countdown, alive[2], won, winner, mute, inviteUrl, flat }
 import { SCRAP } from './sim.js';
 export const TEXT = {
-  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', town: 'Punkte', townTip: 'Punkte: alle 20 Sekunden bringt jedes gehaltene kleine Haus 1 Punkt, ein großes (ab 3 Stockwerken) 2, Industrie 3 (über 50 % der Häuser +10 %, über 80 % +20 %), dazu Einheiten, die bis zur Basis durchkommen. Ziel: die Punkte aller Häuser mal 40, gerundet. Wer es zuerst erreicht, gewinnt.', townWarn: '', houses: 'Häuser', housesTip: 'Häuser unter deiner Kontrolle · noch frei · beim Gegner. Die Zahlen stimmen immer, auch im Nebel; welche Häuser es sind, siehst du nur dort, wo gerade eine Einheit hinsieht.', timeAria: 'Restzeit', oil: 'Öl', chips: 'Chips', scrap: 'Schrott', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
+  de: { money: 'GELD', income: 'EINNAHMEN/S.', bonus: '+10 %', units: 'Kampfkraft', town: 'Punkte', townTip: 'Punkte: alle 20 Sekunden bringt jedes gehaltene kleine Haus 1 Punkt, ein großes (ab 3 Stockwerken) 2, Industrie 3 (über 50 % der Häuser +10 %, über 80 % +20 %), dazu Einheiten, die bis zur Basis durchkommen. Ziel: die Punkte aller Häuser mal 40, gerundet. Wer es zuerst erreicht, gewinnt.', townWarn: '', houses: 'Häuser', housesTip: 'Häuser unter deiner Kontrolle · noch frei · beim Gegner. Die Zahlen stimmen immer, auch im Nebel; welche Häuser es sind, siehst du nur dort, wo gerade eine Einheit hinsieht.', timeAria: 'Restzeit', playedAria: 'Spielzeit', oil: 'Öl', chips: 'Chips', scrap: 'Schrott', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'Du', foe: 'Gegner',
     lobby: 'wartet auf Mitspieler', spect: 'Zuschauer', won: 'du hast gewonnen', lost: 'du hast verloren', over: 'Spiel vorbei', online: 'online', offline: 'offline',
-    bonusTip: 'hält die Stadt: +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
+    bonusTip: 'hält die Stadt: +10 % Einkommen', halfTip: 'über die Hälfte der Häuser: +10 % Einkommen', squareTip: 'Stadtplatz und über die Hälfte der Häuser: je +10 % Einkommen', incomeAria: 'Einnahmen pro Sekunde', moneyAria: 'Geld',
     ovWon: 'SIEG', ovLost: 'NIEDERLAGE', ovOver: 'SPIEL VORBEI', ovVs: (n) => `gegen ${n}`, again: 'Nochmal spielen', menu: 'Hauptmenü' },
-  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Strength', town: 'Points', townTip: 'Points: every 20 seconds each small house you hold pays 1 point, a large one (3 storeys or more) 2, industry 3 (over 50 % of the houses +10 %, over 80 % +20 %), plus units that get through to the base. Target: the points of all houses times 40, rounded. The first to reach it wins.', townWarn: '', houses: 'Houses', housesTip: 'Houses under your control · still free · held by the enemy. The numbers are always right, fog or not; which houses they are you only see where a unit is looking right now.', timeAria: 'Time left', oil: 'Oil', chips: 'Chips', scrap: 'Scrap', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
+  en: { money: 'CASH', income: 'INCOME/S.', bonus: '+10 %', units: 'Strength', town: 'Points', townTip: 'Points: every 20 seconds each small house you hold pays 1 point, a large one (3 storeys or more) 2, industry 3 (over 50 % of the houses +10 %, over 80 % +20 %), plus units that get through to the base. Target: the points of all houses times 40, rounded. The first to reach it wins.', townWarn: '', houses: 'Houses', housesTip: 'Houses under your control · still free · held by the enemy. The numbers are always right, fog or not; which houses they are you only see where a unit is looking right now.', timeAria: 'Time left', playedAria: 'Match time', oil: 'Oil', chips: 'Chips', scrap: 'Scrap', tick: (s) => `Tick in ${s} s`, start: (s) => `Start in ${s}`, you: 'You', foe: 'Enemy',
     lobby: 'waiting for opponent', spect: 'Spectating', won: 'you won', lost: 'you lost', over: 'Game over', online: 'online', offline: 'offline',
-    bonusTip: 'holds the town: +10 % income', incomeAria: 'Income per second', moneyAria: 'Cash',
+    bonusTip: 'holds the town: +10 % income', halfTip: 'more than half of the houses: +10 % income', squareTip: 'Town square and more than half of the houses: +10 % income each', incomeAria: 'Income per second', moneyAria: 'Cash',
     ovWon: 'VICTORY', ovLost: 'DEFEAT', ovOver: 'GAME OVER', ovVs: (n) => `vs ${n}`, again: 'Play again', menu: 'Main menu' },
 };
 export const txt = (lang) => TEXT[lang] || TEXT.de;
@@ -41,10 +41,10 @@ export function unitsModel(rt) {
 /** Top bar: time left, the balance of forces (my share 0..1) and the town points collected so far (1 per second for the side that holds the town; they decide at 0:00). */
 export function scoreModel(rt) {
   const t = txt(rt.lang), me = rt.me === 1 ? 1 : 0, u = unitsModel(rt), tw = rt.town || [0, 0], hd = rt.alone === undefined ? rt.holder : rt.alone;
-  const s = Math.max(0, Math.ceil(num(rt.timeLeft))), sum = u.me + u.foe;
+  const up = !!rt.alt, s = up ? Math.floor(num(rt.played)) : Math.max(0, Math.ceil(num(rt.timeLeft))), sum = u.me + u.foe;
   return {
-    time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, timeAria: t.timeAria, urgent: s <= 60,
-    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: t.townTip, tMe: Math.floor(num(tw[me])), tFoe: Math.floor(num(tw[1 - me])), target: num(rt.target) || 1000, housesL: t.houses, housesTip: t.housesTip, hMe: num(rt.houses?.[0]), hFoe: num(rt.houses?.[1]), hNone: Math.max(0, num(rt.houses?.[2]) - num(rt.houses?.[0]) - num(rt.houses?.[1])), hasHouses: !!(rt.houses && rt.houses[2] > 0), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '', contest: !!rt.contest, warn: t.townWarn,
+    time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, timeAria: up ? t.playedAria : t.timeAria, urgent: !up && s <= 60, // the new "Classic" counts up, without a limit (Bene 01.01.2027)
+    units: u.label, me: u.me, foe: u.foe, share: sum ? u.me / sum : 0.5, town: t.town, townTip: rt.alt ? t.townTip.replace(/ \([^()]*80 %[^()]*\)/, '') /* no bonus for many houses in the new "Classic" (houses.js) */ : t.townTip, tMe: Math.floor(num(tw[me])), tFoe: Math.floor(num(tw[1 - me])), target: num(rt.target) || 1000, housesL: t.houses, housesTip: t.housesTip, hMe: num(rt.houses?.[0]), hFoe: num(rt.houses?.[1]), hNone: Math.max(0, num(rt.houses?.[2]) - num(rt.houses?.[0]) - num(rt.houses?.[1])), hasHouses: !!(rt.houses && rt.houses[2] > 0), hold: hd === me ? 'me' : hd === 1 - me && (hd === 0 || hd === 1) ? 'foe' : '', contest: !!rt.contest, warn: t.townWarn,
   };
 }
 
@@ -62,7 +62,7 @@ export function resourceModel(rt) {
 export function incomeModel(rt) {
   const t = txt(rt.lang);
   if (rt.seat === null || rt.seat === undefined) return { value: null, label: t.income, bonus: false };
-  return { value: Math.round(num(rt.rate)), label: t.income, bonus: !!rt.bonus }; // below 0 while a running licence costs more than comes in
+  return { value: Math.round(num(rt.rate)), label: t.income, bonus: !!rt.bonus, ...(rt.bonusPct ? { sign: `+${rt.bonusPct} %` } : {}), ...(rt.alt ? { tip: rt.square ? t.squareTip : t.halfTip } : {}) }; // below 0 while a running licence costs more than comes in
 }
 
 /** The money face counts in steps of 100 (Bene 29.12.2026), rounded down: it never shows more than there is. */

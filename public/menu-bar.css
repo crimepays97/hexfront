@@ -6,7 +6,7 @@
 .mb button,.mb-foot button,.mb-foot a{font-family:inherit;color:inherit;cursor:pointer;text-transform:uppercase;border-radius:0}
 .mb-nav{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,clamp(200px,16vw,340px)));border-left:1px solid var(--mb-line)}
 .mb-w{position:relative;display:flex}
-.mb-aw{margin-left:auto}
+.mb-aw{flex:none;margin-left:auto}
 .mb-t{position:relative;flex:1;min-width:0;height:clamp(50px,6.2vh,66px);display:flex;align-items:center;justify-content:center;gap:clamp(8px,.7vw,14px);padding:0 10px;font-size:clamp(13px,.9vw,18px);background:none;border:0;border-right:1px solid var(--mb-line);transition:background .15s}
 #start .mb-t svg{width:clamp(26px,2.1vw,42px);height:clamp(26px,2.1vw,42px);margin:0;flex:none;color:var(--mb-gold);filter:none}
 #start .mb-go svg{color:inherit}
@@ -21,7 +21,7 @@
 #start :is(.mb-t,.mb-i,.mb-f,#stName):focus-visible{outline:2px solid #ffe9a8;outline-offset:-3px}
 #start .mb-go:focus-visible{outline-color:#1a1206}
 .mb-acc{border-right:0;padding:0 clamp(12px,1.2vw,24px)}
-.mb-acc .mb-x b{max-width:11em}
+.mb-acc .mb-x b{max-width:calc(100vw - 110px)}/* a name has up to 20 characters (NAME_LENGTH) and stands there in full, the box grows with it (Bene 01.01.2027) */
 /* the frame of the commander badge in the match (Bene 31.12.2026): gold edge, the lower outer corner cut */
 .mb-av{flex:none;width:34px;height:33px;box-sizing:border-box;padding:2px;background:linear-gradient(#6d5630,#c39a52);clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%);color:#f3e6c4;font-size:16px;font-weight:700}
 .mb-av>span{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;background:#1d170f;clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%)}
@@ -71,6 +71,7 @@ html:root body:has(#start.mb-open) :is(#tools,#helpBtn){opacity:0;pointer-events
 html:root body:has(#start.mb-open) #tools *{pointer-events:none}
 html:root body:has(#start) #fps{display:none}
 @media (max-width:1180px){.mb-foot{flex-wrap:wrap;justify-content:center}.mb-foot .mb-brand{left:0;right:0;justify-content:center;padding:0 0 .17em;font-size:clamp(34px,min(9vw,11vh),100px)}.mb-brand::after{background:linear-gradient(90deg,transparent,var(--mb-gold),transparent)}}
+@media (min-width:981px) and (max-width:1180px){.mb-nav{grid-template-columns:repeat(4,auto)}} /* each box as wide as its word: a long name leaves less room */
 @media (max-width:980px){
   .mb{flex-wrap:wrap}
   .mb-t{height:clamp(50px,10vh,64px)}
@@ -89,7 +90,6 @@ html:root body:has(#start) #fps{display:none}
   .mb-t{padding:0 6px;font-size:14px}
   .mb-go .mb-x b{font-size:1.06em}
   .mb-x b{letter-spacing:.04em}
-  .mb-acc .mb-x b{max-width:6.5em}
 }
 /* ---------- the small buttons and what they open, in the look of the bar (Bene 22.12.2026, V598): one strip of dark glass with gold hairlines.
    Only outside a match (main menu, opponent found, faction choice, waiting room); in a match the toolbar keeps the look of ui2.css ---------- */

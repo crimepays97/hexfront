@@ -1,5 +1,6 @@
 // rt-cards.js - card catalogue of the real-time game (plan echtzeit-umbau-plan.md, sections 2, 4b/A8).
 // Pure data and price helpers, no DOM. Used by hotbar.js (units) and fortbar.js (emplacements).
+import { VIP, vipText } from './vip.js';
 import { WALL_CARDS } from './wall.js';
 import { UNITS, WEAPONS } from './sim.js';
 import { TEXT } from './base.js';
@@ -119,19 +120,21 @@ const spotOf = (res, v) => (res?.spot ? Math.max(0, Math.ceil(v * res.spot - 1e-
 const SCRAP_VEH = new Set(['tec', 'pkr', 'plz', 'dhe']);
 export const unitChips = (key, fac, res) => facMods(fac).noChips ? 0 : spotOf(res, chipPrice(key, fac) * facMods(fac).disc * cut(key, res) * factCut(key, res) * (res?.liefer ? 0.85 : 1)); // 'liefer' (Lieferverträge): all chip prices −15 %
 
+const VIP_NAME = Object.fromEntries(Object.values(VIP).map((v) => [v.w, v]));
 const OWN = { de: { flak: 'Luft\u00adabwehr\u00adsystem', spr: 'Spreng\u00adläufer', bku: 'Uzi-Biker', nin: 'Ninja', ak: 'Sturm\u00adsoldat', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grena\u00addier', jav: 'Javelin', tec: 'Technical', bik: 'Macheten-Biker', snk: 'Ochotnik', gue: 'Guerillero', dhe: 'DIY-Helikopter', gur: 'Berittener Guerillero', mol: 'Molotow-Werfer', rkt: 'Panzerfaust', rpg: 'RPG-Schütze', vol: 'K2-Volga', dar: 'DARIA', tgr: 'Tigr', hmr: 'HUM-R', apc: 'B\u00fafalo', shm: 'Matador', hal: 'Halc\u00f3n', eli: 'Elitesoldat', sic: 'Sicario', smu: 'Schmuggler', erp: 'Erpresser', nar: 'Narco-Pickup', bos: 'Kartellboss', bsv: 'Boss-SUV', bun: 'Boss-Unterschlupf', wrb: 'Rekrutierungshaus', vos: 'Vostok-7', grb: 'Tunnelgräber', tun: 'Tunnel', tex: 'Großer Tunnelausgang', tux: 'Tunnelausgang', rek: 'Rekruten-Trupp', lob: 'Lobster', btr: 'BTR-97', bab: 'Babushka', zar: 'Zar', rsn: 'Heckenschütze', fco: 'Franco\u00adtirador', pkr: 'Panzerkarre', plz: 'Planierpanzer', med: 'Sanitäts-LKW', rad: 'Radar-LKW', spw: 'Spawn-LKW', sg: 'Schrot', bmb: 'Nordstar', dro: 'Cobra', mini: 'Mosquito', pak: 'Panzer\u00adabwehr', strike: 'Luft\u00adschlag', emp: 'EMP', gunship: 'Gunship', nuke: 'Atom\u00adbombe', flame: 'Scorcher', snp: 'Scharf\u00adschütze', mgx: 'Befestigtes MG-Nest', camp: 'Sammellager', wire: 'Stacheldraht', bag: 'Sandsäcke', hes: 'HESCO-Bastion' }, en: { flak: 'Air defense system', spr: 'Bomb runner', bku: 'Uzi biker', nin: 'Ninja',  bag: 'Sandbags', hes: 'HESCO bastion', wire: 'Barbed wire', nuke: 'Atom bomb', gunship: 'Gunship', emp: 'EMP', mgx: 'Fortified MG nest', ak: 'Assault trooper', uzi: 'Hoodlum', pzf: 'Stinger', gl: 'Grenadier', bmb: 'Nordstar', dro: 'Cobra', mini: 'Mosquito', jav: 'Javelin', tec: 'Technical', bik: 'Machete Biker', snk: 'Ochotnik', gue: 'Guerrillero', dhe: 'DIY helicopter', gur: 'Mounted Guerrillero', mol: 'Molotov thrower', rkt: 'Panzerfaust', rpg: 'RPG trooper', vol: 'K2-Volga', dar: 'DARIA', tgr: 'Tigr', hmr: 'HUM-R', apc: 'B\u00fafalo', shm: 'Matador', hal: 'Halc\u00f3n', eli: 'Elite soldier', sic: 'Sicario', smu: 'Smuggler', erp: 'Racketeer', nar: 'Narco pickup', bos: 'Cartel boss', bsv: 'Boss SUV', bun: 'Boss hideout', wrb: 'Recruiting house', vos: 'Vostok-7', grb: 'Tunnel digger', tun: 'Tunnel', tex: 'Large tunnel exit', tux: 'Tunnel exit', rek: 'Recruit squad', btr: 'BTR-97', bab: 'Babushka', zar: 'Zar', rsn: 'Hedge sniper', fco: 'Franco\u00adtirador', pkr: 'Armoured jalopy', plz: 'Dozer tank', med: 'Field ambulance', rad: 'Radar truck', spw: 'Spawn truck', sg: 'Shotgun', strike: 'Air strike', flame: 'Scorcher', snp: 'Sniper', camp: 'Rally camp' } };
 
 /** The look a unit is drawn with: what `buildUnit` gets as weapon. The recruits are Hoodlum soldiers in four different outfits (by id). */
 const lvOf = (u) => ((u.xl ?? u.tl) > 1 ? '~' + (u.xl ?? u.tl) : ''); // tl: the level of a card in "Tauziehen" // the look of level II and III of the new "Classic" (model-level.js, model-level-veh.js)
 export const skinOf = (u) => (u.ft ? (skin0(u) || '') + '#' + u.ft : skin0(u)); // '#long.heavy': the modules of the workshop (fits.js), seen on the model
-const skin0 = (u) => (u.card === 'rek' ? 'rek' + (u.id % 4) + lvOf(u) : (u.roof !== undefined || u.safe ? 'roof' : '') /* u.safe: on a head quarters of Tauziehen */ + (u.lv > 1 ? 'L' + u.lv : '') || (u.xl > 1 ? (u.w || '') + lvOf(u) : u.w)); // 'roof': the compact model of an emplacement on a house
+const skin0 = (u) => (u.vf ? '@' + u.vf /* the car of a VIP (vip.js) */ : u.card === 'rek' ? 'rek' + (u.id % 4) + lvOf(u) : (u.roof !== undefined || u.safe ? 'roof' : '') /* u.safe: on a head quarters of Tauziehen */ + (u.lv > 1 ? 'L' + u.lv : '') || (u.xl > 1 ? (u.w || '') + lvOf(u) : u.w)); // 'roof': the compact model of an emplacement on a house
 
 /** Display name (de/en only). */
 /** What stands over a unit one clicks: like its card, but the men of the recruit squad are "Rekruten", not assault troopers with the same rifle (Bene 01.01.2027). */
-export const unitName = (u, lang) => (u.card === 'rek' ? (lang === 'de' ? 'Rekruten' : 'Recruits') : cardName(u.w || u.t, lang));
+export const unitName = (u, lang) => (u.vf ? vipText(u.vf, lang)[u.t === 'bun' ? 'hide' : 'car'] /* the car and the hideout of a VIP (vip.js) */ : u.card === 'rek' ? (lang === 'de' ? 'Rekruten' : 'Recruits') : cardName(u.w || u.t, lang));
 export function cardName(key, lang) {
   const l = lang === 'de' ? 'de' : 'en';
   if (OWN[l][key]) return OWN[l][key];
+  if (VIP_NAME[key]) return VIP_NAME[key][l].who;
   const t = TEXT[l];
   const v = t.u?.[key] ?? t[key];
   return Array.isArray(v) ? v[0] : String(v ?? key);

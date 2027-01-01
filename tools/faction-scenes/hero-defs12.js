@@ -118,22 +118,11 @@ const lam = (c, e) => new THREE.MeshLambertMaterial({ color: c, ...(e ? { emissi
 const cube = (g, w, h, d, c, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'string' ? lam(c) : c); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
 const ball = (g, r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; g.add(m); return m; };
 
-/** The President: the soldier figure of the game in a navy suit, silver hair, white shirt, green tie. He looks along +x of G. */
+/** The President: the same man who is the VIP of Terra Magnum in the match (model-vip.js, role 'prs'), without his pistol. He looks along +x of G. */
 function president(arms) {
   const G = new THREE.Group(), man = new THREE.Group(); G.add(man);
-  const general = { gen: true, hat: 'bandana', hatCol: '#c9c7c2', jacket: NAVY, shirt: '#f2efe6', trousers: '#18233a', band: GREEN, flair: true };
-  const d = buildSoldier({ g: man, mat, S: 0.1, sh: teamShades(GREEN), armed: false, general, grip: [[3.2, 1.6, 10.6], [3.2, -1.6, 10.6]] });
+  const d = buildSoldier({ g: man, mat, S: 0.1, sh: teamShades(GREEN), armed: false, weapon: 'prs' }); d.lod = false;
   poseSoldier(d, 0, 0, 0, 0);
-  // model units / 10, x = forward, y = up, z = side
-  const g = new THREE.Group(); G.add(g);
-  cube(g, 0.05, 0.3, 0.2, '#f4f1ea', 0.195, 1.29, 0); // shirt front
-  for (const s of [-1, 1]) cube(g, 0.045, 0.36, 0.085, '#111a2e', 0.222, 1.27, s * 0.12, s * 0.33, 0, 0); // lapels
-  cube(g, 0.03, 0.05, 0.065, '#1e6b33', 0.235, 1.405, 0); cube(g, 0.03, 0.27, 0.055, '#2c8a43', 0.235, 1.24, 0); // tie
-  cube(g, 0.02, 0.035, 0.05, '#d8b13a', 0.25, 1.33, 0.13); // pin
-  // silver hair swept back
-  ball(g, 0.2, '#d4d1ca', -0.05, 1.745, 0, 1.05, 0.62, 1.12);
-  ball(g, 0.12, '#e2dfd8', 0.07, 1.8, 0.02, 1.15, 0.6, 1.25);
-  ball(g, 0.14, '#bdbab4', -0.14, 1.66, 0, 0.8, 1.0, 1.25);
   arms?.(d);
   return { G, d };
 }
@@ -142,13 +131,13 @@ const lift = (d, i, dir, fore) => { const a = d.arms[i], dn = V(0, -1, 0), u = V
 /* ---------- the poster: his own face, printed in four tones ---------- */
 function bust() {
   const W = 900, Hh = 900, r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, Hh, false);
-  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight('#ffffff', '#404040', 1.1)); const l = new THREE.DirectionalLight('#ffffff', 2.6); l.position.set(3, 3, -1.6); s.add(l);
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight('#ffffff', '#404040', 1.1)); const l = new THREE.DirectionalLight('#ffffff', 2.1); l.position.set(3, 3, -1.6); s.add(l);
   const p = president((d) => { lift(d, 0, [0.15, -1, 0.25], [0.5, -0.8, 0]); lift(d, 1, [0.15, -1, -0.25], [0.5, -0.8, 0]); }); s.add(p.G);
   p.G.rotation.y = -0.55;
-  const c = new THREE.PerspectiveCamera(30, 1, 0.1, 30); c.position.set(2.0, 1.32, 0.35); c.lookAt(0, 1.58, 0); r.render(s, c);
+  const c = new THREE.PerspectiveCamera(25, 1, 0.1, 30); c.position.set(2.0, 1.4, 0.35); c.lookAt(0, 1.5, 0); r.render(s, c);
   const k = document.createElement('canvas'); k.width = W; k.height = Hh; const g = k.getContext('2d'); g.drawImage(r.domElement, 0, 0);
   const id = g.getImageData(0, 0, W, Hh), px = id.data, T = [[20, 42, 30], [34, 98, 58], [118, 160, 92], [240, 222, 170]];
-  for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 40) continue; const lum = (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) / 255; const t = T[lum < 0.2 ? 0 : lum < 0.36 ? 1 : lum < 0.58 ? 2 : 3]; px[i] = t[0]; px[i + 1] = t[1]; px[i + 2] = t[2]; px[i + 3] = 255; }
+  for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 40) continue; const lum = (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) / 255; const t = T[lum < 0.17 ? 0 : lum < 0.36 ? 1 : lum < 0.66 ? 2 : 3]; px[i] = t[0]; px[i + 1] = t[1]; px[i + 2] = t[2]; px[i + 3] = 255; }
   g.putImageData(id, 0, 0); r.dispose(); return k;
 }
 function poster() {
@@ -182,7 +171,7 @@ window.SCENES.aegis21 = () => {
   cube(st, 9.6, 0.1, 0.07, '#d8b13a', 0, 1.13, 1.45);
   // the President, one fist up, the other hand on the lectern
   const p = president((d) => { lift(d, 0, [0.15, 0.72, 0.68], [0.3, 1, -0.05]); lift(d, 1, [0.15, -0.85, -0.55], [0.9, -0.35, -0.15]); });
-  p.G.position.set(-1.3, 1.27, 0.35); p.G.scale.setScalar(1.32); p.G.rotation.y = -Math.PI / 2 + 0.36; scene.add(p.G);
+  p.G.position.set(-1.3, 1.27, 0.35); p.G.scale.setScalar(1.42); p.G.rotation.y = -Math.PI / 2 + 0.36; scene.add(p.G);
   // lectern with seal and microphones
   const L = new THREE.Group(); L.position.set(-1.07, 1.27, 0.98); L.rotation.y = 0.18; L.scale.set(1.15, 1.06, 1.1); scene.add(L);
   cube(L, 0.7, 0.86, 0.34, '#4a3520', 0, 0.43, 0); cube(L, 0.84, 0.08, 0.46, '#8a6a40', 0, 0.9, 0, 0.16);

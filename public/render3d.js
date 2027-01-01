@@ -63,6 +63,7 @@ import { createStrikeFx } from './strike-fx.js';
 import { createCrateFx } from './crate-fx.js';
 import { createGunshipFx } from './gunship-fx.js';
 import { createNukeFx } from './nuke-fx.js';
+import { nukeLight } from './nuke-light.js'; // what the blast does to the light of the map
 import { createFalloutFx } from './fallout-fx.js';
 import { createBombFx } from './bomb-fx.js';
 import { createMolotovFx } from './molotov-fx.js';
@@ -271,7 +272,7 @@ export function createRenderer(cv, opts) {
       e = Math.min(ext, hq ? Math.max(ext * 0.22, dist * 1.5) : Math.max(ext * SH_MIN, dist ? seen(centre, dist) : ext * 0.5)); e = fix || Math.min(ext, ext * Math.pow(2, Math.ceil(Math.log2(e / ext) * 2) / 2));
       if (e < ext) { _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tx = (2 * e) / 4096; _sc.addScaledVector(_sr, Math.round(centre.dot(_sr) / tx) * tx).addScaledVector(_su, Math.round(centre.dot(_su) / tx) * tx); }
     }
-    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq && !dayOn ? HQ_SUN_GAIN : 1) * (1 - 0.72 * glare) * finKit.sunK; sun.shadow.autoUpdate = finKit.sunK > 0; // switched off: its big shadow map is not drawn either
+    sun.target.position.copy(_sc); sun.position.copy(_sc).addScaledVector(_sd, len); sun.target.updateMatrixWorld(); sun.intensity = sunInt * (hq && !dayOn ? HQ_SUN_GAIN : 1) * (1 - 0.72 * glare) * (1 + 1.3 * flash) * finKit.sunK; sun.shadow.autoUpdate = finKit.sunK > 0; // switched off: its big shadow map is not drawn either
     if (e !== shE) { shE = e; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.updateProjectionMatrix(); }
   }
 
@@ -343,10 +344,11 @@ export function createRenderer(cv, opts) {
   }
   onSkin(applySkin);
   // the day (day-cycle.js, option "Tag und Nacht"): sun or moon, sky, haze and fog of war for this hour. null: the look without the cycle comes back
-  // the glare of an atom bomb (nuke-fx.js): for some seconds the fire is the light of the scene, everything else sinks into red dusk
-  let glare = 0, glareOld = null; const GLARE = new THREE.Color(0xff3a12), GLARE_AIR = new THREE.Vector3(0.82, 0.42, 0.32);
-  function glareOff() { if (!glareOld) return; hemi.color.copy(glareOld.c); hemi.intensity = glareOld.i; desertFog.color.copy(glareOld.f); DAY_AIR.value.copy(glareOld.a); glareOld = null; }
-  function glareOn() { if (glare < 0.004) return; glareOld = { c: hemi.color.clone(), i: hemi.intensity, f: desertFog.color.clone(), a: DAY_AIR.value.clone() }; DAY_AIR.value.lerp(GLARE_AIR, 0.85 * glare); hemi.color.lerp(GLARE, 0.8 * glare); hemi.intensity *= 1 - 0.35 * glare; desertFog.color.lerp(new THREE.Color(0x3a0a04), 0.85 * glare); SKYU.uGlare.value = glare; }
+  // an atom bomb (nuke-light.js): a white-violet flash, then some seconds of deep orange under a dark sky
+  let glare = 0, flash = 0, flashCol = [1, 1, 1], glareOld = null; const GLARE = new THREE.Color(0xff8614), GLARE_AIR = new THREE.Vector3(0.95, 0.55, 0.2), FLASH = new THREE.Color(), FLASH_AIR = new THREE.Vector3();
+  function glareOff() { if (!glareOld) return; sun.color.copy(glareOld.s); hemi.color.copy(glareOld.c); hemi.intensity = glareOld.i; desertFog.color.copy(glareOld.f); DAY_AIR.value.copy(glareOld.a); glareOld = null; }
+  function glareOn() { if (glare < 0.004 && flash < 0.004) return; glareOld = { s: sun.color.clone(), c: hemi.color.clone(), i: hemi.intensity, f: desertFog.color.clone(), a: DAY_AIR.value.clone() }; DAY_AIR.value.lerp(GLARE_AIR, 0.85 * glare); hemi.color.lerp(GLARE, 0.8 * glare); hemi.intensity *= 1 - 0.35 * glare; desertFog.color.lerp(new THREE.Color(0x4a2404), 0.85 * glare); sun.color.lerp(GLARE, 0.85 * glare);
+    FLASH.setRGB(...flashCol, THREE.SRGBColorSpace); DAY_AIR.value.lerp(FLASH_AIR.set(flashCol[0] * 1.6, flashCol[1] * 1.6, flashCol[2] * 1.6), flash); sun.color.lerp(FLASH, flash); hemi.color.lerp(FLASH, flash); hemi.intensity *= 1 + 1.6 * flash; desertFog.color.lerp(FLASH, 0.8 * flash); SKYU.uGlare.value = glare; SKYU.uFlash.value = flash; SKYU.uFlashC.value.set(...flashCol); }
   let dayOn = false; const dayDir = new THREE.Vector3();
   function daylight(hour) {
     if (hour === null) {
@@ -1265,7 +1267,7 @@ export function createRenderer(cv, opts) {
     if (list) { const k = 0.5 + 0.5 * Math.sin((now / 1000) * Math.PI * 2 - Math.PI / 2); for (const g of list) all.push({ ...g, a: 0.15 + 0.85 * k }); }
     GLOW.once = GLOW.once.filter((o) => now - o.t0 < o.dur);
     for (const o of GLOW.once) all.push({ x: o.x, y: o.y, z: o.z, size: o.size, col: o.col, a: Math.sin(Math.PI * ((now - o.t0) / o.dur)) });
-    const n = Math.min(all.length, 60);
+    const n = Math.min(all.length, 300); // 300: every house a side holds may glow while the boss's hideout is picked
     for (let i = 0; i < n; i++) { const g = all[i], s = glowSprite(i); s.visible = true; s.position.copy(f2w(g.x, g.y, g.z || 20)); s.scale.setScalar(g.size * WS * 1.6); s.material.color.set(g.col); s.material.opacity = Math.max(0, Math.min(1, g.a)); }
     for (let i = n; i < GLOW.pool.length; i++) GLOW.pool[i].visible = false;
   }
@@ -1482,7 +1484,7 @@ export function createRenderer(cv, opts) {
       const { S, ME, L, ghost, ghost2, ring, ring2, CR, WR, CP, PT, dt, workers = [0, 0], fac } = st, now = performance.now(), t = now;
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') startView(); lastPh = S.ph; }
-      glareOff(); SKYU.uGlare.value = 0; if (roomSt || finT !== null) glare = 0;
+      glareOff(); SKYU.uGlare.value = SKYU.uFlash.value = 0; if (roomSt || finT !== null) glare = flash = 0;
       if ((!roomSt || window.__hf3d?.hour !== undefined) && finT === null) daylight(isFlat() || MAP.id === 'ost' ? null : window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
       lamps.begin(window.__hf3d?.lamps ?? (roomSt || finT !== null || isFlat() || MAP.id === 'ost' ? 0 : lampsAt(window.__hf3d?.hour ?? st.hour ?? null))); // __hf3d.lamps: a fixed strength for pictures
       place();
@@ -1509,7 +1511,7 @@ export function createRenderer(cv, opts) {
         if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
         let e = unitMap.get(u);
-        const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
+        const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') + (u.vf ? '@' + u.vf : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
         if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); /* the old picture (a new level, say) gives back what was its own */ } SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; onePass(e.group); if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
           e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
             const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
@@ -1677,7 +1679,7 @@ export function createRenderer(cv, opts) {
       crateFx(S.ph === 'bat' ? st.drop : null, st.ctick || 0, now); // the supply crate of Classic (probe.js)
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
-      { const g = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick); glare = roomSt || finT !== null ? 0 : g; } glareOn();
+      { const age = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick), L = nukeLight(roomSt || finT !== null ? -1 : age); glare = L.dusk; flash = L.flash; flashCol = L.col; } glareOn();
       falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
       molotovFx.update(S.ph === 'bat' ? st.fires : null, st.ctick || 0, now, st.fogAt);
       bombFx.update(now, shot.slow); rocketFx.update(now, shot.slow);

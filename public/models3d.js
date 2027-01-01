@@ -78,7 +78,8 @@ import { skin } from './skin.js';
 import { forKind } from './kind-mat.js';
 import { fitVehicle, levelVehicle } from './model-level-veh.js';
 import { desertBarracks } from './desert-barracks.js';
-import { factionFront, FRONT_FACTIONS } from './base-front.js';
+import { factionFront, gateAt, FRONT_FACTIONS } from './base-front.js';
+import { CHECK_HALF, checkGate } from './base-front-more.js';
 
 export const WS = 0.01; // three.js units per field unit
 export const KIT = Q * WS, S = KIT; // model parts are scaled by Q, like bx() did
@@ -281,11 +282,11 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     for (const s of [-1, 1]) { box(4, s * 4, 22, 3.4, 9, 3.4, T); box(16, s * 4, 5, 4.6, 8.4, 4.6, '#39401f'); box(-8, s * 4, 2, 4, 8.6, 4, M); }
     box(-9, 8, 5, 4, 0, 5, D); box(-9, -8, 5, 4, 0, 5, D);
   } else if (k === 'bun') { // the Cartel boss's hideout on a house roof, see model-shelter.js
-    Object.assign(dyn, buildShelter({ g, mat: (col) => mat(col, ghost), S, sh, pool: weapon === 'pool' })); // `weapon` is 'pool' once the hideout has its pool (house-up.js)
+    Object.assign(dyn, buildShelter({ g, mat: (col) => mat(col, ghost), S, sh, pool: weapon.startsWith('pool'), look: /@(\w+)/.exec(weapon)?.[1] })); // '@faction': the hideout of another VIP (vip.js, model-hideouts.js); `weapon` is 'pool' once the hideout has its pool (house-up.js)
   } else if (k === 'wrb') { // La Familia's recruiting house, see model-recruit.js; weapon = the measures of its house
     Object.assign(dyn, buildRecruit({ g, mat: (col) => mat(col, ghost), S, sh, look: weapon }));
   } else if (k === 'bsv') { // the Cartel boss's black SUV, see model-suv.js
-    Object.assign(dyn, buildSuv({ g, mat: (col) => mat(col, ghost), S, sh }));
+    Object.assign(dyn, buildSuv({ g, mat: (col) => mat(col, ghost), S, sh, look: /@(\w+)/.exec(weapon || '')?.[1] }));
   } else if (k === 'nar') { // the Cartel's pickup with three Hoodlums, see model-narco.js
     Object.assign(dyn, buildNarco({ g, mat: (col) => mat(col, ghost), S, sh, rank }));
   } else if (k === 'tec') {
@@ -493,7 +494,7 @@ export function poseUnit(m, u, t) {
   }
   if (d.tec) poseTechnical(d, u, t);
   else if (d.nar) poseNarco(d, u, t, m);
-  else if (d.suv) poseSuv(d, u, t);
+  else if (d.suv) poseSuv(d, u, t, m);
   else if (d.steer) for (const w of d.steer) w.rotation.y = Math.max(-0.55, Math.min(0.55, (u.yaw || 0) * 0.55)); // the ambulance and the radar truck steer their front wheels
   if (d.dish) poseRadar(d, u, t);
   if (d.crew && t) for (let i = 0; i < d.crew.length; i++) poseGunner(d.crew[i], t, (m.s1 || 0) * 31.7 + (m.s2 || 0) * 17.3 + i * 5.3, i === 0 && (!!u.tg || (u.rc || 0) > 0.05)); // gunners and sentries move their heads
@@ -583,7 +584,7 @@ export function siteModel(key, fac = null) { // fac: the player's faction, so th
 export function siteSection(key, fac = null, enemy = false, d = 800, lv = 1) { // lv: the level of an oil tower, vehicle factory or drug lab
   const name = { lab: 'core', fact: 'factory', air: 'airfield', front: 'barracks' }[key] ?? key, B = MODULES.barracks, was = Object.getOwnPropertyDescriptor(B, 'd'); let sec;
   ONLY = { name }; if (key === 'front') Object.defineProperty(B, 'd', { get: () => d, configurable: true, enumerable: true });
-  try { sec = buildBases(enemy ? 1 : 0, [lv, 0], [true, false], [true, false], [true, false], [0, 0], [lv > 1 ? lv : true, false], [fac, null], [lv, 0], [true, false]); } finally { ONLY = null; Object.defineProperty(B, 'd', { ...was, configurable: true }); }
+  try { sec = buildBases(enemy ? 1 : 0, [lv, 0], [lv, 0], [true, false], [true, false], [0, 0], [lv > 1 ? lv : true, false], [fac, null], [lv, 0], [true, false]); } finally { ONLY = null; Object.defineProperty(B, 'd', { ...was, configurable: true }); }
   const { back, side } = key === 'front' ? { back: B.x, side: 0 } : key === 'hq' ? HQ : key === 'air' ? WORKS.airfield : key === 'fact' ? WORKS.factory : YARD[key], at = f2w(-back, homeY(0) + side);
   return () => { const m = standUp([sec], false), root = new THREE.Group(); m.root.position.copy(at).negate(); root.add(m.root); return { root, spins: m.spins, pumps: m.pumps }; };
 }
@@ -643,7 +644,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       const m = MODULES[name], w = m.w / Q, d = (duo ? m.d / 2 - 40 : m.d) / Q, h = m.h / Q;
       add(-m.x / Q, (duo ? (pl < 2 ? -1 : 1) * (m.d / 4 + 10) : m.y) / Q, (k, g) => {
         if (name === 'barracks' && skin() === 'desert' && FRONT_FACTIONS.includes(facs[pl])) { const t0 = TINT; TINT = false; try { factionFront(facs[pl], k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g), { pl, duo, mid: duo ? (pl < 2 ? -1 : 1) * (m.d / 4 + 10) : m.y }); } finally { TINT = t0; } return; } // no sand tint: the colours of a faction stay its own // the front of the faction (base-front.js)
-        if (name === 'barracks' && skin() === 'desert') { desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g)); return; } // infantry, vehicle halls and helicopter pads instead of the grey slab
+        if (name === 'barracks' && skin() === 'desert') { const gy = gateAt({ pl, duo, mid: duo ? (pl < 2 ? -1 : 1) * (m.d / 4 + 10) : m.y }); desertBarracks(k, w, d, h, A, m.x / Q - w / 2 - 8, fxOf(g), facs[pl] === 'freedom' && Math.abs(gy) < d / 2 - 250 ? [gy - CHECK_HALF, gy + CHECK_HALF, (kk, c) => checkGate(kk, c, gy, 'freedom')] : null); return; } // infantry, vehicle halls and helicopter pads instead of the grey slab
         k.box(0, 0, w + 16, d + 16, 0, 4, SD);
         k.box(0, 0, w + 18, d + 18, 0, 1.5, A);
         const gap = m.x / Q - w / 2 - 8; // corridor from the platform to the field edge
@@ -674,7 +675,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
         k.box(0, 0, 254, 254, 0, 1.2, A);
         k.box(0, 0, 232, 232, 3, 0.6, green ? (build ? '#a9aba3' : '#8f928a') : ds ? (build ? '#c4ae85' : '#a8916a') : (build ? CON : '#8b9aa6'));
         const fine = build && !OLD.has(key) && (globalThis.__siteDraft?.[key] || NEW_SITE[key]); // __siteDraft: a building not wired in yet (gallery)
-        if (fine) { const P = parts(S); fine({ P, g, A, tm, fac: facs[pl], lv: oil[pl], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: pl, make }) }); P.flush(g, mat); }
+        if (fine) { const P = parts(S); fine({ P, g, A, tm, fac: facs[pl], lv: key === 'chip' ? Number(chip[pl]) || 1 : oil[pl], S, mat, fx: fxOf(g), machine: (make) => movers.push({ kind: 'fn', g, team: pl, make }) }); P.flush(g, mat); }
         else build?.(k, g);
         if (build && !fine && EXTRA_SITE[key] && !OLD.has(key)) { const P = parts(S); EXTRA_SITE[key]({ P, g, A, tm, S, mat }); P.flush(g, mat); }
       });
@@ -732,7 +733,7 @@ function buildBasesInner(ME, oil = [0, 0], chip = [false, false], lab = [false, 
       if (lv >= 6) megaField(k, g, A, fxOf(g), tm, top);
       if (lv >= 4) { k.cyl(-78, -66, 9, 4, 170, DK); k.cyl(-78, -66, 14, 174, 22, '#ff9b3d'); k.cyl(-78, -66, 7, 196, 18, '#ffd75a'); k.box(-30, -75, 60, 44, 4, 34, '#d3dce3'); k.box(-30, -75, 62, 46, 38, 5, A); } // flare and refinery block
     } : null));
-    part('chip', [chip[pl], lv], () => site('chip', chip[pl] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock
+    part('chip', [chip[pl]], () => site('chip', chip[pl] ? (k, g) => { // chip factory: a hall with a sawtooth roof, rooftop fans, two chimneys with steam, a loading dock
       const fx = fxOf(g);
       k.box(0, 0, 190, 190, 4, 80, '#e8eef2');
       k.box(0, 0, 194, 194, 84, 6, A);

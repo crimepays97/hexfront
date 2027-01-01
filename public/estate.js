@@ -19,11 +19,14 @@ export const HQ_AT = { back: 1180, side: -800 };
 /** The road in the frame of a team: u along the field (0 = the own end line, negative = behind it), v across (0 = middle of the field). Start in the courtyard, then the gate, then the road. */
 export const ESTATE_ROAD = [[-1075, -800], [-985, -800], [-880, -800], [-700, -770], [-480, -690], [-280, -600], [-80, -500], [150, -440]];
 export const ESTATE_WIDTH = 46; // field units
+/** The VIPs of the other factions (vip.js) wait on the avenue in front of their head quarters, clear of the flags and gate posts at their door; from there it is the same road. */
+const AVENUE = [[-860, -800], [-855, -800], [-850, -800], ...ESTATE_ROAD.slice(3)];
+export const roadOf = (fac) => (!fac || fac === "cartel" ? ESTATE_ROAD : AVENUE);
 /** The road as field positions for a team of a field `w` × `h`, `mid` the middle of its base (team 1 is turned by 180 degrees). */
-export const estatePts = (player, w, h, duo, mid = h / 2) => ESTATE_ROAD.map(([u, v0]) => { const v = laneSide(player, v0, duo), t = player & 1; return { x: t === 0 ? u : w - u, y: mid + (t === 0 ? v : -v) }; });
+export const estatePts = (player, w, h, duo, mid = h / 2, fac = null) => roadOf(fac).map(([u, v0]) => { const v = laneSide(player, v0, duo), t = player & 1; return { x: t === 0 ? u : w - u, y: mid + (t === 0 ? v : -v) }; });
 /** The next point the boss's car drives to, or null when it has reached the field (the flag `u.est`, the index of the point, is then deleted). */
 export function estateGoal(b, u) {
-  const pts = estatePts(own(u), b.w, b.ch ?? 5064, b.duo, homeMid(b, own(u), b.ch ?? 5064));
+  const pts = estatePts(own(u), b.w, b.ch ?? 5064, b.duo, homeMid(b, own(u), b.ch ?? 5064), b.factions?.[own(u)]);
   for (;;) {
     const p = pts[u.est];
     if (!p) { delete u.est; return null; }

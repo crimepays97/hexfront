@@ -63,7 +63,7 @@ export function wallSlot(w, ix) {
 }
 
 /** Soldiers with a job of their own (rider, Cartel boss, smuggler, digger) never take a position. */
-const BUSY = new Set(["gur", "bos", "smu", "grb"]);
+const BUSY = new Set(["gur", "bos", "prs", "oba", "com", "smu", "grb"]);
 export const canMan = (u) => u.t === "sol" && !!u.w && !BUSY.has(u.w) && !u.dead && !u.home && !u.flee && !u.ghost && u.hp > 0 &&
   u.gar === undefined && u.roof === undefined && u.esc === undefined && u.sm === undefined && !u.yard && u.cov === undefined;
 /** Strategy "man a position": the nearest free own block for each of these soldiers, the closest pairs first (ties by the ids, so every machine agrees).

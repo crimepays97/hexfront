@@ -236,7 +236,7 @@ function descVals(key, research, faction, s, l) {
   if (key === 'mol') return { secs: n(FIRE.secs), dps: n(FIRE.dps) };
   if (key === 'grb') return { dig: metres(TUN.dig * (research.stuetz ? 1.5 : 1), l, true) };
   if (key === 'tex') return { max: RT.maxPerFort, build: n(RT.buildTicks / 60), hp: n(s.hp) };
-  if (key === 'bos') return { guards: BOSS.guards, secs: n(BOSS.secs), bonus: bossBonusText(l, !!spot), queue: spot ? '' : l === 'de' ? ` und ${BOSS.queue} Bestellplätze mehr` : ` and ${BOSS.queue} more deployment places` };
+  if (key === 'bos') return { guards: BOSS.guards, secs: n(BOSS.secs), bonus: bossBonusText(l, !!spot, spot ? 'any' : 1) + (spot ? (l === 'de' ? ', mehr nahe der Front' : ', more near the front') : ''), queue: spot ? '' : l === 'de' ? ` und ${BOSS.queue} Bestellplätze mehr` : ` and ${BOSS.queue} more deployment places` };
   if (key === 'smu') return { depot: n(HOUSE_UP.depotPrice), carry: RT.shardCarry, value: n(RT.shardValue * (research.fracht ? 1.5 : 1)) };
   if (key === 'sic') return { cd: n(C4.cd), fuse: n(C4.fuse), dm: n(C4.dm) };
   if (key === 'rsn') { const o = cardStats('snp', spot ? { spot } : {}); return { cd: n(s.cd), dmg: n(s.dmg), scd: n(o.cd), sdmg: n(o.dmg) }; }

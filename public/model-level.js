@@ -26,7 +26,7 @@ const LOOK = {
   },
 };
 const FACTION = { ak: 'aegis', gl: 'aegis', snp: 'aegis', jav: 'aegis', crew: 'aegis', uzi: 'cartel', smu: 'cartel', erp: 'cartel', sic: 'cartel', fco: 'cartel', bos: 'cartel', flame: 'krasny', rpg: 'krasny', snk: 'krasny', eli: 'krasny', ama: 'krasny', rek: 'krasny',
-  rsn: 'freedom', gue: 'freedom', gur: 'freedom', grb: 'freedom', mol: 'freedom', rkt: 'freedom', pil: 'freedom' };
+  rsn: 'freedom', gue: 'freedom', gur: 'freedom', grb: 'freedom', mol: 'freedom', rkt: 'freedom', pil: 'freedom', prs: 'aegis', oba: 'krasny', com: 'freedom' };
 export const levelFaction = (role) => FACTION[role] || FACTION[role.replace(/\d+$/, '')] || 'aegis';
 
 /** The dye of a role: his own cloth, armour, boots -> those of the level. Skin is never dyed (a bare chest stays one). */

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { Q } from './sim.js';
 import { YARD } from './rt.js';
 import { AIRFIELD } from './sim.js';
-import { ESTATE_ROAD, ESTATE_WIDTH } from './estate.js';
+import { ESTATE_ROAD, ESTATE_WIDTH, roadOf } from './estate.js';
 
 const hsh = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -85,8 +85,10 @@ export function drawRoads(fac, { add, kit, lane, duo, air = 0 }) {
   if (fac !== 'cartel' && fac !== 'freedom') for (let i = 0; i <= air && i < AIRFIELD.pads.length; i++) along(AIRFIELD.pads[i].side, 1340, 1505, 44, 0.46); // taxi ways to the landing places
 
   // the country road of the Cartel boss: from the gate of the hacienda through the estate gate in the front row to the field (estate.js)
-  if (fac === 'cartel') for (let i = 0; i + 1 < ESTATE_ROAD.length; i++) {
-    const [u0, v0] = ESTATE_ROAD[i], [u1, v1] = ESTATE_ROAD[i + 1], over = u1 > -300 && u0 < -40;
+  // the VIPs of the others leave the avenue and take the same way (vip.js); AURORA has none
+  const way = fac === 'cartel' ? ESTATE_ROAD : ['aegis', 'krasny', 'freedom'].includes(fac) ? roadOf(fac).slice(2) : [];
+  for (let i = 0; i + 1 < way.length; i++) {
+    const [u0, v0] = way[i], [u1, v1] = way[i + 1], over = u1 > -300 && u0 < -40;
     seg(-u0, v0, -u1, v1, ESTATE_WIDTH + 8, over ? 3.1 : 0.55);
   }
 
@@ -95,6 +97,6 @@ export function drawRoads(fac, { add, kit, lane, duo, air = 0 }) {
   const at = (d, v, fn, turn = 0) => { if (inside(v)) add(-d / Q, lane(v) / Q, (k, g) => { const r = new THREE.Group(); r.rotation.y = -turn; g.add(r); fn(kit(r, false)); }); };
   for (let v = -2250, i = 0; v <= 2250; v += 500, i++) at(362, v, lamp, Math.PI);
   for (let v = -1150, i = 0; v <= 1650; v += 560, i++) at(1541, v, lamp, Math.PI);
-  for (const d of [500, 700]) { at(d, -857, lamp, -Math.PI / 2); if (fac !== 'cartel') at(d + 90, -743, lamp, Math.PI / 2); }
+  for (const d of [500, 700]) { at(d, -857, lamp, -Math.PI / 2); if (!way.length || (d === 700 && fac !== 'cartel')) at(d + 90, -743, lamp, Math.PI / 2); } // (the other one would stand in the way of the VIP)
   if (fac === 'cartel') for (const [d, v, h] of [[420, -790, 92], [560, -852, 104], [690, -862, 88], [420, -560, 96], [560, -610, 84], [760, -700, 100]]) at(d, v, (k) => palmAt(k, h, 1.6 * (hsh(d, v) - 0.5)));
 }

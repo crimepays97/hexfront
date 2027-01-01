@@ -259,7 +259,7 @@ const DROP_TOGETHER_MS = 5000;
 export const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000;
 /** An unchanged join renews the expiry at most this often. */
 const TOUCH_EVERY_MS = 60 * 60 * 1000;
-export const NAME_LENGTH = 16;
+export const NAME_LENGTH = 20;
 /** Ranked: a disconnect after this much of the match (real time, pauses not counted) can lose it. */
 export const FORFEIT_AFTER_MS = 60_000;
 /** Ranked: whoever stays away this long loses against the one who is there. */
@@ -277,6 +277,8 @@ const MAX_LOG = 6000;
 /** Tactic-mode orders (`tac`) are limited so that clicking sprees cannot eat the log: per seat per second, and per team per match. */
 export const TAC_PER_SEC = 8;
 export const TAC_PER_GAME = 600;
+/** The new "Classic" has no time limit (Bene 01.01.2027): a match beyond 30 minutes gets more of these orders in proportion, at most three times as many. */
+const RT_HALF_HOUR = 30 * 60 * 60;
 
 /** A line of the chat: at most 160 characters on one line, without control characters and without the marks that turn the direction of the text. */
 const CHAT_PER_10S = 8;
@@ -588,7 +590,7 @@ export class GameRoom extends DurableObject<Env> {
       if (kind === "speed") return send(ws, { type: "error", code: "bad" }); // only the server notes a change of speed
       if (kind === "tac" || kind === "tacnext" || kind === "kill") {
         const now = Date.now(), recent = (this.tacTimes.get(team) ?? []).filter((t) => now - t < 1000);
-        if (recent.length >= TAC_PER_SEC || g.log.filter((e) => e.team === team && (["tac", "tacnext", "kill"].includes((e.a as { type: string }).type))).length >= TAC_PER_GAME) return send(ws, { type: "error", code: "bad" });
+        if (recent.length >= TAC_PER_SEC || g.log.filter((e) => e.team === team && (["tac", "tacnext", "kill"].includes((e.a as { type: string }).type))).length >= TAC_PER_GAME * Math.min(3, Math.max(1, entry.tick / RT_HALF_HOUR))) return send(ws, { type: "error", code: "bad" });
         recent.push(now);
         this.tacTimes.set(team, recent);
       }

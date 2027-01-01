@@ -55,27 +55,6 @@ const rod = (scene, a, b, r, col = '#4a3a28') => { const d = b.clone().sub(a), m
 /** One row of sandbags in units of the game, from x0 to x1. */
 const bags = (g, x0, x1, y, z, wob = 0.02) => { for (let x = x0; x < x1; x += 0.15) { const m = mesh(g, new THREE.SphereGeometry(0.086, 18, 12), surf(['#9c8e74', '#8b7e66', '#a89a7e'][(R(0, 3)) | 0], 'canvas'), x, y, z + R(-wob, wob)); m.scale.set(1.02, 0.46, 0.62); m.rotation.set(R(-0.08, 0.08), R(-0.22, 0.22), R(-0.07, 0.07)); } };
 
-/* the test: the men behind the low wall of sandbags, seen from behind; far out on the flat the cloud climbs, on its left the trails of the smoke rockets */
-SC.aegis12 = () => { fac(FIELD_GREEN);
-  const scene = A.base([[0, '#5d5560'], [0.3, '#86767a'], [0.46, '#b39a90'], [0.545, '#d8bda6'], [0.6, '#cbb096'], [1, '#6a5a4c']], '#bda48f', 90, 760, '#ffe0b0', V(-34, 40, -46), ['#cbbcc0', '#6a5644', 1.5]);
-  sunI(scene, 2.7, '#ffdcae'); A.ground(scene, { base: '#a8926f', dark: '#7a6850', rough: 0.12, size: 1700 }); A.ridge(scene, -780, 20, '#94807c', 1300); A.ridge(scene, -700, 9, '#8a7670', 1200, 120);
-  const B = V(-104, 0, -330), Rn = 62; for (const o of [toned(mushroom(Rn, 3.1))]) { o.set(4.9); o.mesh.position.add(B); scene.add(o.mesh); }
-  A.sprite(scene, A.glowTex, V(B.x, 82, B.z - 30), 250, '#ffd080', 0.5); A.sprite(scene, A.glowTex, V(B.x, 6, B.z - 10), 120, '#ffc890', 0.25);
-  for (let i = 0; i < 240; i++) { const t = R(-1, 1); A.sprite(scene, A.glowTex, V(B.x + 40 + t * 330, 3 + R(0, 9) * (1.3 - Math.abs(t)), B.z + R(20, 60)), R(16, 34) * (1.25 - Math.abs(t) * 0.6), i % 3 ? '#e6cdb0' : '#c4a68c', 0.42, false); } // the line of dust on the flat
-  for (let k = 0; k < 8; k++) { const x0 = -268 + k * 13, h = R(120, 172), a = R(0, 6), z = -360; for (let i = 0; i < 150; i++) { const t = i / 149, y = 4 + t * h; A.sprite(scene, A.puffTex, V(x0 + Math.sin(y * 0.055 + a) * 3.4 * (0.4 + t) + Math.sin(y * 0.15 + a * 2) * 1.2 + t * 5, y, z), R(2.6, 4) * (1.5 - t * 0.6), '#fbf3e8', 0.55, false); } } // the smoke rockets
-  for (const [x, y, s] of [[96, 74, 9], [128, 92, 7], [158, 66, 8], [190, 98, 6], [74, 104, 5], [214, 70, 7]]) for (let i = 0; i < 12; i++) A.sprite(scene, A.glowTex, V(x + R(-1, 1) * s * 0.8, y + R(-1, 1) * s * 0.4, -350), s * R(0.7, 1.5), '#f8efe4', 0.6, false);
-  const g = kit(scene, 0, 0, 12.6); for (let r = 0; r < 3; r++) bags(g, -1.7 + r * 0.07, 1.75, 0.036 + r * 0.066, 0);
-  const sit = (x, z, a, o = {}, w = 'ak', y = 0) => { const m = soldier(scene, x, z, -1.57 + a, w, { y, s: 13, ...IDLE }); return bend(m, { hips: [1.95, 1.8], knees: [2.1, 1.9], out: 0.22, sink: 1.7, lean: 0.12, ...o }); };
-  const kneel = (x, z, a, o = {}, w = 'ak') => bend(soldier(scene, x, z, -1.57 + a, w, { s: 13, ...IDLE }), { hips: [0.1, 1.5], knees: [1.62, 1.5], out: 0.12, sink: 4.4, lean: 0.12, ...o });
-  { const m = sit(-5.3, 14.3, 0.18, { nod: -0.12 }); arm(m, 0, [0.8, -0.35, 0.3], [0.35, 0.9, -0.1]); const wg = m.dyn.wg; wg.rotation.set(0, 0, 1.35); m.group.updateMatrixWorld(true); } // his rifle points to the sky
-  { const m = noGun(kneel(-3.1, 14.5, -0.12, { nod: -0.1 })); arm(m, 0, [0.7, 0.62, 0.3], [0.1, 0.55, -1]); arm(m, 1, [0.6, -0.7, -0.2], [0.9, -0.1, 0.4]); } // shades his eyes
-  { const m = noGun(kneel(3.2, 14.5, 0.2, { nod: -0.08 })); arm(m, 0, [0.75, 0.25, 0.35], [0.25, 0.85, -0.75]); arm(m, 1, [0.75, 0.25, -0.35], [0.25, 0.85, 0.75]); const q = hand(m, 0).lerp(hand(m, 1), 0.5), F = V(Math.cos(-1.37), 0.06, Math.sin(-1.37)), sd = V(-F.z, 0, F.x); for (const s of [-0.1, 0.1]) rod(scene, q.clone().addScaledVector(sd, s), q.clone().addScaledVector(sd, s).addScaledVector(F, 0.42), 0.085, '#1d1f1e'); } // field glasses
-  { const m = noGun(sit(5.3, 14.1, -0.2, { nod: -0.1, turn: 0.35 })); arm(m, 0, [0.55, -0.75, 0.2], [0.8, 0.2, -0.4]); arm(m, 1, [0.5, 0.75, -0.35], [0.95, 0.28, 0]); } // points at it
-  for (const [x, z, s] of [[-1.2, 15.4, 0.16], [0.9, 16.2, 0.22], [6.9, 15.6, 0.3]]) A.rock(scene, x, z, s, '#86755e');
-  put(scene, 'hmr', { x: 24, z: -18, ang: -2.3, s: 13 }); for (const [x, z] of [[17, -12], [19.4, -13], [-21, -16], [-23.4, -14.5]]) soldier(scene, x, z, -1.75, 'ak', { s: 13, ...IDLE });
-  olive(scene); light(scene, V(0, 6.5, 20), '#ffd8b0', 26, 16);
-  return { scene, cam: A.camera(V(0, 3.7, 22.8), V(0, 3.5, -8), 46), grade: { vig: 0.32, tint: '#d8a080', tintA: 0.3, bloom: 0.2, lift: 'saturate(.82) contrast(1.04)' } }; };
-
 /* the ramp: from inside the landing craft, the men wade out into the haze */
 SC.aegis13 = () => { fac(FIELD_GREEN);
   const scene = A.base([[0, '#6d7880'], [0.3, '#97a2a6'], [0.5, '#c6cccb'], [0.58, '#d2d6d2'], [1, '#6c7674']], '#b9c1c0', 22, 210, '#eef4f4', V(26, 60, -60), ['#dbe6ec', '#59636a', 1.9]);
@@ -126,7 +105,7 @@ SC.aegis14 = () => { fac(FIELD_GREEN);
   return { scene, cam: A.camera(V(0.2, 5.0, 20.6), V(0.4, 5.6, 6), 42), grade: { vig: 0.32, tint: '#d8c8a8', tintA: 0.2, bloom: 0.2, lift: 'saturate(.85) contrast(1.06)' } }; };
 
 /* the flag: two men on the edge of a roof high over the burning town */
-SC.krasny12 = () => { fac('#e2ae1c');
+SC.krasnyRoof = /* the old krasny12: only the wiki banner is cut from it, the menu picture is in hero-defs15.js */ () => { fac('#e2ae1c');
   const scene = A.base([[0, '#6f6a66'], [0.3, '#968b80'], [0.48, '#c0ac94'], [0.58, '#d6c0a2'], [1, '#6a5c4c']], '#b3a28c', 50, 330, '#ffe6bc', V(-46, 62, 50), ['#dcd4cc', '#6a5a48', 1.3]);
   sunI(scene, 3.0, '#ffe2b4'); A.ground(scene, { base: '#a8987a', dark: '#7a6c54', rough: 0.2, size: 1600 }); A.desertCity(scene, { at: 2500 }); A.ridge(scene, -420, 26, '#9a8c7c', 900);
   const Y = 27, g = kit(scene, 0, Y, 0), STN = '#a89c88', ST2 = '#8f8472';
@@ -213,39 +192,6 @@ SC.cartel17 = () => { fac('#3b3b44');
     geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m); }
   light(scene, V(1.5, 1.2, 18.5), '#dfe8ff', 6, 9); light(scene, V(-3.2, 3.6, 16.6), '#fff0d8', 16, 7); light(scene, V(3.4, 3.4, 16.4), '#fff0d8', 12, 7);
   return { scene, cam, grade: { vig: 0.22, tint: '#ffe2b8', tintA: 0.08, bloom: 0.12, lift: 'contrast(1.05) saturate(1.06)' } }; };
-
-/* the bow: the smuggler spreads his arms at the very front of the ship, a Sicario sits on the railing on each side, behind them the four funnels, the sun goes down */
-SC.cartel18 = () => { fac('#3b3b44');
-  const scene = A.base([[0, '#3a3560'], [0.25, '#8a5672'], [0.4, '#d8785c'], [0.5, '#ffae62'], [0.56, '#ffd894'], [1, '#6a4038']], '#e09a6c', 90, 620, '#ffc48c', V(-34, 30, 44), ['#ffd0b8', '#6a4450', 1.5]);
-  sunI(scene, 3.0, '#ffc890'); H.sunDisc(scene, V(-150, 34, -560), 90, '#ffe0a0');
-  { const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 700, 500, 260), new THREE.MeshStandardMaterial({ color: '#465672', roughness: 0.42, metalness: 0 })), p = sea.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, Math.sin(x * 0.21 + y * 0.37) * 0.45 + Math.sin(x * 0.5 - y * 0.62 + 2) * 0.25 + Math.sin(y * 0.9 + x * 0.13) * 0.18); } sea.geometry.computeVertexNormals(); sea.rotation.x = -Math.PI / 2; sea.position.set(0, 0, -300); sea.receiveShadow = true; scene.add(sea); }
-  for (let i = 0; i < 260; i++) { const z = -Math.pow(R(0, 1), 1.6) * 520, sp = A.sprite(scene, A.glowTex, V(-26 + z * 0.235 + R(-1, 1) * (5 + -z * 0.05), 0.6, z), 1, i % 3 ? '#ffc070' : '#fff0c0', 0.5); sp.scale.set(R(2, 6) * (1 + -z / 160), R(0.2, 0.5) * (1 + -z / 160), 1); } // the path of the sun on the water
-  const a = 2.15, Y = 9, g = kit(scene, -5.3, Y, 8.6, -a), WID = (l) => 0.42 * Math.pow(Math.min(1, l / 1.7), 0.62) + 0.16 * THREE.MathUtils.smoothstep(l, 1.2, 4), N = 64, LEN = 9.4, at = (i) => Math.pow(i / N, 1.7) * LEN; // the bow in its own frame: x ahead (tip at 0), y up
-  const strip = (rows, col, id) => { const P = [], ix = []; rows.forEach((r) => r.forEach((p) => P.push(...p))); const n = rows[0].length; for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const k = i * n + j; ix.push(k, k + 1, k + n, k + 1, k + n + 1, k + n); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(ix); geo.computeVertexNormals(); return mesh(g, geo, surf(col, id, { side: THREE.DoubleSide })); };
-  const idx = Array.from({ length: N + 1 }, (_, i) => at(i));
-  strip(idx.map((l) => [-1, -0.5, 0, 0.5, 1].map((t) => [-l, 0, t * WID(l)])), '#a8794e', 'woodPaint'); // the deck
-  for (const s of [-1, 1]) { strip(idx.map((l) => [0.03, -0.07].map((y) => [-l + (y < 0 ? 0.0 : 0.006), y, s * (l ? WID(l) + (y < 0 ? -0.004 : 0.006) : 0)])), '#e8e2d4', 'metalPaint'); strip(idx.map((l) => [-0.07, -0.09, -0.4, -0.65, -1].map((y) => [-l - (-y - 0.07) * 0.2, y, s * (l ? WID(l) * (1 + (y + 0.07) * 0.4) - 0.002 : 0)])), '#1d1f26', 'metalPaint'); strip(idx.map((l) => [0.03, 0.03].map((y, j) => [-l - (j ? 0.012 : -0.008), y, s * Math.max(0, WID(l) + (j ? -0.018 : 0.01))])), '#f2ecdf', 'metalPaint'); }
-  g.updateMatrixWorld(true); const P = (l, y, z) => g.localToWorld(V(-l, y, z)), WH = '#efe9dc';
-  for (const s of [-1, 1]) for (const [y, r] of [[0.135, 0.035], [0.1, 0.022], [0.065, 0.022]]) { let q = null; for (let i = 0; i <= 26; i++) { const l = Math.pow(i / 26, 1.7) * LEN, p = P(l, y, s * WID(l)); if (q) rod(scene, q, p, r, WH); q = p; } } // the railing
-  for (const s of [-1, 1]) for (let i = 0; i < 46; i++) { const l = Math.pow(i / 45, 1.35) * LEN; rod(scene, P(l, 0.0, s * WID(l)), P(l, 0.135, s * WID(l)), 0.028, WH); }
-  for (const s of [-1, 1]) { for (const [y, n] of [[-0.19, 60], [-0.31, 56]]) for (let i = 0; i < n; i++) { const l = 0.32 + i * 0.15, k = 1 + (y + 0.07) * 0.4, m = new THREE.Mesh(new THREE.CircleGeometry(0.013, 14), new THREE.MeshBasicMaterial({ color: (i * 7 + (y < -0.2 ? 3 : 0)) % 5 ? '#ffd88a' : '#3a3430', side: THREE.DoubleSide })), dw = (WID(l + 0.02) - WID(l - 0.02)) / 0.04; m.position.set(-l - (-y - 0.07) * 0.2, y, s * (WID(l) * k + 0.004)); m.rotation.y = s > 0 ? -Math.atan(dw) : Math.PI + Math.atan(dw); g.add(m); } } // the portholes
-  { const WM = '#f0ebe0', DM = '#6b4a30', tier = (l0, l1, w, y0, h) => { slab(g, l1 - l0, h, w * 2, WM, 'metalPaint', -(l0 + l1) / 2, y0 + h / 2, 0); slab(g, l1 - l0 + 0.06, 0.014, w * 2 + 0.07, DM, 'woodPaint', -(l0 + l1) / 2, y0 + h, 0); for (const s of [-1, 1]) for (let l = l0 + 0.07; l < l1 - 0.04; l += 0.085) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.042, h * 0.46), new THREE.MeshBasicMaterial({ color: Math.round(l * 100) % 4 ? '#ffd48a' : '#40444c', side: THREE.DoubleSide })); m.position.set(-l, y0 + h * 0.55, s * (w + 0.003)); g.add(m); } for (let z = -w + 0.06; z < w - 0.02; z += 0.085) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.042, h * 0.46), new THREE.MeshBasicMaterial({ color: '#ffd48a', side: THREE.DoubleSide })); m.position.set(-l0 + 0.003, y0 + h * 0.55, z); m.rotation.y = Math.PI / 2; g.add(m); } };
-    tier(2.35, 9.0, 0.5, 0, 0.13); tier(2.5, 8.9, 0.46, 0.144, 0.12); tier(2.6, 8.7, 0.4, 0.278, 0.11); slab(g, 0.16, 0.1, 0.62, WM, 'metalPaint', -2.72, 0.45, 0); // the decks, on top the bridge
-    for (let k = 0; k < 4; k++) { const f = new THREE.Group(); f.position.set(-(3.35 + k * 1.45), 0.39, 0); f.rotation.z = 0.1; g.add(f); const el = (r, h, y, col) => { const m = mesh(f, new THREE.CylinderGeometry(r, r, h, 36), surf(col, 'metalPaint'), 0, y, 0); m.scale.z = 0.78; }; el(0.17, 0.56, 0.28, '#c98a3c'); el(0.172, 0.17, 0.645, '#17171b'); el(0.182, 0.03, 0.03, '#a86f2c'); const top = f.localToWorld(V(0, 0.74, 0)); f.updateWorldMatrix(true, false); top.copy(f.localToWorld(V(0, 0.74, 0))); for (let i = 0; i < 26; i++) { const t = i / 26; A.sprite(scene, A.puffTex, V(top.x + t * 15 + R(-0.4, 0.4), top.y + 0.4 + Math.sqrt(t) * 3.4 + R(-0.3, 0.3), top.z - t * 9), 2 + t * 6, k % 2 ? '#4a3c44' : '#584650', 0.34 * (1 - t * 0.8), false); } } // four funnels, black at the top
-    for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const m = mesh(g, new THREE.SphereGeometry(0.1, 16, 8, 0, 6.29, Math.PI / 2, Math.PI / 2), surf('#f4efe4', 'metalPaint', { side: THREE.DoubleSide }), -(3.1 + k * 0.78), 0.47, s * 0.4); m.scale.set(1.9, 0.6, 0.55); } // the lifeboats
-    rod(scene, P(1.75, 0, 0), P(1.9, 1.5, 0), 0.13, '#c8903c'); mesh(g, new THREE.CylinderGeometry(0.045, 0.035, 0.07, 14, 1, true), surf('#c8903c', 'metalPaint', { side: THREE.DoubleSide }), -1.83, 0.82, 0); for (const [l, z] of [[0.5, 0], [2.5, 0.45], [2.5, -0.45], [9, 0]]) rod(scene, P(l, l > 5 ? 1.2 : 0.05, z), P(1.89, 1.42, 0), 0.02, '#2a2422'); // the mast with the crow's nest
-    for (const s of [-1, 1]) mesh(g, new THREE.CylinderGeometry(0.03, 0.04, 0.06, 18), surf('#3a3e44', 'metalPaint'), -1.0, 0.03, s * 0.12); slab(g, 0.26, 0.05, 0.24, '#8a6238', 'woodPaint', -1.45, 0.025, 0); }
-  // the smuggler at the tip, the Sicarios on the railing
-  const p1 = P(0.2, 0.03, 0), rose = noGun(soldier(scene, p1.x, p1.z, a, 'smu', { y: p1.y, s: 13, ...IDLE }));
-  bend(rose, { hips: [0.02, 0.04], knees: [0.02, 0.05], out: 0.02, lean: 0.1, nod: -0.16, sink: 8.38 }); arm(rose, 0, [0.12, 0.14, 1], [0.1, 0.2, 1]); arm(rose, 1, [0.12, 0.14, -1], [0.1, 0.2, -1]);
-  const seat = (s, l, turnTo, ar, o) => { const p = P(l, 0.135, s * WID(l)), m = noGun(soldier(scene, p.x, p.z, a + s * turnTo, 'sic', { s: 13, ...IDLE })), U = m.box.max.y / 18; bend(m, { hips: [1.42, 1.3], knees: [1.35, 1.15], feet: [0.1, 0.1], out: 0.14, sink: 8.4, lean: 0.08, ...o }); m.group.position.y = p.y - 8.4 * U - 1.0 * U; m.group.updateMatrixWorld(true); ar.forEach((q, i) => q && arm(m, i, ...q)); return m; };
-  seat(-1, 0.52, 0.85, [[[0.3, -0.85, 0.35], [0.95, -0.35, -0.2]], [[-0.25, -0.95, -0.35], [0.1, -1, -0.1]]], { turn: 0.35, nod: -0.05 });
-  seat(1, 0.8, 0.8, [[[-0.25, -0.95, 0.35], [0.1, -1, 0.1]], [[0.3, 0.75, -0.6], [0.3, 1, -0.2]]], { turn: 0.1, nod: -0.1 });
-  for (let i = 0; i < 34; i++) { const t = R(0, 1), m = mesh(scene, new THREE.PlaneGeometry(0.42, 0.19, 6, 1), new THREE.MeshLambertMaterial({ map: cash, side: THREE.DoubleSide })), q = m.geometry.attributes.position, u = m.geometry.attributes.uv; for (let j = 0; j < q.count; j++) { q.setZ(j, Math.sin(q.getX(j) * 7) * 0.04); u.setX(j, u.getX(j) / 2); } m.geometry.computeVertexNormals(); m.position.copy(P(0.3 + t * 1.8, 0.24 + R(0, 0.3) + t * 0.14, R(-0.35, 0.35))); m.rotation.set(R(0, 6), R(0, 6), R(0, 6)); } // the wind takes the bills out of his coat
-  for (const s of [-1, 1]) for (let i = 0; i < 46; i++) { const t = i / 45, l = t * 2.6; const p = P(l + 0.2, 0, s * (WID(l) * 0.62 + t * 0.32)); A.sprite(scene, A.glowTex, V(p.x + R(-0.6, 0.6), R(0.1, 1.2) * (1 - t * 0.5), p.z + R(-0.6, 0.6)), R(1.2, 2.8), '#ffe8d8', 0.28, false); } // the bow wave
-  for (const [x, y, z, r] of [[-7, 12.2, -8, 0.3], [-9.4, 13.4, -14, -0.2], [-4.6, 14.6, -20, 0.1]]) for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.2), new THREE.MeshLambertMaterial({ color: '#f4ece2', side: THREE.DoubleSide })); m.position.set(x + s * 0.4 * Math.cos(r), y + 0.12, z); m.rotation.set(-1.1, 0, s * 0.4 + r); scene.add(m); } // gulls
-  light(scene, V(-3, Y + 2.5, 15), '#ffc890', 14, 22);
-  return { scene, cam: A.camera(V(0.5, Y + 1.9, 17.4), V(1.0, Y + 1.9, 6), 42), grade: { vig: 0.34, tint: '#ff9a60', tintA: 0.24, bloom: 0.3 } }; };
 
 /* the slap: after the well-known picture from the award show, played by two men of the game: the host in blue velvet reels to the left, the Sicario in his best black suit has just struck and looks back at him; behind them the golden arches of the stage (Bene 22.12.2026) */
 SC.cartel19 = () => { fac('#3b3b44');
@@ -541,5 +487,5 @@ tile('wikiCartel', 'cartel14', V(0.4, 4.6, 27), V(2.6, 0, 6), 50);
 tile('wikiKrasny', 'krasny11', V(-1.4, 4.8, 30), V(7, 0, -4), 56);
 tile('wikiFreedom', 'freedom9', V(1.4, 5.2, 37), V(0.2, 0, 12), 56);
 // the wiki's Krasny banner is the strip 392..952 of this 2560 x 1440 picture (horizon 214 px = 38.2 % below its top), scaled to 1920 x 420
-tile('bannerKrasny', 'krasny12', V(-4.4, 27 + 7.3, 24.5), V(-4.6, 0, 0), 53);
+tile('bannerKrasny', 'krasnyRoof', V(-4.4, 27 + 7.3, 24.5), V(-4.6, 0, 0), 53);
 Object.assign(H, { bend, lay, dress, cloth, signTex, rod6: rod, noGun6: noGun }); // for hero-defs14.js

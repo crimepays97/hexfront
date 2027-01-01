@@ -5,7 +5,9 @@ import { describe, expect, it, beforeAll, afterAll, onTestFinished } from "vites
 import { createRt as createMatch, workerPrice, townHolder, townValue, rtEntry, oilDemand, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
 // @ts-ignore
 import { cardPrice, FORT_CARDS } from "../public/rt-cards.js";
-import { HOUSE } from "../public/houses.js";
+import { HOUSE, goalOf } from "../public/houses.js";
+// @ts-ignore
+import { scoreModel } from "../public/console-view.js";
 
 // these tests want an empty field; the starting MG nests have their own tests below
 const createRt = (seed: number) => { const b = createMatch(seed, { city: false }); b.units.length = 0; return b; };
@@ -126,6 +128,18 @@ describe("real-time match: movement, middle, victory (E1)", () => {
     expect(b.winner).toBe(1);
     expect(strength(b).town).toEqual([4, 9]);
     expect(strength(b).total).toEqual([4, 9]);
+  });
+  it("the new Classic has no time limit: it goes on past 30 minutes until someone reaches the goal; its clock counts up", () => {
+    const b: any = createMatch(7, { factions: ["aegis", "krasny"], probe: true, alt: true });
+    const step = () => { b.hold = null; rtStep(b); }; // no pause for the situation cards here
+    b.units = []; b.town = [4, 9]; b.tick = RT.timeLimit - 1;
+    for (let i = 0; i < 5; i++) step();
+    expect([b.over, b.tick]).toEqual([false, RT.timeLimit + 4]);
+    b.tick = 2 * RT.timeLimit; b.town = [4, goalOf(b)]; step();
+    expect([b.over, b.winner]).toEqual([true, 1]);
+    const m = (played: number) => scoreModel({ lang: "de", me: 0, alive: [0, 0], alt: true, played, timeLeft: 0 } as any);
+    expect(m(0)).toMatchObject({ time: "0:00", urgent: false, timeAria: "Spielzeit" });
+    expect(m(65.9).time).toBe("1:05"); expect(m(3725).time).toBe("62:05");
   });
   it("deterministic: the same log gives the same result (server and browser agree)", () => {
     const mk = () => {
