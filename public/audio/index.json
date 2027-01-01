@@ -309,6 +309,14 @@
    ]
   },
   {
+   "file": "heal-beam.wav",
+   "bytes": 256044,
+   "seconds": 4,
+   "usedBy": [
+    "heal-sfx.js"
+   ]
+  },
+  {
    "file": "heli-rotor.wav",
    "bytes": 705644,
    "seconds": 8,

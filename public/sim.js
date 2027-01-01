@@ -130,7 +130,7 @@ export const UNITS = {
   bik: { fuel: 0.15, c: 100000, hp: 350, d: 115, r: 300, s: 130, cd: 0.1, rad: 9, noAir: 1, armor: 1, light: 1, bike: 1, passes: 1, foot: 1, see: 875, look: 656 }, // see: a set sight for picking the man to charge; he opens the throttle 25 % earlier than before (Bene 23.12.2026, V664: see 700 -> 875, look 525 -> 656)
   // Field ambulance (special unit of Aegis, docs/packages/spezialeinheiten-krasny-aegis-aurora.md): no weapon. Every own unit within r (vehicles and emplacements too) gets `heal` HP per second back
   // (`healStep`, never stacked). It follows the own army and stands in its middle (`supportStep`). `look`: how far it clears the fog (a truck sees little).
-  med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, look: 720 },
+  med: { fuel: 0.4, c: 280000, hp: 450, d: 0, r: 700, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, heal: 20, targets: 2, look: 720 },
   // Radar truck (special unit of AURORA): no weapon. Its radar (public/radar.js) reaches r; a beam sweeps round and whatever enemy it crosses shows up as a ping for the owner, fog or not (drawing only).
   rad: { fuel: 0.2, c: 180000, hp: 350, d: 0, r: 1400, s: 80, cd: 1, rad: 11, noAir: 1, armor: 1, light: 1, noEnd: 1, support: 1, radar: 1, look: 720 },
   // Spawn truck (Bene 26.12.2026, only in the new "Classic", every faction but Nunca Voltar): no weapon. It follows the army and can be set up as a second spawn point (spawn-truck.js). r: the distance an enemy must keep.
@@ -2743,23 +2743,35 @@ function supportStep(b, u, d, fast, dt) {
   u.a = walkOn(b, u, wx * sp, wy * sp, null, dt);
 }
 
-/** The ambulance heals every own unit within its range `heal` HP per second: vehicles, aircraft and emplacements too; not itself, not what is still being built or in the base.
- *  Never stacked: with several ambulances in reach a unit gets the 20 once (`u.hlt` marks the tick, the client draws from it). */
+/** May the ambulance m heal u? Vehicles, aircraft and emplacements too; not itself, not what is still being built or in the base. */
+const healable = (m, u, reach) => u && u !== m && !u.hq && u.team === m.team && !u.dead && !u.home && u.hp > 0 && u.hp < u.mh && !(u.cons > 0) && !u.empty && len(u.x - m.x, u.y - m.y) <= reach;
+/** The ambulance heals up to `targets` wounded own units at once, `heal` HP per second each (Bene 01.01.2027, new Classic; the older modes still heal everybody in range).
+ *  It stays with a unit until that is whole or out of range (`u.hl` = their ids, the client draws the beams from it), then takes the next: first who stands before it, there the worst wounded.
+ *  Never stacked: what one ambulance heals the others leave alone (`u.hlt` marks the tick). */
 function healStep(b, dt) {
   for (const u of b.units) { // Kampfsanitäter: infantry that has not been hit for 5 s regenerates 3 HP/s
     if (u.t !== "sol" || u.dead || u.home || u.hp >= u.mh || u.hp <= 0 || !b.research?.[own(u)]?.sanis || b.tick - (u.ht ?? -1e9) < SANIS.ticks) continue;
     u.hp = Math.min(u.mh, u.hp + SANIS.hp * dt);
   }
-  for (const m of b.units) {
-    const d = UNITS[m.t];
-    if (!d.heal || m.dead || m.home || m.hp <= 0 || m.empty || m.cons > 0) continue;
-    for (const u of b.units) {
-      if (u === m || u.hq || u.team !== m.team || u.dead || u.home || u.hp <= 0 || u.cons > 0 || u.empty || u.hlt === b.tick) continue;
-      const lz = b.research?.[own(m)]?.lazarett; // Feldlazarett: half as much again (30 instead of 20 HP/s), range +100
-      if (u.hp >= u.mh || len(u.x - m.x, u.y - m.y) > d.r + (lz ? LAZ.range : 0)) continue;
-      u.hp = Math.min(u.mh, u.hp + d.heal * (lz ? LAZ.heal : 1) * dt);
-      u.hlt = b.tick;
+  const meds = b.units.filter((m) => UNITS[m.t].heal && !m.dead && !m.home && m.hp > 0 && !m.empty && !(m.cons > 0)), taken = new Set();
+  if (!meds.length) return;
+  const work = meds.map((m) => {
+    const d = UNITS[m.t], r = b.research?.[own(m)], lz = r?.lazarett; // Feldlazarett: half as much again (30 instead of 20 HP/s), range +100
+    return { m, max: r?.spot ? d.targets : Infinity, rate: d.heal * (lz ? LAZ.heal : 1), reach: d.r + (r?.spot ? rangeUp(m) : 0) + (lz ? LAZ.range : 0), list: [] };
+  });
+  for (const w of work) for (const id of w.m.hl ?? []) { // all keep what they have before anybody takes something new
+    const u = b.units.find((o) => o.id === id);
+    if (!taken.has(id) && healable(w.m, u, w.reach)) { taken.add(id); w.list.push(u); }
+  }
+  for (const { m, max, rate, reach, list } of work) {
+    if (list.length < max) {
+      const dir = m.team === 0 ? 1 : -1, back = (u) => ((u.x - m.x) * dir < 0 ? 1 : 0);
+      const more = b.units.filter((u) => !taken.has(u.id) && healable(m, u, reach));
+      if (more.length > max - list.length) more.sort((p, q) => back(p) - back(q) || p.hp / p.mh - q.hp / q.mh || p.id - q.id);
+      for (const u of more.slice(0, max - list.length)) { taken.add(u.id); list.push(u); }
     }
+    for (const u of list) { u.hp = Math.min(u.mh, u.hp + rate * dt); u.hlt = b.tick; }
+    if (max < Infinity && list.length) m.hl = list.map((u) => u.id); else if (m.hl) delete m.hl;
   }
 }
 

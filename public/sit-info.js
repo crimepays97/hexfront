@@ -6,7 +6,7 @@ import { RT, oilRate } from './rt.js';
 import { BOON, PLAZA } from './plaza.js';
 import { boonPic, boonRow, boonTitle } from './boons.js';
 import { BOSS } from './sim.js';
-import { HOUSE } from './houses.js';
+import { HOUSE, takeSecs } from './houses.js';
 import { pointsMult } from './probe.js';
 import { boonHouseKey, boonName, clock, sitName, sitSay } from './situation-ui.js';
 
@@ -72,13 +72,13 @@ export function sitInfo(b, me, { key, owner, own, goal }, lang) {
   const free = owner !== null && owner < 0 && key !== 'square', who = free ? `<div class="mi-who mi-free">${t.nobody}</div>` : owner === null ? `<div class="mi-who">${t.pick}</div>` : `<div class="mi-who ${foe ? 'mi-foe' : 'mi-me'}">${foe ? t.foe : t.mine}</div>`, sheet = (pic, say, title) => ({ card: 'sit', title, lang, sheet: `${pic}${who}<p class="mi-p">${say}</p>${rows.join('')}` });
   if ((key === 'hosp' || key === 'bazaar') && b.boon) { // a house: its model turns in the window (site-model.js), in the view of the cards of the buildings
     add(...(key === 'hosp' ? [t.heals[free ? 2 : foe ? 1 : 0], `${BOON.heal} ${t.ps}`] : [t.cheaper[free ? 2 : foe ? 1 : 0], `−${pc(BOON.cheap)} %`])); add(t.secs, t.hold);
-    if (goal?.k !== undefined && foe) { const h = b.hz, by = h.ct[goal.k]; add(t.takeH, `${h.need?.[goal.k] ?? HOUSE.secs} s`); if (by >= 0 && h.cs[goal.k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[goal.k] / (h.need?.[goal.k] ?? HOUSE.secs)) * 100)} %`); } // chosen as a goal (goal-pick.js)
+    if (goal?.k !== undefined && foe) { const h = b.hz, by = h.ct[goal.k]; add(t.takeH, `${takeSecs(b, goal.k)} s`); if (by >= 0 && h.cs[goal.k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[goal.k] / takeSecs(b, goal.k)) * 100)} %`); } // chosen as a goal (goal-pick.js)
     const model = { key: key === 'hosp' ? 'hospital' : key, fac: null, level: 1, foe: false };
     return { card: key, site: true, build: true, lang, model, title: boonName(key, l), html: `<div class="ct-name">${boonName(key, l)}</div>${who}${rows.join('')}` };
   }
   const bk = boonHouseKey(key), hk = goal?.k ?? -1;
   if (bk) { // another bonus house (boons.js): what it gives, how many of them the side holds, how long it takes
-    const n = owner >= 0 && owner !== null ? Math.max(1, b.boon?.[owner]?.n?.[bk] ?? 1) : 1, h = b.hz, k = hk >= 0 ? hk : h.bon.indexOf(bk), need = h.need?.[k] ?? HOUSE.secs, by = h.ct[k];
+    const n = owner >= 0 && owner !== null ? Math.max(1, b.boon?.[owner]?.n?.[bk] ?? 1) : 1, h = b.hz, k = hk >= 0 ? hk : h.bon.indexOf(bk), need = takeSecs(b, k), by = h.ct[k];
     add(...boonRow(bk, l, n)); if (n > 1) add(t.houses.split(' ')[0], n); if (foe) { add(t.takeH, `${need} s`); if (by >= 0 && h.cs[k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[k] / need) * 100)} %`); } add(t.secs, t.hold);
     return { card: 'sit', title: boonTitle(bk, l), lang, sheet: `<div class="mi-pic" style="background-image:url(${boonPic(bk, true)})"></div>${who}${rows.join('')}` };
   }
@@ -87,7 +87,7 @@ export function sitInfo(b, me, { key, owner, own, goal }, lang) {
     return { card: 'sit', title: t.block, lang, sheet: `${who}${rows.join('')}` };
   }
   if (key === 'house') { // an ordinary house as the goal of "conquer" (conquer.js): what it pays and how long it takes
-    const h = b.hz, k = goal.k, by = h.ct[k], need = h.need?.[k] ?? HOUSE.secs, gift = h.bon?.[k]; if (gift) add(...boonRow(gift, l)); add(t.pays, `${num(h.val[k])} / ${HOUSE.every} s`); add(t.takeH, `${need} s`); if (by >= 0 && h.cs[k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[k] / need) * 100)} %`);
+    const h = b.hz, k = goal.k, by = h.ct[k], need = takeSecs(b, k), gift = h.bon?.[k]; if (gift) add(...boonRow(gift, l)); add(t.pays, `${num(h.val[k])} / ${HOUSE.every} s`); add(t.takeH, `${need} s`); if (by >= 0 && h.cs[k] > 0) add(t.taking[by === me ? 0 : 1], `${Math.floor(Math.min(1, h.cs[k] / need) * 100)} %`);
     return { card: 'sit', title: gift ? boonTitle(gift, l) : t.house, lang, sheet: `${who}${rows.join('')}` };
   }
   if (key === 'square' && owner < 0) { // nobody holds it: how to take it

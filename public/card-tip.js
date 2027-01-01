@@ -57,7 +57,7 @@ function plainStats(key, research, faction, level) {
   if (fl > 1) s.hp = Math.round(s.hp * FORT_LV[fl].hp);
   s.hp *= facMods(faction).hp;
   if (UNITS[key]?.fuel) s.fuel = fuelOf(key, faction, research); // a shared unit can burn more in one faction
-  if (key === 'med' && research.lazarett) s.range += LAZ.range; // the field hospital widens the healing circle (healStep in sim.js)
+  if (key === 'med' && research.lazarett) s.range += LAZ.range; // the field hospital widens the healing range (healStep in sim.js)
   if (research.walze && ['zar', 'btr', 'lob', 'bab'].includes(key)) s.fuel *= 1.25; // the oil steamroller also burns more (fuelMul in rt.js)
   s.penVal = penOf(key); // Durchschlag: cancels that much Panzerung of the target (Bene 23.12.2026)
   s.armorVal = armorOf(key) + paxArmor(research, key); // armour is taken off every hit (tier II 5, III 10, IV 20; at least 1 damage gets through); only Pax Mafiosa adds to it
@@ -110,7 +110,7 @@ const DESC = {
   de: {
     uzi: 'Der eine arbeitslose Homie.',
     rek: 'Kanonenfutter: {men} Mann je Karte, schlecht ausgerüstet, aber mit AK-47. Weniger Leben, Reichweite und Schaden als der Sturmsoldat und langsamer am Abzug.',
-    med: 'Alter Sanitätswagen: heilt alle eigenen Einheiten und Stellungen in seinem Kreis um {heal} Leben pro Sekunde. Greift nie an.',
+    med: 'Alter Sanitätswagen: heilt {who} um je {heal} Leben pro Sekunde. Bleibt hinter deinen Leuten, greift nie an.',
     spw: "Fahrbarer Spawnpunkt: fährt deiner Armee hinterher, höchstens bis zur Feldmitte. Aufgebaut kommen neue Einheiten aus Tier I und II dort heraus statt in der Basis. Ohne Waffe, hält wenig aus, und aufgebaut sieht ihn der Gegner.",
     rad: 'Radarwagen mit Satellitenschüssel: ein Drehstrahl zeigt dir Gegner im Umkreis als Ping, auch im Nebel. Greift nie an.',
     bik: 'Fährt mit Vollgas an Infanterie vorbei und schlägt mit der Machete zu: ein Treffer, ein Kopf weniger. Dreht im Bogen und kommt wieder. Gegen Fahrzeuge machtlos.',
@@ -170,7 +170,7 @@ const DESC = {
   en: {
     uzi: 'Street Level OG.',
     rek: 'Cannon fodder: {men} men per card, poorly kitted, but with the AK-47. Less health, range and damage than the assault trooper, and slower on the trigger.',
-    med: 'Old field ambulance: heals every own unit and emplacement in its circle by {heal} HP per second. Never attacks.',
+    med: 'Old field ambulance: heals {who} by {heal} HP per second each. Stays behind your troops, never attacks.',
     spw: "Mobile spawn point: drives behind your army, at most to the middle of the field. Once set up, new units of tier I and II come out there instead of at the base. No weapon, fragile, and the enemy sees it once it is set up.",
     rad: 'Radar truck with a satellite dish: a sweeping beam shows enemies in range as pings, fog or not. Never attacks.',
     bik: 'Full throttle past the infantry, one machete blow, one head less. Swings out in an arc and comes back. Helpless against vehicles.',
@@ -233,7 +233,7 @@ const DESC = {
 function descVals(key, research, faction, s, l) {
   const spot = research.spot, n = (v) => fmt(v, l);
   if (key === 'rek') return { men: (research.wehr ? REK.offWehr : REK.off).length };
-  if (key === 'med') return { heal: n(UNITS.med.heal * (research.lazarett ? LAZ.heal : 1)) };
+  if (key === 'med') return { who: spot ? (l === 'de' ? `bis zu ${UNITS.med.targets} verwundete Einheiten oder Stellungen in Reichweite gleichzeitig` : `up to ${UNITS.med.targets} wounded units or emplacements in range at once`) : l === 'de' ? 'alle eigenen Einheiten und Stellungen in seinem Kreis' : 'every own unit and emplacement in its circle', heal: n(UNITS.med.heal * (research.lazarett ? LAZ.heal : 1)) };
   if (key === 'gur') return { speed: kmh(s.speed, l), horse: n(Math.round(s.hp * (1 - MOUNT.rider))) };
   if (key === 'mol') return { secs: n(FIRE.secs), dps: n(FIRE.dps) };
   if (key === 'grb') return { dig: metres(TUN.dig * (research.stuetz ? 1.5 : 1), l, true) };
@@ -281,7 +281,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   if (key === 'med' || key === 'rad') { // no weapon: the tip shows what the truck does instead of a damage of 0
     const de = l === 'de', u = UNITS[key];
     return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-desc">${esc(descText(key, l, research, faction, s))}</div>` +
-      (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${fmt(u.heal * (research.lazarett ? LAZ.heal : 1), l)} ${de ? 'Leben/s' : 'HP/s'}`, undefined, 'heal') : row('Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`, undefined, 'radar')) +
+      (key === 'med' ? row(de ? 'Heilung' : 'Healing', `${fmt(u.heal * (research.lazarett ? LAZ.heal : 1), l)} ${de ? 'Leben/s' : 'HP/s'}`, undefined, 'heal') + (research.spot ? row(de ? 'Heilt gleichzeitig' : 'Heals at once', de ? `${u.targets} Einheiten` : `${u.targets} units`, undefined, 'heal') : '') : row('Radar', de ? `Umdrehung alle ${RADAR.period} s` : `a turn every ${RADAR.period} s`, undefined, 'radar')) +
       up(t.hp, 'hp') + armor() + up(t.range, 'range') + up(t.speed, 'speed') + row(t.oil, `${fmt(s.fuel, l)} ${t.unitOil}`, undefined, 'oil') + row(t.targets, de ? 'greift nie an' : 'never attacks', undefined, 'ground');
   }
   if (key === 'spw') { // no weapon: what it does as a spawn point

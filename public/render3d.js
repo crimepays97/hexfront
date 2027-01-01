@@ -66,6 +66,7 @@ import { createNukeFx } from './nuke-fx.js';
 import { createFalloutFx } from './fallout-fx.js';
 import { createBombFx } from './bomb-fx.js';
 import { createMolotovFx } from './molotov-fx.js';
+import { createHealFx } from './heal-fx.js'; // the beams of the ambulance
 import { attachFlames, flamesBegin, flamesEnd, flamesSetHq, flameFire, flamePuff } from './flame-kit.js'; // one flame look for every fire (docs/packages/aaa-grafik/feuer.md)
 import { createRocketFx } from './rocket-fx.js';
 import { GUN_LENGTH } from './model-heli.js';
@@ -573,7 +574,7 @@ export function createRenderer(cv, opts) {
   let cityG = null;
   // the town is built per theme as well: rebuilt when the theme changes
   const sameTown = (a, b) => a.length === b.length && a[0].x === b[0].x && a[0].y === b[0].y && a[a.length - 1].x === b[b.length - 1].x && a[a.length - 1].seed === b[b.length - 1].seed;
-  function syncCity(city, tick, PT, dt, dc, hz, hk, me, nukes) {
+  function syncCity(city, tick, PT, dt, dc, hz, hk, me, nukes, boon) {
     const zoned = dressOutpost(city), ost = city?.$map?.style === 'ost'; forceScenery(zoned ? 'outpost' : ost ? 'ost' : null); // the large map: its houses are drawn like a town, always in the style Outpost
     const drawn = city?.$map, key = city && city.length && (!drawn || zoned || ost) ? city : null, sk = MAP.id;
     ground.renderOrder = drawn ? GROUND_ORDER : 0; // a drawn map paints its ground: sand, paint, then everything that lies on it
@@ -586,7 +587,7 @@ export function createRenderer(cv, opts) {
     if (cityKey !== key) { cityKey = key; repaint(); } // the ground of the town is part of the ground texture
     if (cityG) cityG.sync(dc); // the decoration the vehicles have flattened
     (river ??= createOutpostRiver(ZG)).sync(city, performance.now());
-    if (cityG) cityG.flags(hz, hk, me, performance.now(), current); // who holds which house
+    if (cityG) cityG.flags(hz, hk, me, performance.now(), current, boon); // who holds which house
     const puff = PT && ((c, d) => { // a falling house throws dust out at its foot and a cloud up above it (picture only)
       if (ostFx && c.ost !== undefined && MAP.id === 'ost') { ostFx.dust(c); return; } // the world Ost: a cloud with real depth instead
       const n = Math.min(6, Math.ceil(d * 150 * (dt || 0.016))), w = c.hw + 20, h = c.hh + 20;
@@ -817,6 +818,7 @@ export function createRenderer(cv, opts) {
   const shells = new Map();
   /** Builds the shaders of an effect that is not visible yet, in the background: the bomb falls for 5 s, by then they are ready (else the picture froze at the blast). */
   function warmUp(o) { const t = renderer.getRenderTarget(); try { renderer.setRenderTarget(composer.readBuffer); renderer.compileAsync(o, camera, scene).catch(() => {}); } catch { /* built at the blast then */ } renderer.setRenderTarget(t); }
+  const healFx = createHealFx(dyn, WS), healAt = (u, truck) => { const e = unitMap.get(u); return e ? e.group.position.clone().setY(e.group.position.y + (truck ? 25 : U[u.t]?.air ? 0 : u.t === 'sol' ? 9 : 11) * Q * WS * USC) : null; }; // from the roof of the truck to the middle of the unit (its group is hidden while far-batch.js draws it)
   const crateFx = createCrateFx(dyn), racketFx = createRacketFx(dyn), strikeFx = createStrikeFx(dyn), gunshipFx = createGunshipFx(dyn), nukeFx = createNukeFx(dyn, warmUp), falloutFx = createFalloutFx(dyn), molotovFx = createMolotovFx(dyn, f2w); // the fire of the Molotov thrower (molotov-fx.js)
   attachFlames(dyn, { hq: HQ.on, skip: () => PERF.on }); // the flames of every fire: one instanced mesh, empty (and not drawn) while nothing burns or in the performance mode
   const flameAt = (x, y, h, size, power, dt) => { if (!PERF.on) { const p = f2w(x, y, h); flameFire(p.x, p.y, p.z, size * WS, power, dt); shot.burn(p, size, power, dt); } }; // a fire at a field point: size = radius of its foot (field units), power 1 = a wreck
@@ -1652,7 +1654,7 @@ export function createRenderer(cv, opts) {
       radarFx.update(st.radar?.trucks || [], st.radar?.pings || [], now);
       if (ring2) setRing(ringSight, ring2.x, ring2.y, ring2.r); else ringSight.visible = false; // sight of the selected unit, fainter
       if (roomSt?.scene) roomSt.scene.frame({ ...st, running: roomSt.running }, now);
-      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME, st.nukes); syncPlaza(st.plaza, st.ME); syncPosts(roomSt ? null : st.posts ?? null, st.ME === 1 ? [current.enemy, current.own] : [current.own, current.enemy], now); syncTracks(st.TR || [], now); stepLights(now);
+      if (!roomSt) syncCity(st.city, st.ctick, PT, dt, st.dc, st.hz, st.hk, st.ME, st.nukes, st.boon); syncPlaza(st.plaza, st.ME); syncPosts(roomSt ? null : st.posts ?? null, st.ME === 1 ? [current.enemy, current.own] : [current.own, current.enemy], now); syncTracks(st.TR || [], now); stepLights(now);
       syncDecals(CR, WR, st.ctick || 0); fallWrecks(decals, st.ctick || 0, PT, dt, WS, (airLift() - HELI_UP) / WS, planeLift(airLift() / WS, CENTRE)); deaths.step(st.ctick || 0, PT, st.cue); syncCorpses(PERF.on ? [] : CP, ME, now); syncFog(st.fog || null, st.lang || 'de', now, ME); // performance mode: no bodies and no blood pools
       glowBeams.count = coreBeams.count = smokeBeams.count = rocketBeams.count = 0;
       { const o = f2w(0, 0), at = st.fogAt; shot.veilAt = at ? (x, y) => at(x, y) > 0.3 : null; shot.veil = at ? (x, z) => at((x - o.x) / WS, (z - o.z) / WS) > 0.3 : null; } // 0.3: the units have begun to fade there
@@ -1669,6 +1671,7 @@ export function createRenderer(cv, opts) {
       for (const l of debris.update(dt, now)) if (PT.length < 520) for (let i = 0; i < (l.big ? 5 : 2); i++) PT.push({ x: l.x + (Math.random() - 0.5) * 14, y: l.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 8, h: 4, vh: 14 + Math.random() * 16, l: 0.9, m: 0.9, s: l.big ? 22 : 12, c: '201,176,135' }); // a puff of dust where a piece first hits the ground
       debris.landed.length = 0;
       syncFlames(S.ph === 'bat' ? S.fl : null);
+      healFx(S.ph === 'bat' ? L || [] : [], now, dt, healAt);
       syncSites(S.ph === 'bat' ? S.sites : null, PT, dt);
       syncShells(S.sh || [], S.ph === 'bat');
       syncAscend(S.ph === 'bat' ? S.up || [] : [], ME, now, (a, c, q) => { beam(glowBeams, a, c, 9 * q * WS, rgb('120,230,255')); });

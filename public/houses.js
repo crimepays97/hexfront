@@ -41,6 +41,8 @@ export function houseSecs(h, city) {
   const need = h.mem.map((l) => { const s = l.map((i) => city[i].secs).filter((v) => v > 0); return s.length ? Math.max(...s) : null; });
   if (need.some((v) => v !== null)) h.need = need;
 }
+/** Seconds the other side has to stand alone at house k now: its own time (h.need) or the usual one, and longer while its holder has the citadel (boons.js guard). Every rule and every display asks here. */
+export const takeSecs = (b, k) => (b.hz.need?.[k] ?? HOUSE.secs) + (b.boon?.[b.hz.own[k]]?.guard ?? 0);
 /** The target of a match on these houses (`h`: what makeHouses returns). */
 export const houseTarget = (h) => Math.max(HOUSE.goal.step, Math.round((h.val.reduce((a, v) => a + v, 0) * HOUSE.goal.per) / HOUSE.goal.step) * HOUSE.goal.step);
 
@@ -129,7 +131,7 @@ export function houseStep(b, ev) {
       if ((h.inside && h.inside.some((ins) => ins?.k === k)) || recAt(b, k)) { h.cs[k] = 0; h.ct[k] = -1; continue; } // the Cartel boss sits inside (Bene 19.12.2026): the house can only be destroyed, not taken
       if (h.ct[k] !== t) { h.ct[k] = t; h.cs[k] = 0; }
       h.cs[k] += dt;
-      const need = h.need?.[k] ?? HOUSE.secs; // need: a building with a time of its own (plaza.js). // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
+      const need = takeSecs(b, k); // a building with a time of its own (plaza.js), the garrison of the citadel. // Hausbesitzer-Pakt: 4.5 s against its owner, 2 s for him
       if (h.cs[k] >= need - 1e-6) {
         const was = h.own[k], boom = was === 1 - t ? sitTrap(b, was) : 0;
         if (boom) { // situation card "Sprengfalle": the house blows up under who takes it and belongs to nobody

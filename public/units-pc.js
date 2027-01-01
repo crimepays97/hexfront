@@ -4,7 +4,7 @@ import { UI } from './ui-scale.js';
 const W = 1196, H = 694; // the layer as drawn; a larger window scales it as a whole
 const EDGE = 20; // free rim right of and below an open page
 const line = (d) => `<svg class="fc-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const STRIKE = line('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>');
+export const STRIKE = line('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>');
 const DUEL = line('<path d="M4 4l12 12M20 4L8 16M13.5 18.5l5-5M5.5 13.5l5 5M16.5 16.5l3.5 3.5M7.5 16.5L4 20"/>');
 const FLAG = line('<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>');
 
@@ -13,9 +13,7 @@ function list(land, o, de) {
   const row = (attr, icon, name, sub = '', color = '') => `<button type="button" class="um-row" ${attr}${color ? ` style="--ic:${color}"` : ''}>${icon}<span>${name}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const page = (p, color) => row(`data-go="${p}"`, o.logo(p), o.label(p), '', color);
   const facs = o.pages.filter(o.isFac).map((p) => page(p, o.colorOf(p))).join('');
-  const know = row('data-go="common"', o.logo('common'), de ? 'Allgemein' : 'General', de ? 'Befestigungen, Häuser der Stadt' : 'Emplacements, houses of the town')
-    + row('data-go="common" data-at="tac"', STRIKE, de ? 'Taktikschläge' : 'Tactical strikes', o.strikes)
-    + page('cards');
+  const know = page('common') + page('tac') + page('cards');
   const tools = page('shop') + row('data-do="duel"', DUEL, de ? 'Duell-Simulator' : 'Duel simulator') + row('data-do="flag"', FLAG, de ? 'Flaggen-Designer' : 'Flag designer');
   land.innerHTML = `<h3>${de ? 'Fraktionen' : 'Factions'}</h3>${facs}<h3>${de ? 'Nachschlagen' : 'Reference'}</h3>${know}<h3>${de ? 'Werkzeuge' : 'Tools'}</h3>${tools}`;
 }
@@ -82,7 +80,7 @@ export function dressUnitsPc(el, start, o) {
       shown = fac ? pg : null;
       el.classList.toggle('um-full', !!fac);
       el.classList.toggle('um-panel', !!p);
-      for (const r of land.querySelectorAll('.um-row[data-go]')) if (r.dataset.go === p && !r.dataset.at) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
+      for (const r of land.querySelectorAll('.um-row[data-go]')) if (r.dataset.go === p) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
       fit();
       el.style.setProperty('--fc', p ? o.colorOf(p) : '#4fb35c');
       mark.hidden = !p; secs.hidden = !fac; tabs.hidden = !fac;

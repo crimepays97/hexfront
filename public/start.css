@@ -697,3 +697,19 @@ body:has(#start) #stage .sg-w{max-height:calc(100vh - var(--mb-h,92px) - 232px)}
 #units .um-k.um-sk.um-fitted::after{height:62%}
 @media (min-width:761px){#units .um-tiles{grid-template-columns:repeat(12,1fr)}#units .um-tile{grid-column:span 3}#units .um-tile.um-wide{grid-column:span 4}} /* "for everyone", situation cards and workshop share one row */
 #units .um-k.um-sk>span{flex:0 0 100%}
+/* command center (Bene 01.01.2027): who can use a strike, and the buildings to take with their bonus */
+#units .um-pic{position:relative}#units .um-k>.um-pic{position:absolute}
+#units .um-facs{position:absolute;left:8px;top:8px;display:flex;gap:5px;z-index:1}
+#units .um-facs i{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:rgba(12,13,14,.78);color:var(--c)}
+#units .um-facs i svg{width:24px;height:24px}
+#units#units .um-take{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
+#units#units .um-take .um-c{display:block;margin:0;padding:8px 12px}#units#units .um-take .um-pic{aspect-ratio:3/2;margin:-4px -8px 4px;background-size:contain;-webkit-mask-image:none;mask-image:none}#units#units .um-take .ct-name{font-size:16px;padding-bottom:4px;margin-bottom:5px}
+#units .um-gift{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center;margin:2px 0 6px}
+#units .um-gift i{grid-row:span 2;color:#ffcc55;line-height:0}#units .um-gift svg{width:28px;height:28px;fill:currentColor}
+#units .um-gift b{font-size:18px;line-height:22px}#units .um-gift small{font-size:13px;line-height:17px;color:#c9c5b8}
+#units#units .um-page:is(.um-f-common,.um-f-tac){padding-top:12px}
+#units#units .um-f-tac .um-g{grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:12px}
+#units#units .um-f-tac .um-c{padding:8px 13px 10px}#units#units .um-f-tac .um-pic{aspect-ratio:16/9;margin:-8px -13px 4px;background-position:50% 30%}
+#units#units .um-f-tac .ct-name{font-size:17px;padding-bottom:4px;margin-bottom:5px}#units#units .um-f-tac :is(.ct-desc,.ct-note){font-size:13px;line-height:1.35}#units#units .um-f-tac .um-facs i{width:26px;height:26px}#units#units .um-f-tac .um-facs i svg{width:20px;height:20px}
+#units.um-pc .um-k[data-k="tex"]:not(.um-sk)>.um-kn{white-space:normal;font-size:12.5px;line-height:14px}
+#stage .sg-s>.sg-m:first-child{margin-top:0;padding-top:0;border-top:0} /* a building without a price: no empty line above its values */

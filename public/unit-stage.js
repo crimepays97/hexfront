@@ -34,7 +34,7 @@ export const STAGE = {
   bik: { d: 700, loop: 9, foe: 'men' },
   flak: { d: 700, foe: 'air' },
   nar: { d: 700, loop: 14 }, smu: { d: 500, loop: 9 }, bmb: { d: 900, loop: 9, yaw: 0.75 },
-  med: { ally: 1, pin: 1, loop: 30 }, rad: { loop: 30 }, spw: { pin: 1, loop: 30 },
+  med: { ally: 1, pin: 1, loop: 15, yaw: -0.35 }, rad: { loop: 30 }, spw: { pin: 1, loop: 30 },
 };
 const FOE = { t: 'med' }; // armoured, so every weapon may aim at it, and without a gun of its own
 
@@ -81,7 +81,7 @@ export const SHOW = {
     SHOW.me = men[0]; SHOW.foes = []; SHOW.pinned = cfg.pin ? [men[0]] : [];
     for (const u of men) if (HELIS.has(u.t)) u.calm = true; // no jolt of the whole airframe on every shot: that close it reads as a shaking camera
     const d = cfg.d ?? stageRange(b, men[0]);
-    if (cfg.ally) { const a = put({ t: 'kol', team: 0, x: x + 150, y: y - 60 }); a.hp = a.mh * 0.3; SHOW.pinned.push(a); }
+    if (cfg.ally) { const a = put({ t: 'kol', team: 0, x: x + 190, y: y - 95 }); a.hp = a.mh * 0.42; SHOW.pinned.push(a); const h = put({ t: 'hmr', team: 0, x: x + 200, y: y + 60 }); h.hp = h.mh * 0.42; SHOW.pinned.push(h); } // two patients: it heals two at once
     else if (cfg.foe === 'men') for (const [ox, oy] of [[0, 0], [60, 45], [110, -40]]) SHOW.foes.push(put({ t: 'sol', w: 'ak', team: 1, x: x + d + ox, y: y + oy }));
     else if (key !== 'rad' && key !== 'spw') SHOW.foes.push(put({ ...(cfg.foe === 'air' ? { t: 'dro' } : FOE), team: 1, x: x + d, y })); // 'air': only aircraft can be aimed at
     for (const p of SHOW.pinned) { p.px = p.x; p.py = p.y; }

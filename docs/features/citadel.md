@@ -11,10 +11,10 @@ Eine zweite Karte für den Classic, die nicht aus gleichmäßig verteilten Häus
 | Feld | 20.000 × 10.000 (588 × 294 m) | 20.400 × 6.100 (600 × 179 m) |
 | Häuser | 258 | 270 |
 | Punkte zum Sieg | 12.000 | 12.500 |
-| Gebäude mit Bonus | Krankenhaus +1 HP/s, Kesselhaus +2 Öl/s, 2 Basarhallen je −10 % auf alle Einheiten | Krankenhaus, Basarhalle |
+| Gebäude mit Bonus | Krankenhaus +1 HP/s, Kesselhaus +2 Öl/s, 2 Basarhallen je −10 % auf alle Einheiten, Zitadelle: Gegner brauchen je Haus 3 s länger (`citadel-garnison.md`) | Krankenhaus, Basarhalle |
 | Posten | ein großer Funkturm (deckt etwa 80 % der Karte auf, 120 s allein halten) | 2 Tankstellen, 2 Funkmasten, ein großer Funkturm |
 
-Einnahmezeiten und Boni sind die der übrigen Karten, es gibt keine eigene Regel.
+Einnahmezeiten und Boni sind die der übrigen Karten. Dazu kommt seit 01.01.2027 die Garnison der Zitadelle.
 
 ## Spielertext
 Deutsch und Englisch: „Citadel“. Das Kartenmenü zeigt Größe, Häuser, Punkte zum Sieg und die Gebäude mit ihren Boni aus den Spielwerten.

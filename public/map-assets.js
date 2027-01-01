@@ -96,7 +96,7 @@ add('plaza', 'low', [
 ], { snap: true });
 add('plaza', 'wall', [['archway', 'Torbogen', 'Archway', 200, 100, { boxes: [[-71, 0, 50, 60], [71, 0, 50, 60]] }], ['sabreGate', 'Säbeltor', 'Gate of sabres', 600, 100, { boxes: [[-250, 0, 96, 92], [250, 0, 96, 92]] }]], { snap: true });
 // the citadel and its statues (monument-models.js): all rulers are invented
-model('public', [['citadel', 'Große Zitadelle', 'Great citadel', 1200, 1000, 6, [250, 276, 60, 30]]]);
+model('public', [['citadel', 'Große Zitadelle', 'Great citadel', 1200, 1000, 6, [250, 276, 60, 30]]]); A.citadel.boon = 'citadel'; // whoever holds it: boons.js
 add('plaza', 'low', [
   ['statueMarshal', 'Statue: Marschall', 'Statue: marshal', 200, 200, { hp: 2400 }], ['statueRebel', 'Statue: Revolutionär', 'Statue: revolutionary', 200, 200, { hp: 2400 }], ['statueEmir', 'Statue: Emir', 'Statue: emir', 200, 200, { hp: 2400 }],
   ['statueLeader', 'Statue: Präsident', 'Statue: president', 200, 200, { hp: 2400 }], ['statueRider', 'Reiterstandbild', 'Equestrian statue', 300, 200, { hp: 3000 }],

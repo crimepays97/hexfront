@@ -64,6 +64,7 @@ export const REGISTRY = [
   E('drvtank', 'Kampfpanzer und Zar, Fahrgeräusch (Schleife)', 'Battle tank and Zar engine (loop)', 'sample', 'tank-drive.wav'),
   E('drvcar', 'Boss-SUV, Fahrgeräusch (Schleife)', 'Boss SUV engine (loop)', 'sample', 'car-drive.wav'),
   E('drvheli', 'Alle Helikopter, Rotor (Schleife)', 'All helicopters, rotor (loop)', 'sample', 'heli-rotor.wav'),
+  E('healbeam', 'Sanitäts-LKW, Heilstrahl (Schleife)', 'Medic truck healing beam (loop)', 'sample', 'heal-beam.wav'),
   E('drvj1', 'Mosquito, BTR-97, Babushka, Fahrgeräusch (Schleife)', 'Mosquito, BTR-97, Babushka engine (loop)', 'sample', 'jeep-drive1.wav'),
   E('drvj2', 'Tigr, HUM-R, Sanitäts-LKW, Fahrgeräusch (Schleife)', 'Tigr, HUM-R, medic truck engine (loop)', 'sample', 'jeep-drive2.wav'),
   E('drvj3', 'Narco-Pickup und Technical, Fahrgeräusch (Schleife)', 'Narco pickup and Technical engine (loop)', 'sample', 'jeep-drive3.wav'),

@@ -24,7 +24,7 @@ import { KINDS, SOFT_CRUSH } from './deco.js';
 import { PERF } from './perf.js';
 import { hqMat, hqCloth, hqForget } from './hq-tex.js';
 import { mv } from './world-kit.js';
-import { HOUSE, houseComplexes } from './houses.js';
+import { HOUSE, houseComplexes, takeSecs } from './houses.js';
 import { areaBox } from './take-area.js';
 import { depot } from './model-depot.js';
 import { topBox } from './house-up.js'; // the top roof of a house: from two storeys up it is smaller and sits against a corner, the flag must stand on it (Ben 20.12.2026: flags floated one storey above the lower roof)
@@ -793,8 +793,8 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
       });
       return out;
     },
-    /** Colours and places of the flags. hz: the houses of the battle (houses.js); know: the side whose knowledge is shown (null: the truth, for spectators); me: the viewer's side (own colour); cols: { own, enemy }. */
-    flags(hz, know, me, now, cols) {
+    /** Colours and places of the flags. hz: the houses of the battle (houses.js); know: the side whose knowledge is shown (null: the truth, for spectators); me: the viewer's side (own colour); cols: { own, enemy }; boon: what each side gets from its bonus houses (the citadel: longer to take, houses.js takeSecs). */
+    flags(hz, know, me, now, cols, boon) {
       lastFlags = hz ? { hz, know, me } : null;
       flagG.visible = !!hz;
       if (!hz) return;
@@ -826,7 +826,7 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
         const tk = hz.ct[k], showRing = !c.dead && hz.cs[k] > 0 && tk >= 0 && (know === null || know === undefined ? true : tk === know) && f.g.visible !== false;
         const rg = ringFor(k, flagG);
         if (showRing && !hz.bon?.[k] /* the bonus houses have their wheel: post-mark.js */) {
-          const q = Math.min(1, hz.cs[k] / (hz.need?.[k] ?? HOUSE.secs)), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.min(RING_STEPS, Math.ceil(q * RING_STEPS - 1e-6));
+          const q = Math.min(1, hz.cs[k] / takeSecs({ hz, boon }, k)), col = '#' + (tk === me ? FM.own : FM.foe).color.getHexString(), qq = Math.min(RING_STEPS, Math.ceil(q * RING_STEPS - 1e-6));
           if (qq !== rg.last || col !== rg.col) { rg.last = qq; rg.col = col; drawRing(rg, qq / RING_STEPS, col); }
           rg.sp.position.set(it.hb.position.x + f.sx, it.hb.position.y + f.top + (FLAGH + 0.6) * f.big, it.hb.position.z + f.sz); rg.sp.scale.setScalar(0.72 * f.big); rg.sp.visible = true;
         } else rg.sp.visible = false;

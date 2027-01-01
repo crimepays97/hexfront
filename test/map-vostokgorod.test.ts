@@ -68,7 +68,7 @@ describe('map Vostokgorod', () => {
   it('every building that is no home gives its bonus, only to the side that holds it', () => {
     const b: any = createRt(5, { probe: true, alt: true, factions: ['krasny', 'aegis'], map: MAP }), k = (key: string) => b.hz.bon.flatMap((q: any, i: number) => (q === key ? [i] : []));
     expect(b.plaza).toBeFalsy(); const count = (key: string) => k(key).length;
-    expect(Object.keys(BOONS).filter((q) => q !== 'bazaar').map(count)).toEqual([1, 1, 1, 1, 1, PLAN.filter((p: any) => p.kind === 'garage').length, 2]);
+    expect(Object.keys(BOONS).filter((q) => q !== 'bazaar' && q !== 'citadel').map(count)).toEqual([1, 1, 1, 1, 1, PLAN.filter((p: any) => p.kind === 'garage').length, 2]);
     b.hz.mem.forEach((m: number[], i: number) => expect(!!b.hz.bon[i]).toBe(!b.city[m[0]].pts));
     const price = (p: number, key: string) => unitPrice(key, b.factions[p], b.research[p]), was = { zar: price(0, 'zar'), rek: price(0, 'rek') }, sum = () => incomeParts(b, 0).reduce((a: number, x: any) => a + x.v, 0), money = sum(), oil = oilParts(b, 0).made + oilParts(b, 0).heat;
     boonStepNow(b); expect(price(0, 'zar')).toBe(was.zar); expect(b.boon[0].heal).toBe(0);

@@ -1,6 +1,8 @@
 // The buildings in the wiki, the show room and the info window (Bene 27.12.2026): words and numbers for every faction and level.
 import { describe, expect, it } from "vitest";
-import { isSite, SITE_KEYS, siteLevels, sitesOf, siteSwitch, siteText } from "../public/site-info.js";
+import { isSite, SITE_KEYS, siteLevels, sitesOf, siteSwitch, siteText, townAsset, TOWN_SITES } from "../public/site-info.js";
+import { BOONS } from "../public/boons.js";
+import { ASSETS } from "../public/map-assets.js";
 import { stageable } from "../public/unit-stage.js";
 import { stratInfo } from "../public/tactic-bar.js";
 import { oilCostOf, RT } from "../public/rt.js";
@@ -17,6 +19,13 @@ describe("the buildings in words", () => {
     expect(siteLevels("oil", "krasny")).toBe(7); expect(siteSwitch("hq", "aegis", 1, "de")).toBe("");
   });
   it("opens every building in the show room", () => { for (const k of SITE_KEYS) { expect(isSite(k)).toBe(true); expect(stageable(k)).toBe(true); } expect(isSite("kol")).toBe(false); });
+  it("every building that can be taken has its model, its bonus and the time it takes, in both languages; every bonus house is among them", () => {
+    for (const k of Object.keys(BOONS)) expect(TOWN_SITES, k).toContain(k);
+    for (const k of TOWN_SITES) for (const l of ["de", "en"]) {
+      const x = siteText(k, null, l, 1); expect(ASSETS[townAsset(k)], k).toBeTruthy(); expect(JSON.stringify(x), k).not.toMatch(/undefined|NaN/);
+      expect(x.rows.length).toBe(2); expect(x.rows[1][1]).toMatch(/^\d+ s$/);
+    }
+  });
   it("a strategy shows neither its key nor whether it is active", () => { for (let m = 0; m < 4; m++) expect(stratInfo(m, { kind: "sel", n: 2, mode: m }, "de").html).not.toMatch(/Taste|Aktiv/); });
   it("\"Gilt für\" is a bare number: the selection, else the own units in this strategy", () => { const val = (m, s) => /Gilt für<\/span><b>([^<]*)</.exec(stratInfo(m, s, "de").html)?.[1]; expect(val(2, { kind: "sel", n: 7, mode: 2 })).toBe("7"); expect(val(2, { kind: "next", n: 0, mode: 0, field: [4, undefined, 3] })).toBe("3"); expect(val(4, { kind: "next", n: 0, mode: 0, field: [4] })).toBe("0"); expect(val(2, { kind: "disabled", n: 2, mode: null })).toBe("0"); });
 });

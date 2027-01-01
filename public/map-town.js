@@ -75,7 +75,7 @@ const bodyOf = (a) => a.body ?? [0, 0, a.w, a.h];
 export function houseOf(i) {
   const a = ASSETS[i.a]; if (a.east) return eastBox(i, a, 0);
   const [bx, by, bw, bh] = bodyOf(a), [q] = quarterOf(i.r), [, , hw, hh] = turnBox([0, 0, bw / 2, bh / 2], q), [ox, oy] = turnPoint(bx, by, i.r), fl = i.fl ?? a.fl, mh = Math.round((500 + fl * 300) * Math.max(1, Math.min(3, (bw * bh) / 60000))); // a house of up to 6 cells as in the town of a match, a larger one up to three times as much
-  return tiltBy({ x: i.x + ox, y: i.y + oy, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: q, w0: bw, h0: bh, top: turnBox(a.top, q) } : {}) }, i.r);
+  return tiltBy({ x: i.x + ox, y: i.y + oy, hw: hw - HOUSE_GAP, hh: hh - HOUSE_GAP, fl, roof: i.s % 5, seed: i.s, style: a.style, mirror: false, mh, hp: mh, dead: false, dieTick: -1, ...(a.model ? { model: a.model, turn: q, w0: bw, h0: bh, top: turnBox(a.top, q) } : {}), ...(a.boon ? { boon: a.boon } : {}) }, i.r);
 }
 /** A building of the town of Vostokgorod (map-assets.js `east`): the rectangle `n` it stands on, in its real size. The first one is the house the picture draws (east-assets.js: `east`
  *  its asset, `turn` its quarter); roofZ: its real roof, zone and boon: what it is worth and gives (houses.js, boons.js). All its parts have the health of the largest: they stand and fall as one (city.js hurt). */

@@ -68,7 +68,7 @@ describe("recruit squad (Krasny Vektor)", () => {
   });
 });
 
-describe("field ambulance (Aegis)", () => {
+describe("field ambulance (Aegis), older modes: everybody in range", () => {
   it("heals every own unit within 700, 20 HP per second: soldiers, vehicles and emplacements; not the enemy, not beyond", () => {
     const b = world(["aegis", "cartel"]);
     const med = mk(b, { t: "med", team: 0, x: 3000, y: 2500 });
