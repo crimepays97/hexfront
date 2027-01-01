@@ -358,6 +358,7 @@ export function openUnits(lang, back) {
       if (pg) pg.scrollTop = pg.querySelector('.um-at-tac').offsetTop - pg.offsetTop;
       return;
     }
+    if (e.target.closest('.pc-x')) { close(); return; }
     if (e.target.closest('.um-flag, [data-do="flag"]')) { info(null); const f = e.target.closest('button'); import('./flag-designer.js').then((m) => m.openFlagDesigner(l, () => f.focus())); return; } // from the main menu to here (Bene 30.12.2026)
     if (e.target.closest('.um-duel, [data-do="duel"]')) { info(null); const d = e.target.closest('button'); openDuel(l, () => { d.focus(); info(null); }); return; }
     if (e.target.closest('.lv-sw')) { // the level of an emplacement or a unit: only this card changes, the show room stays closed
