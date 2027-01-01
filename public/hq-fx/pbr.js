@@ -11,6 +11,8 @@ import { DAY_AIR } from '../day-cycle.js';
 import * as THREE from 'three';
 import { register } from './index.js';
 import { skyEnv } from './sky-env.js';
+import { unitSkin, skinned, skinless, skinlessKey } from '../unit-skin.js';
+import { hqForget } from '../hq-tex.js';
 
 // ---------- the table: what a surface is like ----------
 //             roughness  metal  coat   glass    coat = clear lacquer on top (0..1), glass = mirror strength of a pane (0..1)
@@ -116,7 +118,7 @@ Object.defineProperty(UnitPbrMaterial.prototype, 'customProgramCacheKey', { conf
 
 const CHAR_HEX = new Set(HEX.char.split(' '));
 /** Is m a material of the unit models (models3d.js mat() and its per-kind copies, or the soot of buildWreck)? */
-const isSource = (m) => m && m.isMeshLambertMaterial && !m.transparent && !m.map && m.userData.hqOn === undefined && m.userData.hqOf === undefined && m.userData.hqId === undefined
+const isSource = (m) => m && m.isMeshLambertMaterial && !m.transparent && (skinned(m) ? true : !m.map && m.userData.hqOn === undefined) && m.userData.hqOf === undefined && m.userData.hqId === undefined
   && (m.userData.src !== undefined || (!m.vertexColors && CHAR_HEX.has(m.color.getHexString())));
 
 function copyOf(s, m) {
@@ -124,11 +126,12 @@ function copyOf(s, m) {
   if (!r) {
     const vc = !!m.vertexColors, k = vc ? null : guess(String(m.userData.src && m.userData.src !== 'vc' ? m.userData.src : '#' + m.color.getHexString()).replace('#', '').toLowerCase(), false);
     const c = new UnitPbrMaterial({ color: m.color, vertexColors: vc, side: m.side, fog: m.fog, flatShading: m.flatShading, envMap: s.env, envMapIntensity: ENV,
-      roughness: 0.6, metalness: 0, clearcoat: vc || KIND[k][2] > 0 ? 1 : 0, clearcoatRoughness: COAT_ROUGH });
+      map: m.map, roughness: 0.6, metalness: 0, clearcoat: vc || KIND[k][2] > 0 ? 1 : 0, clearcoatRoughness: COAT_ROUGH });
     c.name = m.name; c.userData = { pbr: m.uuid, pbrV: vc, pbrK: k, src: m.userData.src };
     const fl = s.ctx.following(), q = fl && fl.dbl && fl.dbl.find((x) => x[0] === m); // the original is drawn from both sides just now (cockpit view): the copy too, and both go back together
     if (q) { c.side = THREE.DoubleSide; fl.dbl.push([c, q[1]]); }
-    if (m.userData.camo || m.userData.glow) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } // the camouflage of level II and III (model-level-veh.js)
+    if (m.userData.camo || m.userData.glow) { c.onBeforeCompile = skinless(m); c.customProgramCacheKey = skinlessKey(m); } // the camouflage of level II and III (model-level-veh.js)
+    if (skinned(m)) unitSkin(c, m.userData.usSoft); // the surfaces of unit-skin.js: here they also steer roughness and metal
     s.recs.set(m.uuid, r = { orig: m, copy: c });
   }
   return r;
@@ -201,7 +204,7 @@ register('pbr', {
     }
     for (const o of s.meshes) { const m = o.material, r = m && m.isHqPbr ? s.recs.get(m.userData.pbr) : null; if (r && m === r.copy) o.material = r.orig; }
     if (fl && fl.dbl) for (const q of [...fl.dbl]) { const r = q[0].isHqPbr ? s.recs.get(q[0].userData.pbr) : null; if (r && !fl.dbl.some((x) => x[0] === r.orig)) { fl.dbl.push([r.orig, r.orig.side]); r.orig.side = THREE.DoubleSide; r.orig.needsUpdate = true; } } // the camera sits inside a unit: its materials are drawn from both sides until it leaves
-    for (const r of s.recs.values()) r.copy.dispose();
+    for (const r of s.recs.values()) { hqForget(r.copy); r.copy.dispose(); }
     for (const g of s.geos.keys()) { g.deleteAttribute('aPbr'); g.removeEventListener('dispose', s.onGeo); }
     s.recs.clear(); s.meshes.clear(); s.loose.clear(); s.geos.clear();
   },

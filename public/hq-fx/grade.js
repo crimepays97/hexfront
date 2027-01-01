@@ -30,6 +30,23 @@ export const LOOKS = {
   },
 };
 
+/** Concepts for other looks (Bene 01.01.2027: "come up with some concepts for color grading"). Each names only what differs from the desert look above.
+ *  Nothing uses them until one is chosen: GRADE.name, or ?grade=<name> in the address to look at one. All chosen by the AI. */
+export const GRADES = {
+  standard: {},
+  kodak: { contrast: 1.1, shadows: [1.1, 0.98, 0.84], lights: [1.07, 1.0, 0.88], tint: 0.75, saturation: 0.96, shoulder: 0.7, vignette: 0.36, grain: 0.036 }, //     warm film stock: brown shadows, golden lights, soft shoulder, visible grain
+  bleach: { contrast: 1.36, pivot: 0.18, shadows: [0.9, 1.02, 1.02], lights: [1.0, 1.0, 0.97], tint: 0.6, saturation: 0.6, keepHue: 0.4, vignette: 0.42, grain: 0.04 }, // bleach bypass of the war films: hard, drained of colour, steel grey
+  dusk: { contrast: 1.24, shadows: [0.58, 0.98, 1.42], lights: [1.2, 1.0, 0.76], tint: 1.0, saturation: 1.0, vignette: 0.38, grain: 0.026 }, //                          amber against teal, the border thriller at sundown
+  sunbleached: { exposure: 1.1, contrast: 1.04, shadows: [1.06, 0.99, 0.9], lights: [1.08, 1.0, 0.85], tint: 0.9, saturation: 0.78, shoulder: 0.68, vignette: 0.22, grain: 0.02 }, // everything burnt out by the sun: pale, dusty, almost one colour
+  steel: { contrast: 1.26, shadows: [0.8, 0.98, 1.22], lights: [0.96, 1.0, 1.07], tint: 0.85, saturation: 0.84, vignette: 0.34, grain: 0.03 }, //                         cold documentary: blue-grey, sober, modern
+};
+export const GRADE = { name: typeof location !== 'undefined' ? new URLSearchParams(location.search).get('grade') || 'dusk' : 'dusk' }; // dusk: chosen by Bene and Ben on 01.01.2027; ?grade=standard shows the old look
+function put(pass, name) {
+  const L = { ...LOOKS.desert, ...(GRADES[name] || {}) }, u = pass.uniforms;
+  u.uShadows.value.set(...L.shadows); u.uLights.value.set(...L.lights); u.uCurve.value.set(L.exposure, L.contrast, L.pivot, Math.pow(L.shoulder, 2.2));
+  u.uMix.value.set(L.balance, L.tint, L.saturation, L.keepHue); u.uVig.value.set(L.vignette, L.vignetteStart, L.grain);
+}
+
 const FRAG = /* glsl */`
 uniform sampler2D tDiffuse; uniform vec3 uShadows; uniform vec3 uLights; uniform vec4 uCurve; uniform vec4 uMix; uniform vec3 uVig; uniform float uTime; uniform vec2 uRes;
 varying vec2 vUv;
@@ -90,8 +107,8 @@ register('grade', {
     pass.setSize = (w, h) => { pass.uniforms.uRes.value.set(w, h); };
     ctx.renderer.getDrawingBufferSize(pass.uniforms.uRes.value);
     ctx.post.add('grade', pass);
-    return { pass, n: 0 };
+    return { pass, n: 0, look: 'standard' };
   },
-  update(s) { s.n = (s.n + 1) % 4096; s.pass.uniforms.uTime.value = s.n * 0.618; }, // a new grain pattern every frame; small numbers keep the hash exact
+  update(s) { if (s.look !== GRADE.name) put(s.pass, (s.look = GRADE.name)); s.n = (s.n + 1) % 4096; s.pass.uniforms.uTime.value = s.n * 0.618; }, // a new grain pattern every frame; small numbers keep the hash exact
   dispose(s, ctx) { ctx.post.remove(s.pass); },
 });

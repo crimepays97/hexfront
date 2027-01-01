@@ -7,6 +7,7 @@ import { FLAGS } from './flag-skin.js';
 import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { unitSkin } from './unit-skin.js';
 import { UNITS, Q, ART_EL } from './sim.js';
 import { FH as H, FW as W, FEND, FBASE, FHOMES, homeEnd, homeY } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS, WORKS_DUO } from './rt.js';
@@ -55,7 +56,7 @@ import { buildApache } from './model-heli.js';
 import { buildDiyHeli } from './model-diy-heli.js';
 import { buildBomber } from './model-bomber.js';
 import { buildArtillery, LV_SCALE } from './model-artillery.js';
-import { parts } from './model-parts.js';
+import { parts, STEER } from './model-parts.js';
 import { buildPak } from './model-pak.js';
 import { FLAK } from './model-flak.js';
 import { buildWire } from './model-wire.js';
@@ -114,7 +115,7 @@ function warm(col) {
   return '#' + _tc.getHexString();
 }
 let METAL = null; // the lacquer of the Lobster: the same vertex colours, but it catches the light like metal
-const metal = () => { if (!METAL) { METAL = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8793a1, shininess: 36 }); METAL.userData.src = 'vc'; } return METAL; };
+const metal = () => { if (!METAL) { METAL = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x8793a1, shininess: 36 }); METAL.userData.src = 'vc'; unitSkin(METAL, false); } return METAL; };
 export function mat(col0, ghost) {
   const col = TINT ? warm(col0) : col0;
   const key = col + (ghost ? 'g' : '');
@@ -123,6 +124,7 @@ export function mat(col0, ghost) {
     m = new THREE.MeshLambertMaterial(col === 'vc' ? { vertexColors: true } : { color: col }); // 'vc': the colour comes from the vertices (merged parts)
     m.userData.src = col0; // the colour as the model names it, before the desert tint (hq-base.js reads the material from it)
     if (ghost) { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; }
+    unitSkin(m, false); // real surfaces, dust and grime (unit-skin.js)
     mats.set(key, m);
   }
   return m;
@@ -316,7 +318,7 @@ export function buildUnit(k, en, ghost = false, armed = true, weapon = '') {
     Object.assign(dyn, buildLobster({ g, mat: (col) => (col === 'vc' && !ghost ? metal() : mat(col, ghost)), S, sh }));
   } else if (k === 'vol') { // the Scud launcher of Krasny Vektor, see model-volga.js
     Object.assign(dyn, buildVolga({ g, mat: (col) => mat(col, ghost), S, sh }));
-  } else if (k === 'dar') { // DARIA-2, the Tomahawk launcher of Terra Firma see model-daria.js
+  } else if (k === 'dar') { // DARIA, the Tomahawk launcher of Terra Firma see model-daria.js
     Object.assign(dyn, buildDaria({ g, mat: (col) => mat(col, ghost), S, sh }));
   } else if (k === 'bab') { // rocket truck of Krasny Vektor, see model-babushka.js
     Object.assign(dyn, buildBabushka({ g, mat: (col) => mat(col, ghost), S, sh }));
@@ -470,8 +472,11 @@ export function buildWorker() {
 }
 
 // Per-frame pose of a unit model: u = game unit, t = performance.now().
+/** Light vehicles with an automatic weapon: the hull shudders with the fire (looks only; chosen by the AI). */
+const RATTLE = new Set(['tgr', 'hmr', 'apc', 'tec', 'nar', 'mini', 'btr', 'pkr']);
 export function poseUnit(m, u, t) {
   const d = m.dyn;
+  STEER.a = (m.mv || 0) > 6 ? Math.round(Math.max(-STEER.most, Math.min(STEER.most, (m.yr || 0) * STEER.gain)) * 50) / 50 : 0; // in steps, so that a steady bend uploads nothing new
   if (d.tg) {
     d.tg.rotation.y = d.fixed ? -(u.go || 0) : u.ang - (u.ta !== undefined ? u.ta : u.ang); // fixed: the Mastodon, its gun swings against the hull (u.go)
     const rc = (u.rc || 0) * 3 * (d.slide || 1);
@@ -503,8 +508,10 @@ export function poseUnit(m, u, t) {
   const yr = m.yr || 0, acc = m.acc || 0, clamp = (v, lim) => Math.max(-lim, Math.min(lim, v));
   if (u.t === 'bsv' || u.t === 'nar' || (u.t === 'tgr' || u.t === 'hmr' || u.t === 'apc') || u.t === 'vol' || u.t === 'dar' || u.t === 'bab' || u.t === 'btr' || u.t === 'pkr' || u.t === 'plz' || u.t === 'kol' || (u.t === 'zar' || u.t === 'shm') || u.t === 'mas' || u.t === 'lob' || u.t === 'mini' || u.t === 'tec' || u.t === 'bik' || u.t === 'bku' || u.t === 'med' || u.t === 'rad' || u.t === 'spw') {
     const vg = [[0.006, 0.06], [0.004, 0.085], [0.008, 0.045], [0.005, 0.07], [0.007, 0.055]][(m.gv || 0) % 5]; // five ways to roll over the ground
-    gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]); // nose up when speeding up, down when braking; a slow swell over the ground
-    gp.rotation.x = clamp(yr * 0.04, 0.04); // leans out of a turn
+    gp.rotation.order = 'YXZ'; // pitch and roll about its own axes, whichever way it heads
+    const jolt = RATTLE.has(u.t) && !PERF.on ? Math.min(1, u.rc || 0) : 0; // an automatic weapon shakes a light hull while it fires
+    gp.rotation.z = clamp(acc * 0.0005, 0.045) + mk * vg[0] * Math.sin(dist * vg[1]) + (m.tp || 0) + jolt * 0.006 * Math.sin(t * 0.071); // nose up when speeding up, down when braking; a slow swell over the ground; the slope it stands on (render3d.js)
+    gp.rotation.x = clamp(yr * 0.04, 0.04) + (m.tr || 0) + jolt * 0.008 * Math.sin(t * 0.093 + 1.3); // leans out of a turn
   }
   if (u.t === 'bmb') { // aeroplane: steady flight, banks into a turn (more than a helicopter), nose a touch up when speeding up, no hovering bob
     gp.rotation.z = clamp(acc * 0.0003, 0.03);

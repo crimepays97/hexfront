@@ -1,4 +1,4 @@
-// daria-sfx.js - the DARIA-2's cruise missiles (Bene 23.12.2026, one recording of his): daria.mp3 holds the flight right after the launch (up to
+// daria-sfx.js - the DARIA's cruise missiles (Bene 23.12.2026, one recording of his): daria.mp3 holds the flight right after the launch (up to
 // 2.3 s) and then the explosion. The flight is played at the launch and dies away under the impact; the explosion at the hit. Until the file is
 // decoded the old synth plays.
 const FILE = '/audio/daria.mp3';

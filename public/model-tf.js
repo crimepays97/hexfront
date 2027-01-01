@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { PERF } from './perf.js';
+import { unitSkin } from './unit-skin.js';
 
 const HIPZ = 8.4, HIPY = 1.08, SHY = 2.45, SHZ = 14.2, LA = 3.4; // the joints of model-soldier.js
 
@@ -71,7 +72,7 @@ function camoMaterial() {
     g.putImageData(img, (cl.tile % COLS) * TILE, Math.floor(cl.tile / COLS) * TILE);
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  TEX_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex });
+  TEX_MAT = unitSkin(new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), true); TEX_MAT.userData.src = 'vc';
   return TEX_MAT;
 }
 

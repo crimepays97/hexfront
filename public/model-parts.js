@@ -3,7 +3,7 @@
 // (sandbag, crate, shell). Everything goes through collector() of model-tank.js: one mesh per rigid part.
 // Units are field units like everywhere: x forward, y sideways, z height.
 import * as THREE from 'three';
-import { collector } from './model-tank.js';
+import { EDGE, collector } from './model-tank.js';
 import { forKind } from './kind-mat.js';
 
 /** Desert look (Ben 21.12.2026): a colour mixed with sand, k = how much sand (the faction hint stays: green stays greenish, rust stays rusty). */
@@ -29,7 +29,7 @@ export function parts(S, ox = 0) {
   const c = collector(S, ox);
   let cx = 0, cy = 0, cz = 0, ca = 1, sa = 0;
   const M = ([x, y, z]) => [cx + x * ca - y * sa, cy + x * sa + y * ca, cz + z];
-  const H = (pts, col) => c.hull(pts.map(M), col);
+  const H = (pts, col) => c.hullR(pts.map(M), col);
   const P = {
     c, hull: H, flush: (parent, mat) => c.flush(parent, mat),
     at(x, y, ang, z, fn) {
@@ -40,6 +40,8 @@ export function parts(S, ox = 0) {
     },
     /** plain box: centre (x, y), L long, W wide, from z up by h */
     box(x, y, L, W, z, h, col) {
+      const m = Math.min(L, W, h);
+      if (EDGE.on && m >= EDGE.min) { const [X, Y, Z] = M([x, y, z]); c.bbox(X, Y, L, W, Z, h, col, Math.atan2(sa, ca), Math.min(EDGE.most, m * EDGE.part)); return; } // broken edges that the light runs round (model-tank.js)
       const p = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const k of [0, 1]) p.push([x + (a * L) / 2, y + (b * W) / 2, z + k * h]);
       H(p, col);
     },
@@ -47,6 +49,7 @@ export function parts(S, ox = 0) {
     bev(x, y, L, W, z, h, col, b = 0.3) {
       const l = L / 2, w = W / 2, p = [];
       b = Math.min(b, l * 0.45, w * 0.45, h * 0.45);
+      if (EDGE.on && b > 0.02) { const [X, Y, Z] = M([x, y, z]); c.bbox(X, Y, L, W, Z, h, col, Math.atan2(sa, ca), Math.min(b, Math.min(L, W, h) * 0.3)); return; } // (a bevel near half the thickness would leave slivers of faces)
       for (const a of [-1, 1]) for (const d of [-1, 1]) {
         for (const zz of [z, z + h]) p.push([x + a * (l - b), y + d * (w - b), zz]);
         for (const zz of [z + b, z + h - b]) p.push([x + a * l, y + d * (w - b), zz], [x + a * (l - b), y + d * w, zz]);
@@ -62,6 +65,7 @@ export function parts(S, ox = 0) {
     tube(p0, p1, r0, r1, col, n = 8) {
       const ax = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], L = Math.hypot(...ax), a = ax.map((v) => v / (L || 1));
       if (L < 1e-6) return; // no length, no body (a hull of flat points would break the build)
+      if (EDGE.on && n > EDGE.flat && Math.max(r0, r1) >= EDGE.thick) { c.rod(M(p0), M(p1), r0, r1, col, Math.round(n * EDGE.round)); return; } // a real round body with smooth sides instead of a faceted one
       const r = Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], dp = r[0] * a[0] + r[1] * a[1] + r[2] * a[2];
       let f = [r[0] - a[0] * dp, r[1] - a[1] * dp, r[2] - a[2] * dp]; const fl = Math.hypot(...f) || 1; f = f.map((v) => v / fl);
       const s = [a[1] * f[2] - a[2] * f[1], a[2] * f[0] - a[0] * f[2], a[0] * f[1] - a[1] * f[0]], k = Math.cos(Math.PI / n), pts = [];
@@ -125,6 +129,10 @@ export function solid(parent, mat, S, ox, name, sh, draw) {
 // ---------- moving running gear, instanced: one draw call for all wheels, one for all track links of a vehicle ----------
 /** Field units the vehicle travels per model unit (Q of sim.js times the unit scale USC of render3d.js): turns m.dist into model units. */
 export const ROLL = 1.15 * 2.88;
+/** The steering angle of the vehicle that is being posed (models3d.js sets it before the model's own pose): its front wheels turn into the bend.
+ *  wheel: only wheels at least this big steer (not the rollers of a track). Looks only; chosen by the AI. */
+export const STEER = { a: 0, wheel: 5.5, most: 0.42, gain: 0.55 };
+const _q2 = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _z = new THREE.Vector3(0, 0, 1);
 
 /** One instanced mesh from what draw(p) builds around the origin with parts(). */
@@ -143,12 +151,17 @@ export const noShadow = (root) => root.traverse((o) => { if (o.isMesh) o.castSha
  *  lift(i) = optional height offset of wheel i in model units (suspension). Set every frame, nothing adds up. */
 export function wheelSet(parent, mat, S, list, draw, ox = 0, name) {
   const mesh = instanced(parent, mat, S, list.length, draw, name);
-  let last = NaN;
+  // which wheels steer: road wheels (big, one on each side) of a vehicle with more than one axle; the front half of the axles turns, the foremost the most
+  const xs = [...new Set(list.filter((w) => w.y !== 0 && w.r >= STEER.wheel).map((w) => w.x))].sort((a, b) => b - a), turn = new Map();
+  if (xs.length > 1 && xs.length <= 4) xs.slice(0, Math.ceil(xs.length / 2 - 0.01) || 1).forEach((x, k) => turn.set(x, 1 - k * 0.45));
+  let last = NaN, lastS = 0;
   const roll = (dist = 0, lift) => {
-    if (dist === last) return; // standing still: nothing to recompute or upload
-    last = dist;
+    const st = turn.size ? STEER.a : 0;
+    if (dist === last && st === lastS) return; // standing still: nothing to recompute or upload
+    last = dist; lastS = st;
     list.forEach((w, i) => {
       _q.setFromAxisAngle(_z, -(dist / ROLL) / w.r);
+      const k = st && w.y !== 0 && w.r >= STEER.wheel ? turn.get(w.x) : 0; if (k) _q.premultiply(_q2.setFromAxisAngle(_y, -st * k));
       _p.set((w.x - ox) * S, (w.z + (lift ? lift(i) : 0)) * S, w.y * S);
       mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
     });

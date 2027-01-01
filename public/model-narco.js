@@ -34,7 +34,7 @@ const nose = (x, w, zs, zc, z0 = 5) => ring(x, [[w * 0.9, z0], [w, z0 + 1.4], [w
 /** An arched flare over the wheel at x on side s. */
 function arch(p, x, s, col) {
   const at = (a, r, y) => [x + Math.cos(a) * r, s * y, R + Math.sin(a) * r];
-  const cut = (a) => [at(a, 5.95, 8.9), at(a, 6.45, 9.0), at(a, 7.05, 10.3), at(a, 6.75, 11.2), at(a, 6.2, 11.35), at(a, 5.95, 10.9)];
+  const cut = (a) => [at(a, 5.95, 8.9), at(a, 6.35, 9.0), at(a, 6.7, 10.0), at(a, 6.5, 10.6), at(a, 6.15, 10.7), at(a, 5.95, 10.4)]; // a slim lip, not a thick bar (Bene 01.01.2027: less toy-like)
   const n = 10, a0 = 0.02 * Math.PI, a1 = 0.98 * Math.PI;
   for (let i = 0; i < n; i++) p.hull([...cut(a0 + ((a1 - a0) * i) / n), ...cut(a0 + ((a1 - a0) * (i + 1)) / n)], col);
 }
@@ -159,7 +159,7 @@ function drawDetail(p) {
   for (const s of [-1, 1]) {
     K.chips(p, (u, v, d) => [u, s * (along(SIDE, v) + 0.08 + d), v], -7.8, 11.8, 5.4, 7.6, 0, 16, [MUD, '#8d7a56', '#6b5a3c'], 4 + s, 1.3); // dust and mud low on the flanks
     K.chips(p, (u, v, d) => [u, s * (along(SIDE, v) + 0.08 + d), v], -25.5, -10, 5.8, 7.8, 0, 9, [MUD, '#8d7a56'], 8 + s, 1.2);
-    for (let i = 1; i < 10; i += 2) for (const x of WX) { const a = (i / 10) * Math.PI, c = [x + Math.cos(a) * 6.55, s * 11.2, R + Math.sin(a) * 6.55]; K.rivets(p, c, c, 1, [0, s, 0], STEEL, 0.2); }
+    for (let i = 1; i < 10; i += 2) for (const x of WX) { const a = (i / 10) * Math.PI, c = [x + Math.cos(a) * 6.4, s * 10.6, R + Math.sin(a) * 6.4]; K.rivets(p, c, c, 1, [0, s, 0], STEEL, 0.1); }
     for (const x of [-25, -18, -11]) p.tube([x, s * 8.2, 12.4], [x, s * 7.7, 11.8], 0.2, 0.2, STEEL, 6); // tie-down hooks
   }
   K.chain(p, [-28.3, -6, 8], [-28.3, -1.5, 8], 1.4, 8);
@@ -197,7 +197,7 @@ export function buildNarco({ g, mat, S, sh, rank = '' }) {
   for (const s of both) for (const x of WX) {
     const w = pivotGroup(g, [x, s * WY, R], [x, s * WY, R], S), c = collector(S), y = s * WY;
     if (!PERF.on) K.detail(w.I, mat, S, 0, 'nar-wheel|' + x + '|' + s, null, (p) => p.at(x, y, 0, R, () => {
-      K.tyre(p, R, 4.6, '#585d63', { blocks: 16 });
+      K.tyre(p, R, 4.6, '#585d63', { blocks: 30 });
       for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.52; p.tube([Math.cos(a) * 0.9, d * 2.82, Math.sin(a) * 0.9], [Math.cos(a) * 3.1, d * 2.64, Math.sin(a) * 3.1], 0.5, 0.36, '#585d63', 6); } // six spokes, they show the rolling
     }));
     else { c.wheel(x, R, R, y - 2.3, y + 2.3, BLACK); c.wheel(x, R, 3, y + s * 2.3 - 0.15, y + s * 2.3 + 0.15, '#585d63'); c.box(x, y + s * 2.5, 5, 0.2, R - 0.35, 0.7, DARK); c.flush(w.I, mat); }

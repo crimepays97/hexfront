@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { parts, wheelSet } from './model-parts.js';
 import { PERF } from './perf.js';
 import * as KIT from './model-kit.js';
+import { autocannon, heavyMG } from './model-weapons.js';
 
 const HULL = '#2b3035', HULL_L = '#373d44', HULL_D = '#1f2327' /* anthracite (Bene 23.12.2026) */, DARK = '#22262a', BLACK = '#131413', RUB = '#232325', TREAD = '#37373a';
 const RUST = '#6f4527', STEEL = '#60666a', LAMP = '#ffe2a0', WHITE = '#e8e6da', WOOD = '#b08a42';
@@ -110,12 +111,10 @@ export function buildBtr({ g, mat, S, sh }) {
   tg.add(bg);
   const b = parts(S, OX);
   b.bev(OX + 10, 0, 7, 7, 32.4, 5.4, HULL_D, 1);
-  b.tube([OX + 12, 0, 35], [OX + 24, 0, 35], 1.7, 1.7, DARK, 8); b.tube([OX + 24, 0, 35], [OX + 37, 0, 35], 1.1, 1.1, BLACK, 8);
-  b.tube([OX + 35, 0, 35], [OX + 38.5, 0, 35], 1.7, 1.7, DARK, 8); b.tube([OX + 11, 3, 33.4], [OX + 22, 3, 33.4], 0.6, 0.6, BLACK, 6);
+  autocannon(b, OX + 13, OX + 38.8, 0, 35, 0.66, { sleeve: 1, col: HULL_D }); // a 30 mm 2A72 in real proportions (Bene 01.01.2027)
+  heavyMG(b, OX + 8, OX + 22, 3, 33.4, { style: 'pk', grips: false }); // the coaxial gun
   b.flush(bg, mat);
   KIT.detail(bg, mat, S, OX, 'btr-gun-detail', sh, (p) => {
-    for (let x = 25.5; x < 34.5; x += 1.5) p.tube([OX + x, 0, 35], [OX + x + 0.6, 0, 35], 1.4, 1.4, DARK, 14); // cooling rings
-    p.tube([OX + 38.5, 0, 35], [OX + 38.8, 0, 35], 0.9, 0.9, '#050505', 12);
     KIT.ammoCan(p, OX + 11, -4.6, 33, 0, '#3f464e');
     KIT.boltRing(p, OX + 10, -3.6, 35, 1.7, 8, -1, STEEL, 0.4); KIT.boltRing(p, OX + 10, 3.6, 35, 1.7, 8, 1, STEEL, 0.4);
   });

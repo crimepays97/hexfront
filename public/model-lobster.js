@@ -198,18 +198,18 @@ export function buildLobster({ g, mat, S, sh }) {
   tg.add(bg);
   const b = parts(S, OX);
   b.bev(7, 0, 9, 11, 25, 9, BLOCK, 1.4); b.box(9.5, 0, 3, 8, 34, 1.2, sh.D);
-  const tube = (x0, x1, r, col, n = 10) => b.tube([x0, 0, 29.5], [x1, 0, 29.5], r, r, col, n);
+  const GK = 0.62, tube = (x0, x1, r, col, n = 10) => b.tube([x0, 0, 29.5], [x1, 0, 29.5], r * GK, r * GK, col, Math.max(n, 14)); // GK: a flame projector is a slim pipe, not a siege gun (Bene 01.01.2027)
   tube(11, 27, 3.6, HULL, 8); tube(27, 28.6, 4.1, sh.C, 8); tube(28.6, 44, 3.1, BLOCK, 8); tube(44, 45.4, 3.6, DARK);
   tube(45.4, 58, 2.4, HULL); tube(52, 55, 2.75, WHITE); tube(55, 56.4, 2.85, sh.C);
   tube(58, 68, 2.1, DARK); tube(68, 76, 3.3, HULL, 8); tube(69.5, 70.6, 3.6, BARE, 8); tube(76, 76.3, 2.1, BLACK);
-  for (let x = 15; x < 26; x += 3.4) b.box(x, 0, 1.4, 2.4, 33, 0.9, DARK);
+  for (let x = 15; x < 26; x += 3.4) b.box(x, 0, 1.4, 1.6, 29.5 + 3.5 * GK, 0.6, DARK);
   b.flush(bg, mat);
   KIT.detail(bg, mat, S, OX, 'lob-gun-detail', sh, (p) => {
-    for (const x of [31, 36, 41, 48, 61, 65]) { const r = x < 45 ? 3.25 : x < 57 ? 2.55 : 2.25; p.tube([x, 0, 29.5], [x + 0.7, 0, 29.5], r, r, BARE, 18); p.box(x + 0.35, 0, 0.7, 1, 29.3 + r, 0.9, DARK); }
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; for (const x of [69.9, 74.5]) p.tube([x, Math.cos(a) * 3.3, 29.5 + Math.sin(a) * 3.3], [x, Math.cos(a) * 3.85, 29.5 + Math.sin(a) * 3.85], 0.45, 0.3, DARK, 5); }
-    p.tube([76.3, 0, 29.5], [76.5, 0, 29.5], 1.5, 1.5, '#050505', 14);
+    for (const x of [31, 36, 41, 48, 61, 65]) { const r = (x < 45 ? 3.25 : x < 57 ? 2.55 : 2.25) * GK; p.tube([x, 0, 29.5], [x + 0.7, 0, 29.5], r, r, BARE, 18); p.box(x + 0.35, 0, 0.7, 1, 29.3 + r, 0.9, DARK); }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; for (const x of [69.9, 74.5]) p.tube([x, Math.cos(a) * 3.3 * GK, 29.5 + Math.sin(a) * 3.3 * GK], [x, Math.cos(a) * 3.85 * GK, 29.5 + Math.sin(a) * 3.85 * GK], 0.3, 0.2, DARK, 5); }
+    p.tube([76.3, 0, 29.5], [76.5, 0, 29.5], 1.5 * GK, 1.5 * GK, '#050505', 14);
     KIT.boltRing(p, 7, -5.6, 29.5, 3, 8, -1, BARE, 0.6); KIT.boltRing(p, 7, 5.6, 29.5, 3, 8, 1, BARE, 0.6);
-    p.tube([2, -4, 26], [20, -3, 27.4], 0.7, 0.7, KIT.STEEL, 8); p.tube([20, -3, 27.4], [44, -2.6, 27.4], 0.55, 0.55, KIT.BLACK, 8); // fuel line of the burner
+    p.tube([2, -4, 26], [20, -3, 27.4], 0.7, 0.7, KIT.STEEL, 8); p.tube([20, -3, 27.4], [44, -1.6, 27.9], 0.4, 0.4, KIT.BLACK, 8); // fuel line of the burner
   });
 
   /** Called every frame after poseUnit: wheels and links run with the distance travelled. */

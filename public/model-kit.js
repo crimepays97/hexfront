@@ -41,9 +41,9 @@ export function boltRing(p, x, y, z, ring, n, s, col = STEEL_D, r = 0.35) {
 export function tyre(p, r, w, rim = PAL.OLIVE, o = {}) {
   const hw = w / 2, n = 22;
   p.tube([0, -hw, 0], [0, -hw * 0.62, 0], r * 0.86, r * 0.97, RUBBER, n); p.tube([0, -hw * 0.62, 0], [0, hw * 0.62, 0], r * 0.97, r * 0.97, RUBBER, n); p.tube([0, hw * 0.62, 0], [0, hw, 0], r * 0.97, r * 0.86, RUBBER, n);
-  const blocks = o.blocks || 18, t = r * 0.075;
+  const blocks = o.blocks || 18, t = r * 0.075 * Math.min(1, 24 / blocks); // more blocks are finer blocks
   for (let i = 0; i < blocks; i++) for (const s of [-1, 1]) {
-    const a = ((i + (s > 0 ? 0.5 : 0)) / blocks) * TAU, b = a + 0.16;
+    const a = ((i + (s > 0 ? 0.5 : 0)) / blocks) * TAU, b = a + 0.16 * Math.min(1, 24 / blocks);
     p.tube([Math.cos(a) * (r - t * 0.4), s * hw * 0.06, Math.sin(a) * (r - t * 0.4)], [Math.cos(b) * (r - t * 0.5), s * hw * 0.74, Math.sin(b) * (r - t * 0.5)], t, t, RUBBER_L, 4);
   }
   for (const s of [-1, 1]) {

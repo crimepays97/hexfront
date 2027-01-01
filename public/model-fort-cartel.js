@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
+import { heavyMG } from './model-weapons.js';
 import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
 import { howitzerUp, shellScale } from './model-fort-howitzer.js';
@@ -88,14 +89,9 @@ export function mgCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' }) 
   const heavy = lv > 1 ? heavyGun('mg', 'cartel', { S, mat, sh, gun, z: AZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
   if (!heavy) {
     const r = parts(S);
-    r.bev(0.4, 0, 7.4, 2.1, AZ - 1.1, 2.3, PAL.GUN, 0.25); // a long receiver
-    r.bev(1.0, 0, 4.4, 1.5, AZ + 1.2, 0.45, PAL.STEEL, 0.12);
-    r.bev(-3.6, 0, 0.8, 2.7, AZ - 0.9, 1.8, PAL.BLACK, 0.15);
-    for (const s of [-1, 1]) { r.tube([-4.0, s * 0.7, AZ], [-4.9, s * 1.35, AZ], 0.28, 0.28, PAL.STEEL, 5); r.tube([-4.9, s * 1.35, AZ - 0.8], [-4.9, s * 1.35, AZ + 1.0], 0.42, 0.42, PAL.BLACK, 6); }
-    r.tube([4.1, 0, AZ], [7.6, 0, AZ], 0.9, 0.9, PAL.STEEL, 8); for (let i = 0; i < 4; i++) r.tube([4.6 + i * 0.75, 0, AZ], [4.9 + i * 0.75, 0, AZ], 1.02, 1.02, PAL.BLACK, 8);
-    r.tube([7.6, 0, AZ], [13.4, 0, AZ], 0.52, 0.46, PAL.GUN, 8); r.tube([13.4, 0, AZ], [14.8, 0, AZ], 0.72, 0.64, PAL.STEEL, 8); r.tube([14.8, 0, AZ], [14.86, 0, AZ], 0.34, 0.34, PAL.BLACK, 6);
-    r.tube([7.8, 0, AZ], [8.6, 0, AZ], 0.95, 0.95, TAPE, 8); // tape round the barrel
-    r.tube([2.4, 0, AZ + 1.4], [2.4, 0, AZ + 2.6], 0.22, 0.22, PAL.BLACK, 5); r.tube([-2.2, 0, AZ + 1.6], [-1.0, 0, AZ + 1.6], 0.75, 0.75, PAL.BLACK, 8); // a hunting optic
+    const k = heavyMG(r, -3.4, 14.86, 0, AZ, { style: 'm2' }); // an M2 in real proportions (Bene 01.01.2027)
+    r.tube([8.6, 0, AZ], [9.4, 0, AZ], 0.36 * k, 0.36 * k, TAPE, 8); // tape round the barrel
+    r.tube([-1.6, 0, AZ + 1.5 * k], [0.4, 0, AZ + 1.5 * k], 0.42, 0.42, PAL.BLACK, 8); r.tube([0.4, 0, AZ + 1.5 * k], [0.5, 0, AZ + 1.5 * k], 0.34, 0.34, '#1b2a33', 8); // a hunting optic
     r.flush(gun, mat);
   }
   const bp = parts(S);
@@ -148,11 +144,11 @@ export function pakCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' })
     const r = parts(S);
     for (const s of [-1, 1]) {
       const y = s * TY;
-      r.tube([TX0, y, TZ], [TX1, y, TZ], 1.35, 1.35, s > 0 ? PIPE : RUST, 10); // two pipes that were not bought together
-      r.tube([TX0 - 0.9, y, TZ], [TX0, y, TZ], 1.6, 1.4, PIPE_D, 8); r.tube([TX0 - 0.96, y, TZ], [TX0 - 0.9, y, TZ], 1.0, 1.0, PAL.BLACK, 8);
-      r.tube([TX1 - 0.9, y, TZ], [TX1 + 0.1, y, TZ], 1.58, 1.58, PIPE_D, 10); r.tube([TX1 + 0.1, y, TZ], [TX1 + 0.16, y, TZ], 1.05, 1.05, PAL.BLACK, 8);
-      for (const x of [-1.6, 6.4]) r.tube([x, y, TZ], [x + 1.1, y, TZ], 1.48, 1.48, TAPE, 10);
-      r.tube([3.0, y, TZ], [3.8, y, TZ], 1.46, 1.46, sh.C, 10);
+      r.tube([TX0, y, TZ], [TX1, y, TZ], 1.05, 1.05, s > 0 ? PIPE : RUST, 10); // two pipes that were not bought together
+      r.tube([TX0 - 0.9, y, TZ], [TX0, y, TZ], 1.25, 1.1, PIPE_D, 8); r.tube([TX0 - 0.96, y, TZ], [TX0 - 0.9, y, TZ], 0.8, 0.8, PAL.BLACK, 8);
+      r.tube([TX1 - 0.6, y, TZ], [TX1 + 0.1, y, TZ], 1.16, 1.16, PIPE_D, 10); r.tube([TX1 + 0.1, y, TZ], [TX1 + 0.16, y, TZ], 0.85, 0.85, PAL.BLACK, 8);
+      r.tube([-1.6, y, TZ], [-0.9, y, TZ], 1.1, 1.1, TAPE, 10);
+      r.tube([3.0, y, TZ], [3.5, y, TZ], 1.09, 1.09, sh.C, 10);
     }
     for (const x of [-3.0, 8.4]) r.bev(x, 0, 1.0, TY * 2 + 1.4, TZ - 1.9, 0.6, RUST, 0.1); // welded straps under both pipes
     r.tube([1.0, 0, TZ + 0.2], [1.0, 0, TZ + 2.4], 0.3, 0.3, PIPE_D, 5); r.tube([-1.4, 0, TZ + 2.6], [3.4, 0, TZ + 2.6], 0.75, 0.75, PAL.BLACK, 8); // the optic of a hunting rifle
@@ -161,8 +157,8 @@ export function pakCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' })
   }
   const tips = heavy ? heavy.tips : [-1, 1].map((s) => {
     const G = new THREE.Group(), p = parts(S), y = s * TY;
-    p.tube([TX1 - 1.6, y, TZ], [TX1 + 1.4, y, TZ], 0.95, 0.9, RUST, 8); p.tube([TX1 + 0.4, y, TZ], [TX1 + 1.0, y, TZ], 1.0, 0.98, sh.C, 8);
-    p.tube([TX1 + 1.4, y, TZ], [TX1 + 3.6, y, TZ], 0.9, 0.15, PIPE_D, 8);
+    p.tube([TX1 - 1.6, y, TZ], [TX1 + 1.2, y, TZ], 0.78, 0.74, RUST, 8); p.tube([TX1 + 0.4, y, TZ], [TX1 + 0.8, y, TZ], 0.8, 0.79, sh.C, 8);
+    p.tube([TX1 + 1.2, y, TZ], [TX1 + 2.0, y, TZ], 0.74, 0.42, PIPE_D, 8); p.tube([TX1 + 2.0, y, TZ], [TX1 + 2.5, y, TZ], 0.42, 0.16, PIPE_D, 8); // a rounded warhead, no cartoon cone (Bene 01.01.2027)
     p.flush(G, mat); gun.add(G);
     return G;
   });
@@ -228,11 +224,11 @@ export function artCartel({ g, mat, S, sh, compact = false, lv = 1, crew = '' },
   const r = parts(S, -1), up = parts(S, -1);
   if (lv > 1) howitzerUp('cartel', lv, { r, t: up, sh, A }); // level 2 and 3: a longer, heavier gun (model-fort-howitzer.js)
   else {
-    r.tube(A(-5.2), A(-1.0), 3.0, 3.0, PIPE_D, 10); r.tube(A(-6.0), A(-5.2), 2.2, 2.6, RUST, 10); // the welded end of the pipe
-    r.tube(A(-1.0), A(27), 2.1, 2.1, PIPE, 12);
-    for (const s0 of [-0.6, 7.6, 16.4, 25.4]) { r.tube(A(s0), A(s0 + 1.1), 2.6, 2.6, RUST, 12); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3, c = A(s0 - 0.2, Math.cos(a) * 2.4), e = A(s0 + 1.3, Math.cos(a) * 2.4); r.tube([c[0], Math.sin(a) * 2.4, c[2]], [e[0], Math.sin(a) * 2.4, e[2]], 0.32, 0.32, PAL.BRASS, 5); } } // bolted flanges
-    r.tube(A(12), A(14.4), 2.24, 2.24, sh.C, 12);
-    r.tube(A(27), A(27.14), 1.5, 1.5, PAL.BLACK, 10);
+    r.tube(A(-5.2), A(-1.0), 1.86, 1.86, PIPE_D, 10); r.tube(A(-6.0), A(-5.2), 1.36, 1.61, RUST, 10); // the welded end of the pipe
+    r.tube(A(-1.0), A(27), 1.3, 1.3, PIPE, 12);
+    for (const s0 of [-0.6, 7.6, 16.4, 25.4]) { r.tube(A(s0), A(s0 + 1.1), 1.61, 1.61, RUST, 12); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3, c = A(s0 - 0.2, Math.cos(a) * 1.5), e = A(s0 + 1.3, Math.cos(a) * 1.5); r.tube([c[0], Math.sin(a) * 1.5, c[2]], [e[0], Math.sin(a) * 1.5, e[2]], 0.32, 0.32, PAL.BRASS, 5); } } // bolted flanges
+    r.tube(A(12), A(14.4), 1.39, 1.39, sh.C, 12);
+    r.tube(A(27), A(27.14), 0.93, 0.93, PAL.BLACK, 10);
   }
   r.flush(bg, mat); up.flush(tg, mat);
   const layer = standMan({ tg, mat, S, sh, crew, x: -7.0, y: 7.4, ang: -0.35, grip: [[4.4, 0.4, 9.4], [4.4, -1.0, 8.4]] });

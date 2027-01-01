@@ -81,7 +81,7 @@ export function createRocketFx(scene, f2w, flash) {
     const fire = sprite(true); fire.material.color.set(big ? 0xffb050 : 0xffa040); fire.scale.setScalar((big ? 150 : 46) * WS);
     return { g, fire, c0, q0, axis0: axis.clone().applyQuaternion(q0).normalize(), tail: tail * _s.x, run: big ? 0 : (m.rocketRun || 0) * _s.x, big };
   }
-  /** DARIA-2: the Tomahawk lies in the tube that fires now (u.ms = what is left after this shot) and slides out of its mouth. */
+  /** DARIA: the Tomahawk lies in the tube that fires now (u.ms = what is left after this shot) and slides out of its mouth. */
   function liftCruise(d, u) {
     const i = Math.max(0, Math.min(3, 3 - (u?.ms ?? 3))), t = d.tube(i);
     scene.updateWorldMatrix(true, false); d.inner.updateWorldMatrix(true, false);

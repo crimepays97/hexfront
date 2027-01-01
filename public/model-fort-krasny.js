@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
+import { heavyMG } from './model-weapons.js';
 import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
 import { howitzerUp, shellScale } from './model-fort-howitzer.js';
@@ -47,18 +48,8 @@ function fire(b, x, y) {
 
 /** The Maxim, pointing along +x, bore at height z: receiver, fluted water jacket, filler cap, muzzle booster, grips, sight. */
 function maximGun(r, z, sh) {
-  r.bev(0, 0, 6.2, 2.2, z - 1.2, 2.3, GRN_D, 0.3);
-  r.slab([-2.8, 2.8, -0.85, 0.85, z + 1.1], [-2.4, 2.4, -0.6, 0.6, z + 1.45], PAL.STEEL);
-  r.bev(-3.4, 0, 0.8, 2.8, z - 1.0, 1.9, PAL.BLACK, 0.15);
-  r.tube([2.6, 0, z], [8.8, 0, z], 1.2, 1.2, GRN, 10);
-  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; r.tube([3.0, Math.cos(a) * 1.22, z + Math.sin(a) * 1.22], [8.4, Math.cos(a) * 1.22, z + Math.sin(a) * 1.22], 0.16, 0.16, GRN_L, 4); } // the flutes of the jacket
-  for (const [x0, x1] of [[2.4, 3.0], [8.4, 9.2]]) r.tube([x0, 0, z], [x1, 0, z], 1.45, 1.45, PAL.STEEL, 10);
-  r.tube([5.0, 0, z], [5.9, 0, z], 1.42, 1.42, sh.C, 10); // team band
-  r.disc(6.9, 0, z + 1.2, 0.7, 0.75, PAL.STEEL, 8); r.disc(6.9, 0, z + 1.9, 0.25, 0.55, PAL.BRASS, 8); // the wide filler cap
-  r.tube([9.2, 0, z], [10.4, 0, z], 0.5, 0.5, PAL.GUN, 8); r.tube([10.4, 0, z], [12, 0, z], 0.82, 0.68, PAL.STEEL, 8); r.tube([12, 0, z], [12.06, 0, z], 0.34, 0.34, PAL.BLACK, 6);
-  r.tube([8.6, 0, z + 1.3], [8.6, 0, z + 2.3], 0.26, 0.22, PAL.GUN, 5);
-  for (const s of [-1, 1]) { r.tube([-3.6, s * 0.7, z + 0.1], [-4.6, s * 1.35, z + 0.3], 0.3, 0.3, PAL.GUN, 6); r.tube([-4.6, s * 1.35, z - 0.3], [-4.6, s * 1.35, z + 1.0], 0.45, 0.45, PAL.WOOD_D, 6); }
-  r.tube([-0.6, 0.6, z + 1.4], [-0.8, 0.6, z + 3.0], 0.24, 0.24, PAL.GUN, 5); r.box(-0.75, 0.6, 0.7, 0.55, z + 2.4, 0.4, PAL.BRASS);
+  const k = heavyMG(r, -3.4, 12.06, 0, z, { style: 'dshk', col: GRN_D }); // a DShK in real proportions (Bene 01.01.2027)
+  r.tube([12.06 - 4.4 * k, 0, z], [12.06 - 3.6 * k, 0, z], 0.4 * k, 0.4 * k, sh.C, 10); // team band
 }
 
 /** The small wheeled mount of the Maxim with its shield. */
@@ -152,14 +143,15 @@ export function pakKrasny({ g, mat, S, sh, compact = false, lv = 1, crew = '' })
   const heavy = lv > 1 ? heavyGun('pak', 'krasny', { S, mat, sh, gun, z: TZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
   if (!heavy) {
     const r = parts(S);
-    r.tube([-5.8, 0, TZ], [13.2, 0, TZ], 1.2, 1.12, GRN, 10); // the long smooth tube
-    r.tube([-6.4, 0, TZ], [-2.0, 0, TZ], 1.75, 1.75, GRN_D, 10); // the chamber
-    r.tube([-9.4, 0, TZ], [-6.4, 0, TZ], 2.35, 1.3, PAL.STEEL, 10); r.tube([-9.46, 0, TZ], [-9.4, 0, TZ], 1.6, 1.6, PAL.BLACK, 10); // the flared nozzle
-    r.tube([-6.6, 0, TZ], [-6.2, 0, TZ], 1.95, 1.95, PAL.BRASS, 10);
-    r.tube([12.4, 0, TZ], [13.4, 0, TZ], 1.34, 1.34, PAL.STEEL, 10); r.tube([13.4, 0, TZ], [13.46, 0, TZ], 0.85, 0.85, PAL.BLACK, 8);
-    for (const x of [1.6, 8.2]) r.tube([x, 0, TZ], [x + 0.9, 0, TZ], 1.36, 1.36, sh.C, 10);
+    r.tube([-5.8, 0, TZ], [13.2, 0, TZ], 0.7, 0.65, GRN, 10); // the long smooth tube
+    r.tube([-6.4, 0, TZ], [-2.0, 0, TZ], 1.01, 1.01, GRN_D, 10); // the chamber
+    r.tube([-9.4, 0, TZ], [-6.4, 0, TZ], 1.36, 0.75, PAL.STEEL, 10); r.tube([-9.46, 0, TZ], [-9.4, 0, TZ], 0.93, 0.93, PAL.BLACK, 10); // the flared nozzle
+    r.tube([-6.6, 0, TZ], [-6.2, 0, TZ], 1.13, 1.13, PAL.BRASS, 10);
+    r.tube([12.4, 0, TZ], [13.4, 0, TZ], 0.78, 0.78, PAL.STEEL, 10); r.tube([13.4, 0, TZ], [13.46, 0, TZ], 0.49, 0.49, PAL.BLACK, 8);
+    for (const x of [1.6, 8.2]) r.tube([x, 0, TZ], [x + 0.9, 0, TZ], 0.79, 0.79, sh.C, 10);
     r.bev(-0.2, 2.1, 3.4, 1.3, TZ + 0.3, 2.0, PAL.BLACK, 0.2); r.tube([1.5, 2.1, TZ + 1.4], [2.8, 2.1, TZ + 1.4], 0.65, 0.65, PAL.GUN, 8); r.tube([-1.9, 2.1, TZ + 1.4], [-2.8, 2.1, TZ + 1.4], 0.45, 0.6, PAL.BLACK, 8); // the sight
     r.tube([-1.4, 1.2, TZ - 1.2], [-1.4, 3.0, TZ - 1.6], 0.3, 0.3, PAL.STEEL, 5); r.tube([-1.4, 3.0, TZ - 1.6], [-1.4, 3.4, TZ - 1.65], 1.1, 1.1, PAL.BLACK, 8); // the laying wheel
+    r.tube([-0.2, 0.5, TZ + 0.4], [-0.2, 1.7, TZ + 0.9], 0.24, 0.24, PAL.STEEL, 5); // the bracket of the sight: the barrel is as slim as a real recoilless rifle (Bene 01.01.2027)
     r.flush(gun, mat);
   }
   const { d, lean } = seatGunner({ tg, mat, S, sh, crew, x: -3.8, y: 5.0, grips: [[0, 2.8, TZ + 0.6], [-1.4, 3.6, TZ - 1.6]] });
@@ -213,10 +205,10 @@ export function artKrasny({ g, mat, S, sh, compact = false, lv = 1, crew = '' },
   const r = parts(S, -1), up = parts(S, -1);
   if (lv > 1) howitzerUp('krasny', lv, { r, t: up, sh, A }); // level 2 and 3: a longer, heavier gun (model-fort-howitzer.js)
   else {
-    r.tube(A(-5.0), A(-0.2), 2.75, 2.75, PAL.GUN, 8); r.tube(A(-5.8), A(-5.0), 1.6, 1.8, PAL.STEEL, 8);
-    r.tube(A(-0.2), A(14), 2.15, 1.95, GRN, 10); r.tube(A(14), A(25.5), 1.75, 1.55, GRN_L, 10); // shorter and thicker than the western gun
-    r.tube(A(15.4), A(17.2), 1.9, 1.86, sh.C, 10);
-    r.tube(A(25.5), A(27.2), 2.0, 2.0, PAL.STEEL, 10); r.tube(A(27.2), A(27.34), 1.2, 1.2, PAL.BLACK, 10); // a plain muzzle ring
+    r.tube(A(-5.0), A(-0.2), 1.71, 1.71, PAL.GUN, 8); r.tube(A(-5.8), A(-5.0), 0.99, 1.12, PAL.STEEL, 8);
+    r.tube(A(-0.2), A(14), 1.33, 1.21, GRN, 10); r.tube(A(14), A(25.5), 1.08, 0.96, GRN_L, 10); // shorter and thicker than the western gun
+    r.tube(A(15.4), A(17.2), 1.18, 1.15, sh.C, 10);
+    r.tube(A(25.5), A(27.2), 1.24, 1.24, PAL.STEEL, 10); r.tube(A(27.2), A(27.34), 0.74, 0.74, PAL.BLACK, 10); // a plain muzzle ring
   }
   r.flush(bg, mat); up.flush(tg, mat);
   const layer = standMan({ tg, mat, S, sh, crew, x: -7.0, y: 7.4, ang: -0.35, grip: [[4.4, 0.4, 9.4], [4.4, -1.0, 8.4]] });

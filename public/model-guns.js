@@ -3,7 +3,8 @@
 // holds it scaled by ws. Shapes after the real weapons, chosen by the AI.
 import { Y, bar, slab, rail, BLACK, DARK, GUN, STEEL, BRASS } from './model-tf.js';
 
-const WOOD = '#8a5730', WOOD_D = '#6b4023', PLUM = '#4a2f2c', POLY = '#1d1f20', BLUED = '#2b3034', OLIVE = '#5a6040', ORANGE = '#e8792b';
+const WOOD = '#7a4212', WOOD_D = '#5e300c', // saturated on purpose: unit-skin.js reads these as oiled wood (kind 10), a paler brown on a man is skin or leather
+   PLUM = '#4a2f2c', POLY = '#1d1f20', BLUED = '#2b3034', OLIVE = '#5a6040', ORANGE = '#e8792b';
 
 /** A curved box magazine: ribbed, hanging from x = 6..8 and swinging forward. */
 function banana(b, c, rib, len = 1) {
@@ -252,11 +253,12 @@ export function barrett(b) {
 
 
 // ---------------------------------------------------------------- Nunca Voltar ----
-const WORN = '#7a4d2c', IRONW = '#454a4d', SAND = '#a8956a';
+const WORN = '#74400f', IRONW = '#454a4d', SAND = '#a8956a';
 
 /** The M2 carbine of the Guerillero: a one piece wooden stock, a slim barrel, a long curved magazine. */
 export function m2(b) {
-  b.hull([[-3.4, 3.9], [-3.4, 6.3], [-1.2, 6.55], [2.2, 6.6], [11.4, 6.55], [11.4, 5.75], [5.4, 5.55], [2.6, 5.2], [1.3, 4.2], [0.4, 4.55], [0.0, 5.2]].flatMap(([x, z]) => [[x, Y - 0.45, z], [x, Y + 0.45, z]]), WORN, 25);
+  // the stock in three pieces, so that the wrist stays slim: one convex hull filled the hollow between butt and grip with wood (Bene 01.01.2027)
+  b.hull([[-3.4,3.9],[-3.4,6.3],[-1.2,6.55],[0.7,6.5],[0.8,5.55],[-0.5,4.5]].flatMap(([x, z]) => [[x, Y - 0.46, z], [x, Y + 0.46, z]]), WORN, 25); b.hull([[0.5,5.45],[0.5,6.5],[2.7,6.6],[2.7,5.5],[1.5,5.05]].flatMap(([x, z]) => [[x, Y - 0.36, z], [x, Y + 0.36, z]]), WORN, 25); b.hull([[2.5,5.5],[2.5,6.6],[11.4,6.55],[11.4,5.85],[5.4,5.6]].flatMap(([x, z]) => [[x, Y - 0.43, z], [x, Y + 0.43, z]]), WORN, 25);
   b.box(-3.55, Y, 3.85, 0.3, 1.0, 2.5, IRONW, 0.08);
   slab(b, [[2.4, 6.5], [2.4, 7.25], [8.2, 7.25], [8.2, 6.5]], 0.8, BLUED); // action
   b.tube([[8.2, Y, 7.05, 0.4], [12.4, Y, 7.05, 0.36]], WOOD_D, 10, 40); // handguard over the barrel
@@ -270,7 +272,7 @@ export function m2(b) {
 }
 /** The sniper's old bolt action rifle: a long wooden stock up to the muzzle, a short scope on the side, sacking wound round it. */
 export function mosin(b) {
-  b.hull([[-3.6, 3.8], [-3.6, 6.4], [-0.8, 6.6], [2.0, 6.65], [18.0, 6.6], [18.0, 5.95], [5.0, 5.65], [1.8, 5.1], [0.2, 4.3]].flatMap(([x, z]) => [[x, Y - 0.46, z], [x, Y + 0.46, z]]), WORN, 25);
+  b.hull([[-3.6,3.8],[-3.6,6.4],[-0.8,6.6],[0.9,6.55],[1,5.6],[-0.3,4.45]].flatMap(([x, z]) => [[x, Y - 0.47, z], [x, Y + 0.47, z]]), WORN, 25); b.hull([[0.7,5.5],[0.7,6.55],[2.6,6.65],[2.6,5.6],[1.7,5.15]].flatMap(([x, z]) => [[x, Y - 0.36, z], [x, Y + 0.36, z]]), WORN, 25); b.hull([[2.4,5.62],[2.4,6.65],[18,6.6],[18,5.98],[5,5.66]].flatMap(([x, z]) => [[x, Y - 0.43, z], [x, Y + 0.43, z]]), WORN, 25);
   b.box(-3.75, Y, 3.75, 0.3, 1.0, 2.7, IRONW, 0.08);
   slab(b, [[2.2, 6.55], [2.2, 7.25], [8.0, 7.25], [8.0, 6.55]], 0.75, BLUED);
   b.tube([[8.0, Y, 7.0, 0.36], [17.0, Y, 7.0, 0.3]], WOOD_D, 10, 40);

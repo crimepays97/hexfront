@@ -1138,6 +1138,8 @@ const hoodRoll = () => { if (SKIN_ROLL.seed === null || SKIN_ROLL.seed === undef
 /** Builds one soldier into group g. weapon = key of WEAPONS ('' = no weapon in the hands: arms hang relaxed and swing). */
 /** The standard man of each faction, the crew of its fortifications: '' = the plain soldier. */
 export const CREW = { aegis: 'tf', cartel: 'uzi', aurora: 'agt', krasny: 'ama', freedom: 'gue' };
+/** The build of a man against the old, stocky one (all chosen by the AI): head, upper body, feet, and the growth that gives him his height back. */
+export const BUILD = { head: 0.84, upper: 0.88, wide: 0.9, foot: 0.88, all: 1.055, gun: 0.86 }; // wide: the shoulders once more; gun: a rifle was 1.45 m long
 export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { // grip: [right hand, left hand] to hold something that is not his own weapon
   const fit = /#([a-z.]+)/.exec(weapon || '')?.[1] ?? ''; if (fit) weapon = weapon.replace(/#[a-z.]+/, ''); // '#long.heavy': the modules of the workshop (fits.js, model-fit.js)
   const lv = +(/~(\d)/.exec(weapon || '')?.[1] ?? 1); if (lv > 1) weapon = weapon.replace(/~\d/, ''); // '~2', '~3': a unit of level II or III (model-level.js)
@@ -1190,16 +1192,16 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
       part(W.I, 'gun', TF_GUNS[tf]);
       const X = TF_EXTRA[tf]; if (X) { const D = pivotGroup(W.I, X.at, X.at, S); part(D.I, 'extra', X.draw); drum = D.G; if (key === 'rpg') solo(D.G); } // the drum of the launcher, the grenade of the RPG
     } else { gun(wc); wc.flush(W.I, mat); }
-    wg = W.G; wg.scale.setScalar(H.ws);
+    wg = W.G; wg.scale.setScalar(H.ws * BUILD.gun);
     if (key === 'mol') { // the flame on the bottle: its own group, drawn unlit
       const F = pivotGroup(W.I, [3.2, 1.3, 11.3], [3.2, 1.3, 11.3], S), fc = collector(S); molFlame(fc);
       FLAME_MAT = FLAME_MAT || new THREE.MeshBasicMaterial({ vertexColors: true });
       fc.flush(F.I, () => FLAME_MAT); F.I.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = false; }); fl = F.G;
     }
-    if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws, (H.L[2] - H.R[2]) * H.ws, (H.L[1] - H.R[1]) * H.ws);
+    if (H.L) lrel = new THREE.Vector3((H.L[0] - H.R[0]) * H.ws * BUILD.gun, (H.L[2] - H.R[2]) * H.ws * BUILD.gun, (H.L[1] - H.R[1]) * H.ws * BUILD.gun);
   }
   if (wg && (key === 'mol' || key === 'grb')) solo(wg); // the thrown bottle and the digger's pistol are hidden at times
-  const d = { tf, drum, kneels: !!(tf && roleOf(tf).kneels), anim: (tf && roleOf(tf).anim) || '', grb: H ? H.R : null, kn: 0, st: 0, tc: 0, sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
+  const d = { tf, drum, kneels: !!(tf && roleOf(tf).kneels), anim: (tf && roleOf(tf).anim) || '', grb: H ? H.R : null, kn: 0, st: 0, tc: 0, sp, legs, pel: pel.G, up: up.G, hd: HG.G, arms, wg, lrel, fl, ws: H ? H.ws * BUILD.gun : 1, S, ag: A.G, la: LAg ? LAg.G : null, gang, horse, mode: H ? H.mode : '', grip: gun ? null : grip || null, kick: gun ? KICK[key] ?? 1 : 0, sty: STYLE[gun ? key : 'none'] || STYLE.none };
   d.rig = rig; d.host = g;
   if (!d.grip && !ride) { // a man on his own feet can be drawn as one baked mesh (not the rider: his horse has its own stride) when he is small on the screen
     let m0 = null; rig.traverse((o) => { if (!m0 && o.isMesh) m0 = o; });
@@ -1211,6 +1213,12 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
       if (d.grip.every((p, i) => Math.hypot(p[0] - sx, p[1] - (i ? -SHY : SHY), p[2] - sz) < LA + LF - 0.25)) break;
     }
   }
+  // Real proportions (Bene 01.01.2027: "proper proportions", not toys): measured before, the head with its helmet was 21 % of the height, the shoulders 39 %.
+  // The joints stay where every pose expects them; the groups shrink around their own pivots instead: the head on the neck, the upper body
+  // (chest, arms, weapon) at the waist, the feet shorter and slimmer, and the whole man grows back to his old height. A man at a fixed grip keeps
+  // his upper body (his hands must reach it), a rider keeps the size of his horse.
+  HG.G.scale.setScalar(BUILD.head);
+  if (!d.grip) { up.G.scale.set(BUILD.upper, BUILD.upper, BUILD.upper * BUILD.wide); for (const l of legs) l.foot.scale.set(BUILD.foot, 1, BUILD.foot); if (!ride) rig.scale.setScalar(BUILD.all); }
   poseSoldier(d, 0, 0, 0, 0, 0.3, 0.5, false); // a sane pose for models that are never animated (ghosts, the fallen)
   return d;
 }

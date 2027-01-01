@@ -62,9 +62,9 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
   t.tube([-1.5, 3.6, 9.4], [-1.5, 5, 9.4], 0.42, 0.42, PAL.STEEL, 6); t.tube([-1.5, 5, 9.4], [-1.5, 5.45, 9.4], 1.7, 1.7, PAL.BLACK, 8); // elevating wheel
   t.box(2.6, 4.4, 1.1, 0.9, 11, 2.4, PAL.BLACK); t.tube([2.6, 4.4, 13.4], [4.4, 4.4, 14], 0.5, 0.6, PAL.GUN, 6); // the sight
   // cradle: the sleeve the barrel slides in, the recoil brake below and the recuperator above it (they stay, the barrel moves)
-  t.tube(A(0.4), A(2.4), 2.75, 2.75, BODY, 8); t.tube(A(9.2), A(10.4), 2.35, 2.35, BODY, 8);
-  t.tube(A(-1, -2.5), A(11.5, -2.5), 1.15, 1.15, BODY_D, 8); t.tube(A(11.5, -2.5), A(12.3, -2.5), 0.8, 0.8, PAL.STEEL, 8);
-  t.tube(A(1, 2.3), A(9.5, 2.3), 0.85, 0.85, BODY_D, 8);
+  t.tube(A(0.4), A(2.4), 1.75, 1.75, BODY, 10); t.tube(A(9.2), A(10.4), 1.5, 1.5, BODY, 10);
+  t.tube(A(-1, -1.9), A(11.5, -1.9), 0.8, 0.8, BODY_D, 8); t.tube(A(11.5, -1.9), A(12.3, -1.9), 0.55, 0.55, PAL.STEEL, 8);
+  t.tube(A(1, 1.75), A(9.5, 1.75), 0.6, 0.6, BODY_D, 8);
   t.crate(-10, -6.5, 0.6, 0.3, 4.6, 5, 2.6); // the loader's seat
   t.flush(tg, mat);
 
@@ -74,12 +74,12 @@ export function buildArtillery({ g, mat, S, sh, style = styleOf(), compact = fal
   const r = parts(S, -1), up = parts(S, -1);
   if (lv > 1) howitzerUp('aegis', lv, { r, t: up, sh, A, BODY, BODY_D, BODY_L }); // level 2 and 3: a longer, heavier gun (model-fort-howitzer.js)
   else {
-    r.tube(A(-4.8), A(-0.2), 2.55, 2.55, PAL.GUN, 6); r.tube(A(-5.6), A(-4.8), 1.5, 1.7, PAL.STEEL, 8);
-    r.tube(A(-0.2), A(12), 1.9, 1.7, camo ? sh.T : BODY, 8); r.tube(A(12), A(27), 1.45, 1.25, BODY, 8);
-    r.tube(A(14), A(15.8), 1.56, 1.52, sh.C, 8);
-    r.tube(A(27), A(31), 1.95, 1.95, PAL.GUN, 8);
-    for (const s0 of [27.7, 29.4]) r.tube(A(s0), A(s0 + 0.7), 2.35, 2.35, PAL.BLACK, 8);
-    r.tube(A(31), A(31.12), 1.05, 1.05, PAL.BLACK, 8);
+    r.tube(A(-4.8), A(-0.2), 1.58, 1.58, PAL.GUN, 6); r.tube(A(-5.6), A(-4.8), 0.93, 1.05, PAL.STEEL, 8);
+    r.tube(A(-0.2), A(12), 1.18, 1.05, camo ? sh.T : BODY, 8); r.tube(A(12), A(27), 0.9, 0.78, BODY, 8);
+    r.tube(A(14), A(15.8), 0.97, 0.94, sh.C, 8);
+    r.tube(A(27), A(31), 1.21, 1.21, PAL.GUN, 8);
+    for (const s0 of [27.7, 29.4]) r.tube(A(s0), A(s0 + 0.7), 1.46, 1.46, PAL.BLACK, 8);
+    r.tube(A(31), A(31.12), 0.65, 0.65, PAL.BLACK, 8);
   }
   r.flush(bg, mat); up.flush(tg, mat);
 

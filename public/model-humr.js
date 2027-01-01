@@ -5,10 +5,13 @@
 import * as THREE from 'three';
 import { parts, wheelSet, PAL } from './model-parts.js';
 import { PERF } from './perf.js';
+import { heavyMG, sightHead } from './model-weapons.js';
 
 const HULL = '#b89f78', HULL_L = '#c7b08a', HULL_D = '#9c8562', PANEL = '#ab926c', PATCH = '#a58f72', DUST = '#8f7a58', DARK = '#3a352c', BLACK = '#17181a', RUB = '#252527';
 const GLASS = '#2f4a52', LAMP = '#ffe7b0', AMBER = '#d9822a', RED = '#7c2a22';
-const SIZE = 0.54, both = [-1, 1], OX = 1;
+const SIZE = 0.54, both = [-1, 1], OX = -3;
+// The cabin above the waist (Bene 01.01.2027: "nicht so boxy"): its sides lean in to the roof, the windscreen leans back.
+const RY = 13.2, wy = (z) => 17.2 - ((z - 26) / 10) * (17.2 - RY), fx = (z) => 10.4 - (z - 26) * 0.56; // half the width at height z; where the front of the cabin is at height z
 
 export function buildHumr({ g, mat, S, sh }) {
   S *= SIZE;
@@ -18,18 +21,18 @@ export function buildHumr({ g, mat, S, sh }) {
   h.slab([-35, 33, -12.6, 12.6, 13.4], [-35, 32, -12.6, 12.6, 21], HULL_D); // the tub between the wheels
   h.hull([[10, -14, 20.6], [10, 14, 20.6], [33.4, -13, 19.6], [33.4, 13, 19.6], [10, -14, 27.4], [10, 14, 27.4], [30, -12, 24.2], [30, 12, 24.2], [33.4, -12.4, 22.4], [33.4, 12.4, 22.4]], HULL); // bonnet
   h.hull([[-16, -17.4, 12.4], [-16, 17.4, 12.4], [11, -17.4, 12.4], [11, 17.4, 12.4], [-16, -17.4, 26], [-16, 17.4, 26], [11, -17.4, 26], [11, 17.4, 26]], HULL); // door section
-  h.hull([[-17, -17.2, 26], [-17, 17.2, 26], [10.4, -17.2, 26], [10.4, 17.2, 26], [-17, -14.6, 36], [-17, 14.6, 36], [7.4, -14.6, 36], [7.4, 14.6, 36]], HULL); // cabin
-  h.hull([[-17, -14.6, 36], [-17, 14.6, 36], [-17, -17.2, 26], [-17, 17.2, 26], [-17, -17, 20.8], [-17, 17, 20.8], [-35.4, -15.8, 20.8], [-35.4, 15.8, 20.8], [-35.4, -15.4, 25.4], [-35.4, 15.4, 25.4], [-33.4, -14, 27.6], [-33.4, 14, 27.6]], PANEL); // fastback
-  h.bev(-4.6, 0, 23.6, 27.4, 35.8, 1.1, HULL_L, 0.4); // the armoured roof
+  h.hull([[-17, -17.2, 26], [-17, 17.2, 26], [10.4, -17.2, 26], [10.4, 17.2, 26], [-17, -RY, 36], [-17, RY, 36], [fx(36), -RY, 36], [fx(36), RY, 36]], HULL); // cabin
+  h.hull([[-17, -RY, 36], [-17, RY, 36], [-17, -17.2, 26], [-17, 17.2, 26], [-17, -17, 20.8], [-17, 17, 20.8], [-35.4, -15.8, 20.8], [-35.4, 15.8, 20.8], [-35.4, -15.4, 25.4], [-35.4, 15.4, 25.4], [-33.4, -14, 27.6], [-33.4, 14, 27.6]], PANEL); // fastback
+  h.bev(-6.3, 0, 21, 24.6, 35.8, 1.1, HULL_L, 0.4); // the armoured roof
   h.hull([[-18, -12, 36.05], [-18, 12, 36.05], [-32.4, -11.6, 28.45], [-32.4, 11.6, 28.45], [-18, -12, 35.4], [-18, 12, 35.4], [-32.4, -11.6, 27.8], [-32.4, 11.6, 27.8]], HULL_L); // the lid of the stern
   for (const x of [-22, -27]) h.box(x, 0, 0.8, 21, 36.2 - (-18 - x) * 0.528, 0.4, HULL_D); // its ribs
   h.box(-25, 0, 12, 3.4, 30.8, 0.4, HULL_D);
   // ---- windscreen: two upright panes in a heavy frame ----
-  h.hull([[11.3, -15.6, 26.4], [11.3, 15.6, 26.4], [8.4, -13.8, 35.6], [8.4, 13.8, 35.6], [10, -15.6, 26.4], [10, 15.6, 26.4], [7, -13.8, 35.6], [7, 13.8, 35.6]], HULL_D);
+  h.hull([[fx(26.4) + 0.9, -15.6, 26.4], [fx(26.4) + 0.9, 15.6, 26.4], [fx(35.6) + 0.9, -12.6, 35.6], [fx(35.6) + 0.9, 12.6, 35.6], [fx(26.4) - 0.4, -15.6, 26.4], [fx(26.4) - 0.4, 15.6, 26.4], [fx(35.6) - 0.4, -12.6, 35.6], [fx(35.6) - 0.4, 12.6, 35.6]], HULL_D);
   for (const y of [-7.1, 7.1]) {
-    const w = 5.8; h.hull([[11.5, y - w, 27.6], [11.5, y + w, 27.6], [9.3, y - w + 0.5, 34.4], [9.3, y + w - 0.5, 34.4], [10.6, y - w, 27.6], [10.6, y + w, 27.6], [8.4, y - w + 0.5, 34.4], [8.4, y + w - 0.5, 34.4]], GLASS);
-    for (const dy of [-5.2, 0, 5.2]) { h.box(11.4, y + dy, 0.5, 0.6, 26.7, 0.6, DARK); h.box(8.9, y + dy * 0.9, 0.5, 0.6, 34.8, 0.6, DARK); } // bolts of the frame
-    h.tube([11.8, y + 3.6, 27.4], [10.9, y - 1.6, 31.2], 0.28, 0.28, BLACK, 4); // wiper
+    const w = 5.8, a = fx(27.6), b = fx(34.4); h.hull([[a + 1.1, y - w, 27.6], [a + 1.1, y + w, 27.6], [b + 1.1, y - w + 0.9, 34.4], [b + 1.1, y + w - 0.9, 34.4], [a + 0.2, y - w, 27.6], [a + 0.2, y + w, 27.6], [b + 0.2, y - w + 0.9, 34.4], [b + 0.2, y + w - 0.9, 34.4]], GLASS);
+    for (const dy of [-5.2, 0, 5.2]) { h.box(fx(26.7) + 1, y + dy, 0.5, 0.6, 26.7, 0.6, DARK); h.box(fx(34.8) + 1, y + dy * 0.82, 0.5, 0.6, 34.8, 0.6, DARK); } // bolts of the frame
+    h.tube([fx(27.4) + 1.3, y + 3.6, 27.4], [fx(31.2) + 1.3, y - 1.6, 31.2], 0.28, 0.28, BLACK, 4); // wiper
   }
   // ---- bonnet: raised middle with its louvres, vents, latches ----
   h.hull([[12, -7.4, 26.9], [12, 7.4, 26.9], [28.6, -6.6, 24.2], [28.6, 6.6, 24.2], [12.6, -6.6, 28.3], [12.6, 6.6, 28.3], [27.6, -5.8, 25.6], [27.6, 5.8, 25.6]], HULL_L);
@@ -54,9 +57,9 @@ export function buildHumr({ g, mat, S, sh }) {
     for (const [x0, x1] of [[-1.6, 9.8], [-15.4, -3]]) {
       const m = (x0 + x1) / 2, w = x1 - x0;
       h.box(m, s * 17.6, w, 0.6, 13.6, 12.6, x0 < -5 ? PANEL : HULL_L); // door plate
-      h.hull([[x0 + 0.6, s * 17.1, 26.4], [x1 - 0.6, s * 17.1, 26.4], [x0 + 0.6, s * 17.9, 26.4], [x1 - 0.6, s * 17.9, 26.4], [x0 + 0.6, s * 15, 34.6], [x1 - 0.6, s * 15, 34.6], [x0 + 0.6, s * 15.8, 34.6], [x1 - 0.6, s * 15.8, 34.6]], HULL_D); // window frame
-      h.hull([[x0 + 2, s * 17.6, 27.8], [x1 - 2, s * 17.6, 27.8], [x0 + 2, s * 18, 27.8], [x1 - 2, s * 18, 27.8], [x0 + 2, s * 16.2, 33.2], [x1 - 2, s * 16.2, 33.2], [x0 + 2, s * 16.6, 33.2], [x1 - 2, s * 16.6, 33.2]], GLASS);
-      h.box(m, s * 17.3, 0.7, 1.2, 27.4, 6, HULL_D); // the bar in the window
+      const pane = (e, z0, z1, inn, out, col, xa = x0 + e, xb = x1 - e) => h.hull([[z0, inn], [z0, out], [z1, inn], [z1, out]].flatMap(([z, d]) => [[xa, s * (wy(z) + d), z], [Math.min(xb, fx(z) - e - 0.4), s * (wy(z) + d), z]]), col); // lies in the leaning wall; the front one is cut by the windscreen
+      pane(0.6, 26.4, 34.6, 0, 0.8, HULL_D); pane(2, 27.8, 33.2, 0.75, 1.15, GLASS); // window frame, glass
+      pane(0, 27.4, 33.4, 0.9, 1.5, HULL_D, m - 0.35 - (m > 0 ? 1.2 : 0), m + 0.35 - (m > 0 ? 1.2 : 0)); // the bar in the window
       for (const x of [x0 + 1, x1 - 1]) for (let z = 14.6; z < 25.6; z += 2.6) h.box(x, s * 18, 0.6, 0.4, z, 0.6, DARK); // rows of bolts
       for (let x = x0 + 3; x < x1 - 2; x += 2.6) h.box(x, s * 18, 0.6, 0.4, 14.4, 0.6, DARK);
       h.box(x0 + 2.8, s * 18.2, 2.8, 0.6, 22.8, 0.8, BLACK); h.tube([x0 + 3, s * 17.9, 20.4], [x0 + 3, s * 18.5, 20.4], 1, 1, HULL_D, 8); // handle and lock
@@ -67,8 +70,8 @@ export function buildHumr({ g, mat, S, sh }) {
     h.box(4.6, s * 18.05, 4.6, 0.3, 16.6, 1.4, sh.T);
     h.box(-3, s * 17.8, 26, 2.2, 11.2, 1.6, DARK); // rock slider
     for (const x of [-13, -4, 5]) h.box(x, s * 18.6, 1.4, 0.7, 11, 2, HULL_D);
-    h.tube([9.8, s * 17.4, 28], [11.6, s * 20.4, 28.6], 0.5, 0.5, BLACK, 5); h.tube([9.8, s * 17, 32], [11.6, s * 20.4, 31.6], 0.4, 0.4, BLACK, 5); h.bev(11.8, s * 20.8, 1.6, 3.8, 25.6, 7.4, BLACK, 0.4); h.box(10.9, s * 20.8, 0.3, 3, 26.4, 5.8, PAL.STEEL); // big mirror
-    for (let x = -15; x <= 6; x += 3) h.box(x, s * 13.2, 0.7, 0.7, 36.8, 0.35, HULL_D); // bolts along the roof edge
+    h.tube([9.8, s * 17.4, 28], [11.6, s * 20.4, 28.6], 0.5, 0.5, BLACK, 5); h.tube([7.6, s * 15, 32], [11.6, s * 20.4, 31.6], 0.4, 0.4, BLACK, 5); h.bev(11.8, s * 20.8, 1.6, 3.8, 25.6, 7.4, BLACK, 0.4); h.box(10.9, s * 20.8, 0.3, 3, 26.4, 5.8, PAL.STEEL); // big mirror
+    for (let x = -15; x <= 3; x += 3) h.box(x, s * 11.7, 0.7, 0.7, 36.8, 0.35, HULL_D); // bolts along the roof edge
     for (let k = 0; k < 5; k++) h.box(-19.6 - k * 3, s * 16.75, 0.6, 0.5, 25 - k * 0.1, 0.6, DARK);
     h.box(-24.6, s * 16.5, 7, 0.5, 21.9, 2.4, HULL_D); h.box(-24.6, s * 16.8, 5.8, 0.3, 22.4, 1.4, BLACK); // air vent over the rear wheel
     h.box(-35.8, s * 13.4, 0.8, 2.2, 21.4, 2.2, RED); h.box(-35.8, s * 13.4, 0.8, 2.2, 19.4, 1.4, AMBER); // tail lights
@@ -97,7 +100,7 @@ export function buildHumr({ g, mat, S, sh }) {
 
   const wheels = wheelSet(g, mat, S, both.flatMap((s) => [23, -23].map((x) => ({ x, y: s * 16.4, z: 10, r: 10 }))), (p) => {
     p.tube([0, -3.3, 0], [0, 3.3, 0], 10, 10, RUB, 16); p.tube([0, -3.7, 0], [0, 3.7, 0], 8.4, 8.4, RUB, 14); // tread and shoulder
-    for (let k = 0; k < 16; k++) { const a = (k * Math.PI) / 8, y = k % 2 ? 1.5 : -1.5; p.tube([Math.cos(a) * 9.8, y - 1.9, Math.sin(a) * 9.8], [Math.cos(a) * 9.8, y + 1.9, Math.sin(a) * 9.8], 0.9, 0.9, BLACK, 4); } // lugs, left and right in turn
+    for (let k = 0; k < 32; k++) { const a = (k * Math.PI) / 16, y = k % 2 ? 1.5 : -1.5; p.tube([Math.cos(a) * 9.85, y - 1.9, Math.sin(a) * 9.85], [Math.cos(a + 0.07) * 9.85, y + 1.9, Math.sin(a + 0.07) * 9.85], 0.42, 0.42, BLACK, 4); } // lugs, left and right in turn
     p.tube([0, -3.8, 0], [0, 3.8, 0], 6, 6, DARK, 12); p.tube([0, -3.95, 0], [0, 3.95, 0], 5, 5, HULL_D, 12); p.tube([0, -4.4, 0], [0, 4.4, 0], 2.2, 2.2, DARK, 8);
     for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; for (const y of [-4.1, 4.1]) p.box(Math.cos(a) * 3.7, y, 0.8, 0.5, Math.sin(a) * 3.7 - 0.4, 0.8, BLACK); } // wheel bolts
   });
@@ -123,11 +126,8 @@ export function buildHumr({ g, mat, S, sh }) {
   const bg = new THREE.Group();
   tg.add(bg);
   const b = parts(S, OX);
-  b.bev(OX - 1, -1.6, 13, 3, 49.4, 3.6, PAL.GUN, 0.3); b.box(OX - 1.4, -1.6, 9, 2.4, 53, 0.6, BLACK); b.box(OX - 8.4, -1.6, 2, 2.2, 50, 2.2, DARK); // receiver, cover, buffer
-  b.bev(OX + 7, -1.6, 4, 4, 48.8, 4, HULL_D, 0.3); // trunnion block
-  b.tube([OX + 8, -1.6, 51.2], [OX + 17, -1.6, 51.2], 1.15, 1, PAL.GUN, 8); b.tube([OX + 17, -1.6, 51.2], [OX + 33, -1.6, 51.2], 0.75, 0.65, BLACK, 8); b.tube([OX + 33, -1.6, 51.2], [OX + 36, -1.6, 51.2], 1.15, 1.05, DARK, 8); // long barrel and muzzle brake
-  for (let k = 0; k < 4; k++) b.tube([OX + 10 + k * 1.8, -1.6, 51.2], [OX + 10.6 + k * 1.8, -1.6, 51.2], 1.4, 1.4, DARK, 8); // collars of the jacket
-  b.tube([OX + 8, -1.6, 49.4], [OX + 13, -1.6, 49.4], 0.6, 0.6, PAL.STEEL, 6);
+  heavyMG(b, OX + 3, OX + 36, -1.6, 51.2, { style: 'm2', grips: false }); // an M2 in real proportions in the remote station (Bene 01.01.2027)
+  b.bev(OX + 9, -1.6, 6, 4.4, 47.4, 2.6, HULL_D, 0.3); for (const s of both) b.box(OX + 10, -1.6 + s * 1.9, 3, 0.5, 49.6, 2.8, HULL_D); // cradle with its cheeks
   const arc = [[2.6, 50.6], [1.6, 53.6], [-0.6, 55.6], [-1.8, 53.4]]; // the belt, over the rim of the box and down into the receiver
   for (const x of [-1.2, 1]) for (let k = 0; k < 3; k++) b.hull([0, 1].flatMap((i) => { const [y, z] = arc[k + i]; return [[OX + x - 0.9, y, z], [OX + x + 0.9, y, z], [OX + x - 0.9, y, z + 0.9], [OX + x + 0.9, y, z + 0.9], [OX + x, y + 0.5, z + 0.4]]; }), k === 1 ? PAL.BRASS : BLACK);
   b.flush(bg, mat);

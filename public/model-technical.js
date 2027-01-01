@@ -1,4 +1,4 @@
-// model-technical.js - the "Technical": a battered civilian pickup turned into a fighting vehicle, with a spiked ram bar in front
+// model-technical.js - the "Technical": a battered civilian pickup turned into a fighting vehicle (no ram bar: Bene 01.01.2027)
 // and a light machine gun on a pintle mount on the bed, worked by a gunner standing behind it.
 // Units are field units like models3d.js: x forward, y sideways, z height.
 import * as THREE from 'three';
@@ -6,6 +6,7 @@ import { collector, pivotGroup } from './model-tank.js';
 import { sand, parts } from './model-parts.js';
 import * as K from './model-kit.js';
 import { PERF } from './perf.js';
+import { heavyMG, belt, asParts } from './model-weapons.js';
 import { buildSoldier, poseSoldier } from './model-soldier.js';
 
 const TAN = '#c2a25a', TAN_D = '#8f753c', CREAM = sand('#ddd3ae', 0.3), BED = '#9b928a', RIB = '#776e67', DARK = '#2b2b2c', BLACK = '#141414';
@@ -51,7 +52,7 @@ export function buildTechnical({ g, mat, S, sh, rank = '' }) {
   }
   loft(h, [ring(-21.6, [[6.2, 7], [6.9, 8.6], [6.4, 10.6]]), ring(-20.9, [[7.2, 6.6], [8, 8.8], [7.4, 11]]), ring(-19.9, [[7.3, 6.6], [7.6, 8.8], [7.3, 10.9]])], TAN); // tailgate
   P.tube([-21.2, -6.6, 11], [-21.2, 6.6, 11], 0.55, 0.55, CREAM, 10);
-  P.tube([-21.6, -7.6, 4.9], [-21.6, 7.6, 4.9], 0.95, 0.95, CHROME, 14); for (const s of [-1, 1]) P.tube([-21.6, s * 7.6, 4.9], [-20.2, s * 9, 4.9], 0.95, 0.8, CHROME, 14); // rear bumper bent round the corners
+  h.hull([-1, 1].flatMap((s) => [[-21.4, s * 7.6, 4.2], [-22.1, s * 7.4, 4.4], [-22.1, s * 7.4, 5.4], [-21.4, s * 7.6, 5.7], [-20, s * 9, 4.3], [-20, s * 9, 5.6]]), DARK); // a slim step bumper instead of the fat chrome tube (Bene 01.01.2027)
   // cab: bulging doors, a raked windscreen under thin pillars and a domed roof in the team colour
   const door = (x, k = 0) => CAB.flatMap(([z, y]) => [[x, y - k, z], [x, -(y - k), z]]);
   loft(h, [door(-4.1, 0.55), door(-3.4, 0.05), door(3.6, 0), door(5.9, 0.25)], TAN);
@@ -77,10 +78,9 @@ export function buildTechnical({ g, mat, S, sh, rank = '' }) {
   h.hull([[18.6, 4.6, 5.9], [18.6, -4.6, 5.9], [18.6, 4.9, 8.6], [18.6, -4.9, 8.6], [19.35, 3.9, 6.3], [19.35, -3.9, 6.3], [19.35, 4.1, 8.2], [19.35, -4.1, 8.2]], BLACK); // grille in its rounded surround
   for (let i = 0; i < 4; i++) P.tube([19.45, -4, 6.6 + i * 0.52], [19.45, 4, 6.6 + i * 0.52], 0.12, 0.12, CHROME, 6);
   for (const s of [-1, 1]) { P.tube([18.3, s * 5.9, 7.7], [19.25, s * 5.9, 7.7], 1.25, 1.25, CHROME, 14); P.tube([19.25, s * 5.9, 7.7], [19.45, s * 5.9, 7.7], 0.95, 0.8, LAMP, 14); P.tube([19.0, s * 4.9, 5.7], [19.4, s * 4.9, 5.7], 0.55, 0.55, '#e08a2a', 10); }
-  // the improvised ram bar: welded tubes with spikes
-  h.box(20.4, 0, 1.2, 18.6, 4.2, 1.2, DARK); h.box(20.4, 0, 1, 17, 8.4, 0.9, DARK);
-  for (const y of [-8.4, -3.4, 3.4, 8.4]) { h.box(20.6, y, 1, 1, 3, 7.6, DARK); h.limb([20.6, y, 9.8], [24.4, y * 1.1, 11.4], 0.7, DARK); h.limb([20.8, y, 4.6], [24.6, y * 1.1, 3.4], 0.7, DARK); }
-  for (const s of [-1, 1]) h.limb([20.4, s * 9, 6.4], [16.6, s * 8.6, 5.6], 0.9, DARK);
+  // a plain slim factory bumper, as on the pickups in Bene's pictures (01.01.2027: the spiked ram bar is gone, do not rebuild it)
+  h.hull([-1, 1].flatMap((s) => [[19.3, s * 7.6, 4], [20.1, s * 7.4, 4.2], [20.1, s * 7.4, 5.4], [19.3, s * 7.6, 5.7], [17.6, s * 9.1, 4.1], [17.6, s * 9.1, 5.6]]), DARK);
+  h.box(20.15, 0, 0.12, 4.2, 4.4, 0.9, CREAM); // number plate
   // wheel arches and side steps
   for (const s of [-1, 1]) {
     for (const x of [-12, 12]) wing(h, x, s, x > 0 ? TAN : TAN_D);
@@ -104,14 +104,14 @@ export function buildTechnical({ g, mat, S, sh, rank = '' }) {
     for (const s of [-1, 1]) {
       // panel gaps, rivets on the bed walls, dents and rust on the old paint
       for (const x of [-18.5, -12, -5.4]) for (const [z0, z1] of [[7.2, 8.8], [8.8, 10.4]]) p.tube([x, s * (along(WALL, z0) + 0.02), z0], [x, s * (along(WALL, z1) + 0.02), z1], 0.1, 0.1, TAN_D, 5);
-      for (const x of [-18, -11.5, -4.9]) for (const z of [7.6, 8.7, 9.8]) K.rivets(p, [x, s * along(WALL, z), z], [x, s * along(WALL, z), z], 1, [0, s, 0], STEEL, 0.22);
+      for (const x of [-18, -11.5, -4.9]) for (const z of [7.6, 8.7, 9.8]) K.rivets(p, [x, s * along(WALL, z), z], [x, s * along(WALL, z), z], 1, [0, s, 0], STEEL, 0.12);
       K.chips(p, (u, v, d) => [u, s * (along(WALL, v) + d), v], -20, -4, 6.8, 10.4, 0, 16, [RUST, '#5d4a34', '#b9ad8e'], 5 + s);
       K.chips(p, (u, v, d) => [u, s * (along(CAB, v) + d), v], -3.2, 4.8, 5.8, 10.4, 0, 14, [RUST, '#5d4a34', '#b9ad8e'], 9 + s);
       for (const x of [-3.2, 3.4]) for (let i = 0; i + 1 < CAB.length; i++) p.tube([x, s * (CAB[i][1] + 0.02), CAB[i][0]], [x, s * (CAB[i + 1][1] + 0.02), CAB[i + 1][0]], 0.1, 0.1, DARK, 5); // door gaps
       for (const z of [6.4, 9.6]) p.box(-3.35, s * (along(CAB, z) + 0.1), 0.5, 0.35, z, 0.8, DARK); // hinges
       p.tube([5.2, s * 8.6, 11.4], [6.2, s * 10.6, 12.4], 0.18, 0.18, DARK, 6); p.bev(6.3, s * 10.9, 0.7, 1.6, 12, 2.4, DARK, 0.25); p.box(5.92, s * 10.9, 0.1, 1.2, 12.3, 1.8, '#9db4bd'); // mirrors
       // bolts round the wings
-      for (const x of [-12, 12]) for (let i = 0; i < 7; i++) { const a = Math.PI * (0.14 + i * 0.12), c = [x + Math.cos(a) * 5.75, s * 11.1, WHEEL + Math.sin(a) * 5.6]; K.rivets(p, c, c, 1, [0, s, 0], STEEL, 0.25); }
+      for (const x of [-12, 12]) for (let i = 0; i < 7; i++) { const a = Math.PI * (0.14 + i * 0.12), c = [x + Math.cos(a) * 5.75, s * 11.1, WHEEL + Math.sin(a) * 5.6]; K.rivets(p, c, c, 1, [0, s, 0], STEEL, 0.13); }
       // rock slider under the doors, grab rail on the cab
       p.tube([-5, s * 9.6, 3.6], [6, s * 9.6, 3.6], 0.55, 0.55, DARK, 10); for (const x of [-4, 1, 5]) p.tube([x, s * 9.6, 3.6], [x, s * 6, 4.4], 0.35, 0.35, DARK, 6);
       K.rail(p, [-2.2, s * 6.6, 17.4], [2.2, s * 6.6, 17.4], [0, 0, 1], CHROME);
@@ -123,7 +123,7 @@ export function buildTechnical({ g, mat, S, sh, rank = '' }) {
     K.jerrycan(p, -18.4, 5.6, 7.4, Math.PI / 2, '#8a2f22');
     K.ammoCan(p, -13.6, -5.8, 7.4, 0.2); K.ammoCan(p, -13.4, -5.6, 10, -0.15, '#5b6146');
     K.tools(p, -19, -5, -9.55, 10.4, -1);
-    K.cable(p, [[20.8, -6, 3.2], [22, -2, 1.6], [22, 2.5, 1.8], [20.8, 6, 3.2]], '#4a4640', 0.3);
+    K.cable(p, [[19.9, -5, 4.1], [20.5, -2, 3.1], [20.5, 2.5, 3.2], [19.9, 5, 4.1]], '#4a4640', 0.18); // a short tow rope slung under the bumper
     K.chain(p, [-21.6, -8, 9], [-21.6, 8, 9], 2.6, 16);
     K.antenna(p, -20, -7.6, 10.8, 22, -0.16);
     for (const y of [-4.6, -1.5, 1.5, 4.6]) { p.tube([0.2, y, 17.3], [0.2, y, 18.5], 0.9, 0.9, DARK, 12); p.tube([0.9, y, 18], [1.25, y, 18], 0.8, 0.7, '#f4ecc8', 12); } // light bar on the roof
@@ -141,7 +141,7 @@ export function buildTechnical({ g, mat, S, sh, rank = '' }) {
     c.box(x, out(2), 4.6, 0.25, WHEEL - 0.3, 0.6, STEEL); c.box(x, out(2), 0.6, 0.25, WHEEL - 2.3, 4.6, STEEL); // spokes (they show the turning)
     for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; c.limb([x + Math.cos(a) * (WHEEL - 0.25), y - 1.75, WHEEL + Math.sin(a) * (WHEEL - 0.25)], [x + Math.cos(a + 0.22) * (WHEEL - 0.25), y + 1.75, WHEEL + Math.sin(a + 0.22) * (WHEEL - 0.25)], 0.42, DARK); } // tread lugs, slanted: they show the rolling
     c.flush(w.I, mat);
-    if (!PERF.on) { w.I.clear(); K.detail(w.I, mat, S, 0, `tec-wheel|${x}|${s}`, null, (p) => p.at(x, y, 0, WHEEL, () => K.tyre(p, WHEEL, 3.4, CREAM))); w.I.children[0].castShadow = true; }
+    if (!PERF.on) { w.I.clear(); K.detail(w.I, mat, S, 0, `tec-wheel|${x}|${s}`, null, (p) => p.at(x, y, 0, WHEEL, () => K.tyre(p, WHEEL, 3.4, CREAM, { blocks: 30 }))); w.I.children[0].castShadow = true; }
     wheels.push(w.G);
     if (x > 0) steer.push(axle.G);
   }
@@ -156,18 +156,11 @@ export function buildTechnical({ g, mat, S, sh, rank = '' }) {
   const gun = new THREE.Group();
   tg.add(gun);
   const m = collector(S, MOUNT);
-  m.box(MOUNT + 0.4, 0, 6.6, 2.2, 17.4, 2.4, BLACK); // receiver
-  m.tube(MOUNT + 3.6, MOUNT + 8.4, 0, 18.7, 0.9, DARK); // perforated sleeve
-  for (let i = 0; i < 4; i++) m.tube(MOUNT + 4.2 + i * 1.1, MOUNT + 4.6 + i * 1.1, 0, 18.7, 1.05, STEEL);
-  m.tube(MOUNT + 8.4, MOUNT + 12.6, 0, 18.7, 0.45, BLACK); // barrel
-  m.tube(MOUNT + 12.2, MOUNT + 13.4, 0, 18.7, 0.75, STEEL); // muzzle
+  heavyMG(asParts(m), MOUNT - 2.9, MOUNT + 13.4, 0, 18.7, { style: 'dshk' }); // a DShK in real proportions (Bene 01.01.2027)
   m.box(MOUNT + 0.8, 2.3, 3, 2, 15.6, 2.4, '#4d5530'); // ammunition box
-  for (const s of [-1, 1]) m.limb([MOUNT - 2.9, s * 0.8, 18.4], [MOUNT - 4.2, s * 1.4, 17.6], 0.6, DARK); // grips
   // finer: cradle, top cover with sights, charging handle, the belt from the box into the feed
-  m.box(MOUNT + 0.6, 0, 3.4, 3, 16.5, 0.9, DARK); for (const s of [-1, 1]) m.box(MOUNT + 0.6, s * 1.4, 2.2, 0.4, 16.5, 2.2, DARK);
-  m.box(MOUNT + 0.2, 0, 4.6, 1.5, 19.8, 0.4, STEEL); m.box(MOUNT - 2.2, 0, 0.4, 0.5, 20.1, 0.9, BLACK); m.box(MOUNT + 11.6, 0, 0.3, 0.3, 19.3, 0.8, BLACK);
-  m.limb([MOUNT + 1.6, -1.1, 18.6], [MOUNT + 1.6, -2.2, 18.6], 0.25, STEEL);
-  for (let i = 0; i < 5; i++) m.box(MOUNT + 0.9, 2.3 - i * 0.28, 1.5, 0.3, 18 + i * 0.13, 0.3, '#d0a548');
+  m.box(MOUNT + 0.6, 0, 3, 2.2, 16.7, 0.8, DARK); for (const s of [-1, 1]) m.box(MOUNT + 0.6, s * 1, 1.8, 0.3, 16.7, 1.8, DARK);
+  belt(asParts(m), [MOUNT + 1.4, 2.4, 18.2], [MOUNT + 1.4, 0.9, 18.9], 0.3, 1, 5);
   m.flush(gun, mat);
   // the gunner stands on the bed behind the gun, both hands on the grips
   const man = new THREE.Group();

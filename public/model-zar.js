@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { parts, wheelSet, trackSet } from './model-parts.js';
 import { PERF } from './perf.js';
+import { heavyMG } from './model-weapons.js';
 import * as KIT from './model-kit.js';
 
 const HULL = '#57573f', HULL_L = '#66664b', HULL_D = '#434330' /* army green, muted olive: apart from the sand of Terra Firma and the fir green of La Familia (Bene 23.12.2026) */, DARK = '#262a21', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c';
@@ -105,7 +106,7 @@ export function buildZar({ g, mat, S, sh }) {
   t.hull([[-4.4, 1.6, 16.8], [-4.4, 6.4, 16.8], [-5.6, 1.6, 21], [-5.6, 6.4, 21], [-6.2, 1.6, 20.8], [-6.2, 6.4, 20.8], [-5, 1.6, 16.8], [-5, 6.4, 16.8]], HULL); // the hatch lid standing open
   t.bev(1.6, -4.2, 3.6, 3.2, 15.8, 3.2, HULL, 0.4); t.box(3.5, -4.2, 0.3, 2.2, 16.6, 1.6, GLASS); // gunner's sight
   t.disc(-7.4, -3.4, 15.4, 1.6, 2, DARK, 8); t.bev(-7.4, -3.4, 3, 2.6, 17, 2.6, HULL_D, 0.4); // remote machine gun
-  t.tube([-6, -3.4, 18.6], [0.6, -3.4, 18.6], 0.32, 0.32, BLACK, 6); t.box(-7.6, -1.7, 1.8, 0.9, 17.4, 1.6, DARK);
+  heavyMG(t, -9.4, 0.6, -3.4, 19.2, { style: 'kord', grips: false }); t.box(-7.6, -1.7, 1.8, 0.9, 17.4, 1.6, DARK); // a Kord in real proportions (Bene 01.01.2027)
   t.tube([-7.4, -3.4, 19.6], [-7.4, -3.4, 23], 0.4, 0.3, DARK, 6); t.box(-7.4, -3.4, 1.2, 2.2, 21.6, 1, BLACK); // wind sensor
   t.flush(tg, mat);
   KIT.detail(tg, mat, S, OX, 'zar-turret-detail', sh, (p) => {
@@ -133,12 +134,12 @@ export function buildZar({ g, mat, S, sh }) {
   tg.add(bg);
   const gn = parts(S, OX), Z = 12.8;
   gn.bev(9.6, 0, 4, 5, 10.9, 3.8, HULL, 0.6); // mantlet
-  gn.tube([11, 0, Z], [42, 0, Z], 0.95, 0.95, HULL_D, 10);
-  gn.tube([11, 0, Z], [15, 0, Z], 1.7, 1.4, HULL_L, 10);
-  gn.tube([15, 0, Z], [25, 0, Z], 1.25, 1.25, HULL, 10);
-  gn.tube([25, 0, Z], [30, 0, Z], 1.6, 1.6, HULL_L, 10); // bore evacuator
-  for (const x of [19.5, 33, 37.5]) gn.tube([x, 0, Z], [x + 0.6, 0, Z], 1.4, 1.4, DARK, 10);
-  gn.tube([42, 0, Z], [44.4, 0, Z], 1.35, 1.35, CAP, 10); gn.tube([44.4, 0, Z], [44.7, 0, Z], 0.8, 0.8, BLACK, 8);
+  gn.tube([11, 0, Z], [42, 0, Z], 0.63, 0.63, HULL_D, 12);
+  gn.tube([11, 0, Z], [15, 0, Z], 1.12, 0.92, HULL_L, 12);
+  gn.tube([15, 0, Z], [25, 0, Z], 0.83, 0.83, HULL, 12);
+  gn.tube([25, 0, Z], [30, 0, Z], 1.06, 1.06, HULL_L, 12); // bore evacuator
+  for (const x of [19.5, 33, 37.5]) gn.tube([x, 0, Z], [x + 0.6, 0, Z], 0.92, 0.92, DARK, 12);
+  gn.tube([42, 0, Z], [44.4, 0, Z], 0.89, 0.89, CAP, 12); gn.tube([44.4, 0, Z], [44.7, 0, Z], 0.53, 0.53, BLACK, 12);
   gn.flush(bg, mat);
   KIT.detail(bg, mat, S, OX, 'zar-gun-detail', sh, (p) => {
     for (const x of [15.4, 18, 22.6, 24.6, 30.2, 35, 40]) { p.tube([x, 0, Z], [x + 0.35, 0, Z], x < 25 ? 1.42 : 1.15, x < 25 ? 1.42 : 1.15, STEEL, 16); p.box(x + 0.17, 0, 0.35, 0.5, Z + (x < 25 ? 1.3 : 1.05), 0.45, DARK); }
