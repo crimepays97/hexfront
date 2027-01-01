@@ -149,3 +149,82 @@ html:root:root body #start#start#start.st-pc .st-rk[data-go="tut"] .st-rkb>.st-b
 #start.st-pc:has(.st-rk[data-go="tut"]) #stLst .mb-go{background:none;color:var(--sw-ink)}
 #start.st-pc:has(.st-rk[data-go="tut"]) #stLst .mb-go::after{display:none}
 @media (max-width:1250px){html:root:root body:has(#start.st-pc) :is(#changes header,#changes .cl-body){width:calc(100vw - 424px)}}
+
+/* ---------- show room and workshop room (unit-stage-view.js) ---------- */
+html:root:root body:has(#start.st-pc) #stage{font-family:var(--sw-font);color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-x,html:root:root body:has(#start.st-pc) #stage .sg-a,html:root:root body:has(#start.st-pc) #stage .lv-sw button,html:root:root body:has(#start.st-pc) #stage .sw-var,html:root:root body:has(#start.st-pc) #stage .sw-fac,html:root:root body:has(#start.st-pc) #stage .sw-mod{background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-x:hover,html:root:root body:has(#start.st-pc) #stage .sg-a:hover,html:root:root body:has(#start.st-pc) #stage .lv-sw button:hover,html:root:root body:has(#start.st-pc) #stage .sw-var:not(:disabled):hover,html:root:root body:has(#start.st-pc) #stage .sw-fac:hover,html:root:root body:has(#start.st-pc) #stage .sw-mod:not(:disabled):hover{background:#3a3024;border-color:var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #stage button:focus-visible:not(.sw-spot){outline:2px solid #ffe9a8;outline-offset:1px}
+html:root:root body:has(#start.st-pc) #stage .sg-s,html:root:root body:has(#start.st-pc) #stage .sg-w,html:root:root body:has(#start.st-pc) #stage .sw-pick{background:var(--sw-panel);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+html:root:root body:has(#start.st-pc) #stage .sg-t{border-left:3px solid var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #stage .sg-t h2{font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-t small,html:root:root body:has(#start.st-pc) #stage .sw-row>span,html:root:root body:has(#start.st-pc) #stage .sw-pick h4{font-weight:700;letter-spacing:.14em;color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #stage .sg-t p{color:#d6d5cd}
+html:root:root body:has(#start.st-pc) #stage .sg-pr,html:root:root body:has(#start.st-pc) #stage .sg-m{border-color:var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #stage .sg-pr b,html:root:root body:has(#start.st-pc) #stage .sg-s b.ct-up{color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #stage .sg-r{border-bottom:1px solid var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #stage .sg-r span,html:root:root body:has(#start.st-pc) #stage .sg-m div{color:var(--sw-mut)}
+html:root:root body:has(#start.st-pc) #stage .sg-r b,html:root:root body:has(#start.st-pc) #stage .sg-m b,html:root:root body:has(#start.st-pc) #stage .sw-pips b{color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #stage .sg-s small,html:root:root body:has(#start.st-pc) #stage .sg-pr em,html:root:root body:has(#start.st-pc) #stage .sw-row.sw-none>b{color:var(--sw-dim)}
+html:root:root body:has(#start.st-pc) #stage .sw-row{border-top-color:var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #stage .lv-sw button[aria-pressed="true"],html:root:root body:has(#start.st-pc) #stage .sw-var[aria-pressed=true]{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel);box-shadow:none}
+html:root:root body:has(#start.st-pc) #stage .sw-fac[aria-pressed=true]{border:2px solid var(--sw-sel);background:#35373a;box-shadow:none;padding:4px}
+html:root:root body:has(#start.st-pc) #stage .sw-mod[aria-pressed=true]{border:2px solid var(--sw-sel);background:var(--sw-hot),#222324;box-shadow:0 0 10px rgba(245,154,18,.55);color:var(--sw-ink)}
+
+/* ---------- situation cards and workshop, inside the layer of the command centre ---------- */
+#units.um-pc .um-props{gap:0;border-bottom:1px solid rgba(255,255,255,.14)}
+#units.um-pc .um-props span{padding:7px 16px;background:none;border:0;border-left:1px solid rgba(255,255,255,.14);font-size:13.5px;color:#d6d5cd}
+#units.um-pc .um-props span:first-child{border-left:0;padding-left:2px}
+#units.um-pc .um-page>h3:not([data-sec]){margin:14px 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.2em;color:#8f9188}
+#units.um-pc .um-g .um-c.um-sit{background:linear-gradient(180deg,#2b2d2e,#202122);border:1px solid rgba(255,255,255,.18);border-radius:4px;box-shadow:none}
+#units.um-pc .um-g .um-c.um-sit:hover{border-color:#f59a12}
+#units.um-pc .um-sit .ct-name{font-size:14.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#f1f0e9}
+#units.um-pc .um-sit .ct-desc,#units.um-pc .um-sit .ct-row span{color:#b9b8b0}
+#units.um-pc .um-sit .um-foot{color:#f6b14a}
+#units.um-pc .um-facpick{gap:4px;margin-bottom:10px}
+#units.um-pc .um-facpick button{width:38px;height:38px;box-sizing:border-box;padding:5px;border:1px solid rgba(255,255,255,.18);border-radius:3px;background:#222324;box-shadow:none;opacity:1}
+#units.um-pc .um-facpick button svg{width:100%;height:100%}
+#units.um-pc .um-facpick button[aria-pressed="true"]{border:2px solid #f59a12;padding:4px;background:#35373a;box-shadow:none}
+#units.um-pc .um-facpick b{font-size:16.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+#units.um-pc .um-slots{color:#b9b8b0;margin-bottom:10px}
+#units.um-pc .um-slots u.on{background:#f59a12;border-color:#f59a12}
+#units.um-pc .um-k.um-sk{border:1px solid rgba(255,255,255,.18);border-radius:4px;overflow:hidden;box-shadow:none}
+#units.um-pc .um-k.um-sk:is(:hover,:focus-visible){border-color:#f59a12}
+#units.um-pc .um-k.um-sk.um-fitted{border:2px solid #f59a12}
+#units.um-pc .um-sk>.um-kn{text-transform:uppercase}
+#units.um-pc .um-sk>.um-kp{color:#f6b14a}
+
+/* ---------- flag designer: the same soft layer and panels ---------- */
+html:root:root body:has(#start.st-pc) #fdz{background:linear-gradient(90deg,rgba(11,12,13,.9),rgba(11,12,13,.74));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--sw-ink);font-family:var(--sw-font)}
+html:root:root body:has(#start.st-pc) #fdz header{padding:12px 24px;border-bottom:1px solid var(--sw-rule)}
+html:root:root body:has(#start.st-pc) #fdz h2{font:700 30px/normal var(--sw-font);letter-spacing:.75px}
+html:root:root body:has(#start.st-pc) #fdz h3{margin:12px 0 8px;font-weight:700;font-size:14px;letter-spacing:.14em;color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #fdz .fz-body{padding:16px 24px;gap:16px}
+html:root:root body:has(#start.st-pc) #fdz section{background:var(--sw-panel);border:1px solid rgba(255,255,255,.18);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:4px 16px 14px;scrollbar-width:thin}
+html:root:root body:has(#start.st-pc) #fdz section.fz-m{padding-top:10px}
+html:root:root body:has(#start.st-pc) #fdz button{background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink);font:700 13px/1.2 var(--sw-font);letter-spacing:.75px;text-shadow:none;clip-path:none}
+html:root:root body:has(#start.st-pc) #fdz button:hover{background:#3a3024;border-color:var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #fdz button:focus-visible{outline:2px solid #ffe9a8;outline-offset:1px}
+html:root:root body:has(#start.st-pc) #fdz .fz-x{min-height:38px;padding:0 16px;font-size:14px}
+html:root:root body:has(#start.st-pc) #fdz .fz-row button{min-height:34px;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #fdz .fz-row button[data-a="use"]{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #fdz .fz-sh button.on,html:root:root body:has(#start.st-pc) #fdz .fz-ly button.on,html:root:root body:has(#start.st-pc) #fdz .fz-sl button.on{border:2px solid var(--sw-sel);background:var(--sw-hot),#2d2f30}
+html:root:root body:has(#start.st-pc) #fdz .fz-hint,html:root:root body:has(#start.st-pc) #fdz .fz-sl em,html:root:root body:has(#start.st-pc) #fdz h3 small{color:var(--sw-mut)}
+html:root:root body:has(#start.st-pc) #fdz .fz-note{color:var(--sw-head)}
+html:root:root body:has(#start.st-pc) #fdz input:is([type=range],[type=color]){accent-color:var(--sw-sel)}
+html:root:root body:has(#start.st-pc) #fdz .fz-cv canvas{border:1px solid var(--sw-edge);border-radius:3px}
+html:root:root body:has(#start.st-pc) #fdz .fz-th,html:root:root body:has(#start.st-pc) #fdz .fz-pc{background:#17181a;border-radius:2px}
+html:root:root body:has(#start.st-pc) #fdz .fz-sl button{padding:4px 8px}
+html:root:root body:has(#start.st-pc) #fdz .fz-th{height:54px}
+html:root:root body:has(#start.st-pc) #fdz .fz-th canvas{height:54px;width:84px}
+html:root:root body:has(#start.st-pc) #fdz .fz-sl button{grid-template-columns:84px 1fr}
+html:root:root body:has(#start.st-pc) #fdz .fz-th{width:84px}
+html:root:root body:has(#start.st-pc) #fdz .fz-s{margin:3px 0}
+html:root:root body:has(#start.st-pc) #fdz.fz-bad .fz-note{color:#ff6b6b}
+/* the choice of a slot stands beside the name: the name stays narrow */
+html:root:root body:has(#start.st-pc) #stage.sg-shop .sg-t{left:92px;max-width:calc(50vw - 440px)}
+html:root:root body:has(#start.st-pc) #stage.sg-shop .sg-t h2{font-size:32px;overflow-wrap:anywhere}
+html:root:root body:has(#start.st-pc) #fdz :is(.fz-cv canvas,.fz-pc){margin:0 auto}
+html:root:root body:has(#start.st-pc) #fdz :is(.fz-hint,.fz-note){text-align:center}
+/* music and sound would lie over its right column */
+html:root body:has(#start):has(#fdz) #tools{display:none!important}
