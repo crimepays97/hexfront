@@ -830,7 +830,7 @@ const VIEWS = [
   ['galerie', 'Entwickler-Ansichten', 'Modell-Galerie', 'Adresse /gallery.html', 'de', 'gallery.html: Modell-Galerie', ['gallery-shots.mjs', 'gallery']],
   ['soldaten', 'Entwickler-Ansichten', 'Soldaten-Ansicht', 'Adresse /model-view.html', 'de', 'model-view.html: Soldaten-Ansicht', ['model-shots.mjs', 'model-view']],
   ['schuss', 'Entwickler-Ansichten', 'Schuss-Ansicht', 'Adresse /fx-lab.html', 'de', 'fx-lab.html: Schuss-Ansicht', ['fx-lab-shots.mjs', 'fx-lab']],
-  ['daria', 'Entwickler-Ansichten', 'Entwurf „DARIA-2“', 'Adresse /daria-view.html', 'de', 'daria-view.html: DARIA-2', null],
+  ['daria', 'Entwickler-Ansichten', 'Entwurf „DARIA“', 'Adresse /daria-view.html', 'de', 'daria-view.html: DARIA', null],
   ['welt', 'Entwickler-Ansichten', 'Welt-Ansicht', 'Adresse /world-view.html', '?', 'world-view.html: <html', ['world-shots.mjs', 'world-view']],
   ['leistung', 'Entwickler-Ansichten', 'Leistungs-Messansicht', 'Adresse /perf-view.html', '?', 'perf-view.html: <html', ['perf.mjs', 'perf-view']],
 ];

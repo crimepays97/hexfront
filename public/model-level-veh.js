@@ -4,6 +4,7 @@
 // takes its armour along). KIT says per unit which pieces go where, in field units (x forward, y sideways, z height), like the models.
 // The shapes are computed once per unit, faction and level. The colours belong to those of the infantry (model-level.js). All looks chosen by the AI.
 import * as THREE from 'three';
+import { skinCopy } from './unit-skin.js';
 
 // base = the new main colour, t = the three further tones, kind = the pattern (0 torn blotches, 1 stripes, 2 pixels, 3 splinters), gear = bare armour, trim = stripes and rings
 const PAINT = {
@@ -54,6 +55,7 @@ if (vCamo.w > 0.5) { float bx = vCamo.x; bool st = (bx > uBand.x && bx < uBand.y
   };
   c.customProgramCacheKey = () => 'level-camo';
   c.clone = () => { const q = new c.constructor().copy(c); q.onBeforeCompile = c.onBeforeCompile; q.customProgramCacheKey = c.customProgramCacheKey; return q; }; // three.js leaves the patch behind when it copies
+  skinCopy(m, c); // dust and grime lie over the camouflage
   MATS.set(key, c); return c;
 }
 
@@ -215,7 +217,7 @@ const KIT = {
   hmr(W, lv) { for (const d of both) { W.plate(d, 2.4, 10.4, 6, 6); W.plate(d, -5, 10.4, 6, 6, { stripe: 1 }); if (lv > 2) { W.cage(d, -9, 6, 14.4, 19.2, 0.9, 1.2); W.plate(d, 14, 11.2, 7, 2.6); } } W.ram(15, 7, 12.6); W.stow(-14, 0, 6, 10, 2.4); W.lamps(3.4, 11, lv > 2 ? 5 : 3); if (lv > 2) { W.mast(-17, 6.5, 17, 1); W.mast(-17, -6.5, 14); W.era('F', -6, 6, 3, 12.5, 15.4, 1, { dev: 9 }); } },
   tgr(W, lv) { KIT.hmr(W, lv); },
   nar(W, lv) { for (const d of both) { W.plate(d, 1, 12, 7, 6.4, { stripe: 1 }); W.plate(d, -7, 12, 7, 6.4); if (lv > 2) W.cage(d, -23, -12, 11, 17, 1, 1.4); } W.ram(18, 8, 15); W.lamps(2.5, 13, lv > 2 ? 6 : 4); if (lv > 2) { W.mast(-24, 9, 18, 1); W.era('T', 11, 21, 3, -7, 7, 3, { t: 0.8 }); } },
-  tec(W, lv) { for (const d of both) { W.plate(d, 1, 12, 7, 6.2, { stripe: 1 }); W.plate(d, -7, 12, 7, 6.2); if (lv > 2) W.cage(d, -21, -11, 11, 17, 1, 1.4); } W.ram(17, 8, 14.5); W.lamps(2, 12, lv > 2 ? 5 : 3); if (lv > 2) { W.mast(-20, 9, 18, 1); W.era('T', 11, 20, 3, -6, 6, 3, { t: 0.8 }); } },
+  tec(W, lv) { for (const d of both) { W.plate(d, 1, 12, 7, 6.2, { stripe: 1 }); W.plate(d, -7, 12, 7, 6.2); if (lv > 2) W.cage(d, -21, -11, 11, 17, 1, 1.4); } W.lamps(2, 12, lv > 2 ? 5 : 3); if (lv > 2) { W.mast(-20, 9, 18, 1); W.era('T', 11, 20, 3, -6, 6, 3, { t: 0.8 }); } },
   bab(W, lv) { for (const d of both) { W.plate(d, 15, 16, 8, 7, { stripe: 1 }); W.plate(d, -4, 12.5, 11, 4); if (lv > 2) { W.plate(d, -17, 12.5, 11, 4); W.cage(d, 10, 20, 20, 25, 1, 1.4); } } W.ram(20, 8, 15); W.lamps(14, 13, lv > 2 ? 6 : 4); if (lv > 2) { W.mast(9, 9, 18, 1); W.mast(9, -9, 15); } },
   vol(W, lv) { for (const d of both) { W.plate(d, 30, 15, 9, 7, { stripe: 1 }); W.era(d, -30, 18, 8, 12, 16, 1, { t: 1 }); if (lv > 2) W.cage(d, -31, 18, 11, 18, 2.2, 1.7); } W.ram(26, 8, 15); W.lamps(31, 18, lv > 2 ? 8 : 5); if (lv > 2) { W.mast(24, 14, 20, 1); W.mast(24, -14, 16); } },
   dar(W, lv) { for (const d of both) { W.plate(d, 33, 15, 9, 7, { stripe: 1 }); W.era(d, -34, 20, 9, 12, 16, 1, { t: 1 }); if (lv > 2) W.cage(d, -35, 20, 11, 18, 2, 1.7); } W.ram(24, 8, 15); W.lamps(32, 16, lv > 2 ? 7 : 5); if (lv > 2) { W.mast(24, 13, 22, 1); W.mast(24, -13, 18); } },

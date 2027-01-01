@@ -4,15 +4,20 @@
 // Same size as before (112 x 65 on the field, BODY in sim.js). Units are field units times SIZE: x forward, y sideways, z height.
 // Interface as in model-kampfpanzer.js: { tg, bg, ec, es, pose, piv, ej }.
 import { PERF } from './perf.js';
+import { heavyMG } from './model-weapons.js';
 import * as THREE from 'three';
 import { solid, wheelSet, trackSet, ROLL, sand, PAL } from './model-parts.js';
 import { both, dice, face, chain } from './model-detail.js';
+import * as K from './model-kit.js';
 import { commander, poseCommander } from './model-tank.js';
 
 const SIZE = 0.72; // of the field units the model is drawn in
 const D = 17; // height of the deck and the fenders
-const ARM = sand('#3d432f', 0.3), ARM_L = sand('#565a40', 0.4), ARM_D = sand('#2b2f23', 0.18), TUB = '#26241f', BRICK = sand('#6f6a4a', 0.5), BRICK_D = sand('#5c5a40', 0.42), BRICK_N = sand('#7a5f43', 0.35);
+const ARM = '#c6ba98', ARM_L = '#d5caaa', ARM_D = '#a99e7e', // light cream (Bene 01.01.2027), no sand() mixed in: the only cream vehicle of Terra Magnum
+   TUB = '#26241f', BRICK = '#d0c5a4', BRICK_D = '#b9ae8c', BRICK_N = '#c4b48e';
 const DARK = '#2a2b28', BLACK = '#141516', SOOT = '#1c1a18', BOLT = sand('#33342a', 0.2), TRACK = '#383029', CLEAT = '#5a4d3f', EDGE = '#8b8570', IRON = '#5d5a52', TIP = '#a9a698', RUST = '#64452f', RUST_D = '#4a3324', RUB = '#1c1d1e';
+const SLATE = '#3b4745', UMBER = '#2d3330'; // her own paint (Bene 01.01.2027): hard-edged bands of stone, slate and charcoal (a brown reads as wood in the skin shader) that run slanting over skirts, wall and bow, no other Terra Magnum vehicle wears them
+const CAM = [BRICK, BRICK_D, BRICK, SLATE], cam = (n) => CAM[((Math.round(n) % 4) + 4) % 4];
 const GLASS = '#1d3a46', LAMP = '#f3e6b4', BONE = '#cfc7ab', RED = '#8a2a22', AMBER = '#c9772b';
 
 export function buildMastodon({ g, mat, S, sh }) {
@@ -20,7 +25,7 @@ export function buildMastodon({ g, mat, S, sh }) {
   const ZR = 29.4, CX = -2.6, CY = -8.4; // height of the roof, place of the cupola
   const SX = 36.5, IX = -39, CZ = 9.4, WX = [-27.5, -18.5, -9.5, -0.5, 8.5, 17.5, 26.5]; // sprocket, idler, their height, road wheels
   solid(g, mat, S, 0, 'mas-hull', sh, (h) => {
-  const rnd = dice(5150), wearA = [ARM_L, ARM_D, sand('#4a4a34', 0.45)];
+  const rnd = dice(5150), wearA = [ARM_L, ARM_D, '#b2a27c'];
 
   // ---- lower hull and the pike nose: two plates that meet in a ridge ----
   h.hull([[-41, -14.6, 3], [-41, 14.6, 3], [33, -14.6, 2.6], [33, 14.6, 2.6], [-44.6, -14.6, 9.6], [-44.6, 14.6, 9.6], [39, -14.6, 9.6], [39, 14.6, 9.6]], TUB);
@@ -31,23 +36,27 @@ export function buildMastodon({ g, mat, S, sh }) {
     for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) { // bricks, one replaced, one lost
       const a = 0.5 + i * 3.75, b = 0.5 + k * 4.05, lost = s > 0 && i === 3 && k === 1;
       if (lost) { F.plate(a + 0.3, a + 3.2, b + 0.3, b + 3.4, 0, 0.12, SOOT); for (const q of [0.6, 2.9]) F.bolts(a + q, b + 0.7, a + q, b + 3, 2, IRON, 0.5, 0.1, 0.5); continue; }
-      F.plate(a, a + 3.5, b, b + 3.8, 0.1, 1.7, s < 0 && i === 1 && k === 1 ? BRICK_N : (i + k) % 3 ? BRICK : BRICK_D, 0.35); F.bolts(a + 0.8, b + 0.8, a + 2.7, b + 3, 2, BOLT, 0.45, 1.68, 0.22);
+      F.plate(a, a + 3.5, b, b + 3.8, 0.1, 1.7, cam(i + k + 1), 0.35); F.bolts(a + 0.8, b + 0.8, a + 2.7, b + 3, 2, BOLT, 0.45, 1.68, 0.22);
     }
     const L = face(h, [45, s * 0.6, 9.6], [39.4, s * 15.4, 9.6], [41, s * 0.6, 4], [20, 0, 10]); // the lower one: thick plate, spare links bolted to it
     L.plate(0.4, 15, 0.4, 5.6, 0, 0.7, ARM_L, 0.4); L.bolts(1.2, 1.1, 14, 1.1, 7, BOLT, 0.55, 0.68); L.bolts(1.2, 4.9, 14, 4.9, 7, BOLT, 0.55, 0.68);
-    // the tusks: forged, bent forward and up, worn bright at the tips, on a welded foot
+    // the mine plough (Bene 01.01.2027, instead of the tusks): a slanted mouldboard before each track that throws the earth outwards, raked tines under it, push arm and lift cylinder from the welded foot
     h.hull([[36, s * 7.2, 3.4], [36, s * 13, 3.4], [41.4, s * 8, 4], [41.4, s * 12.4, 4], [36.6, s * 7.4, 8.8], [36.6, s * 12.8, 8.8], [41.8, s * 8.2, 7.8], [41.8, s * 12.2, 7.8]], IRON);
-    const T = [[39.6, 10.2, 6.2, 2.5], [42.4, 11, 4.9, 2.3], [45, 11.5, 5, 1.95], [47, 11.7, 6.9, 1.5], [47.9, 11.5, 9.7, 1], [47.6, 11.2, 13, 0.22]];
-    for (let i = 0; i + 1 < T.length; i++) { const [x0, y0, z0, r0] = T[i], [x1, y1, z1, r1] = T[i + 1]; h.tube([x0, s * y0, z0], [x1, s * y1, z1], r0, r1, i < 2 ? IRON : i < 3 ? EDGE : i < 4 ? TIP : BONE, 9); }
-    for (const [i, r] of [[0, 2.85], [1, 2.6]]) { const [x, y, z] = T[i]; h.tube([x + 0.5, s * y, z - 0.1], [x + 1.4, s * (y + 0.2), z - 0.4], r, r, DARK, 9); } // clamps
-    h.hull([[39.4, s * 10, 8.2], [39.4, s * 11, 8.2], [42.8, s * 10.4, 6.6], [42.8, s * 11.2, 6.6], [39.6, s * 10, 11.4], [39.6, s * 11, 11.4]], IRON); // gusset
+    { const E = [[48.6, 15.2], [45, 27.4]], on = (t) => [E[0][0] + (E[1][0] - E[0][0]) * t, s * (E[0][1] + (E[1][1] - E[0][1]) * t)];
+      h.hull(E.flatMap(([x, y]) => [[x, s * y, 1.5], [x + 1.0, s * y, 4.3], [x + 0.5, s * y, 7.8], [x - 0.9, s * y, 1.7], [x - 0.7, s * y, 7.5]]), ARM_D);
+      h.hull(E.flatMap(([x, y]) => [[x + 0.5, s * y, 7.6], [x + 1.5, s * y, 8.3], [x - 0.7, s * y, 7.9]]), IRON); // the lip that turns the earth over
+      for (let i = 0; i < 6; i++) { const [x, y] = on(0.06 + i * 0.176); h.hull([[x - 0.5, y - 0.42, 2.3], [x - 0.5, y + 0.42, 2.3], [x + 0.9, y - 0.42, 2.3], [x + 0.9, y + 0.42, 2.3], [x + 2.1, y, 0.2], [x + 0.2, y - 0.28, 0.5], [x + 0.2, y + 0.28, 0.5]], i % 2 ? EDGE : IRON); } // tines, worn bright
+      for (const t of [0.25, 0.75]) { const [x, y] = on(t); h.hull([[x - 0.8, y - 0.35, 1.8], [x - 0.8, y + 0.35, 1.8], [x - 0.8, y - 0.35, 7.3], [x - 0.8, y + 0.35, 7.3], [x - 1.7, y - 0.35, 3], [x - 1.7, y + 0.35, 3], [x - 1.7, y - 0.35, 6], [x - 1.7, y + 0.35, 6]], IRON); } // ribs at the back
+      const [mx, my] = on(0.3);
+      h.tube([41, s * 11.4, 5.2], [mx - 1.4, my, 4.2], 0.95, 0.85, IRON, 6); h.tube([40.6, s * 11.4, 5.2], [41.6, s * 11.4, 5.2], 1.3, 1.3, DARK, 8); // push arm on its pin
+      h.tube([40.4, s * 10.6, 8.4], [43.6, s * 14.6, 7.4], 0.72, 0.72, ARM_D, 8); h.tube([43.6, s * 14.6, 7.4], [mx - 1.3, my, 6.5], 0.4, 0.4, TIP, 6); // lift cylinder, its rod polished
+      const [ox, oy] = on(0.93); h.hull([[ox - 1, oy - 0.8, 0.15], [ox - 1, oy + 0.8, 0.15], [ox - 6.5, oy - 0.8, 0.15], [ox - 6.5, oy + 0.8, 0.15], [ox - 1.4, oy - 0.8, 1], [ox - 1.4, oy + 0.8, 1], [ox - 5.6, oy - 0.8, 1], [ox - 5.6, oy + 0.8, 1]], IRON); h.tube([ox - 3.6, oy, 1], [ox - 1.2, oy, 5], 0.4, 0.4, IRON, 5); } // the skid that keeps the depth
     // tow shackle, lamp behind bars, horn
     h.tube([42.4, s * 4.6, 5.6], [44, s * 4.6, 5.6], 0.9, 0.9, IRON, 8); h.tube([43.8, s * 4, 6.6], [43.8, s * 5.2, 6.6], 0.45, 0.45, IRON, 6); h.tube([43.8, s * 4, 4.6], [43.8, s * 5.2, 4.6], 0.45, 0.45, IRON, 6);
     h.bev(35.6, s * 12.6, 3.6, 5.2, D + 0.2, 3.2, ARM_D, 0.5); for (const y of [11.4, 13.9]) { h.tube([37.2, s * y, D + 1.9], [37.8, s * y, D + 1.9], 1.05, 1.05, DARK, 10); h.tube([37.8, s * y, D + 1.9], [37.95, s * y, D + 1.9], 0.85, 0.85, y < 12 ? LAMP : AMBER, 10); } for (const y of [10.2, 12.6, 15]) h.tube([37.2, s * y, D + 0.4], [38.6, s * y, D + 1.9], 0.2, 0.2, DARK, 4); h.tube([38.6, s * 10.2, D + 1.9], [38.6, s * 15, D + 1.9], 0.2, 0.2, DARK, 4);
   }
-  for (const y of [-5, -1.7, 1.7, 5]) h.hull([[40, y - 0.9, 3.6], [40, y + 0.9, 3.6], [41, y - 0.9, 6], [41, y + 0.9, 6], [45.6, y, 3.4], [45.4, y, 3.9]], IRON); // cutting teeth between the tusks
   h.hull([[45.9, -0.6, 9.8], [45.9, 0.6, 9.8], [45, -0.6, 11.5], [45, 0.6, 11.5], [38.6, -0.6, 18.3], [38.6, 0.6, 18.3], [38, 0, 17]], EDGE); // the ridge, worn
-  chain(h, [[44, -9.2, 6.6], [44.8, -5, 4.6], [45.2, 0, 4], [44.8, 5, 4.6], [44, 9.2, 6.6]], 0.42, IRON); // chain from tusk to tusk
+  chain(h, [[48.2, -15, 3.4], [48.9, -8, 1.7], [49, -2.2, 1.2], [49, 2.2, 1.2], [48.9, 8, 1.7], [48.2, 15, 3.4]], 0.4, IRON); h.tube([49, -2.2, 1.2], [49, 2.2, 1.2], 0.75, 0.75, RUST, 8); for (const y of [-2.2, 2.2]) h.tube([49, y - 0.3, 1.2], [49, y + 0.3, 1.2], 1.05, 1.05, IRON, 8); // the chain between the ploughs drags a roller: it sets off tilt-rod mines
   h.box(33.6, 0, 6.2, 30.6, D, 0.5, ARM_D); h.bev(34.4, 0, 1.6, 9, D + 0.4, 1.9, IRON, 0.3); for (const s of both) h.hull([[33.6, s * 2.2, D + 0.4], [35.2, s * 2.2, D + 0.4], [34, s * 1, D + 2.6], [34.8, s * 1, D + 2.6], [33.6, s * 3.2, D + 0.4], [35.2, s * 3.2, D + 0.4]], IRON); // the rest the gun lies on when the tank is carried
 
   // ---- fenders and the heavy skirts ----
@@ -61,9 +70,9 @@ export function buildMastodon({ g, mat, S, sh }) {
     for (let i = 0; i < 6; i++) {
       const w = 12.3, x1 = 37.6 - i * 12.9, x0 = x1 - w, zb = i === 0 ? 7.4 : i === 5 ? 9.2 : 8, lost = s > 0 && i === 4;
       if (lost) { for (const x of [x0 + 2, x1 - 2]) { h.box(x, s * 26.4, 1.2, 1.4, 12.4, 4.6, IRON); h.tube([x, s * 26.8, 13.6], [x, s * 27.4, 13.6], 0.5, 0.5, DARK, 6); } continue; }
-      const F = face(h, [x0, s * 26.1, zb], [x1, s * 26.1, zb], [x0, s * 26.1, D], [x0, 0, 10]), H = F.h, cut = i === 0 ? 3.4 : 0, col = i % 2 ? ARM : ARM_L;
+      const F = face(h, [x0, s * 26.1, zb], [x1, s * 26.1, zb], [x0, s * 26.1, D], [x0, 0, 10]), H = F.h, cut = i === 0 ? 3.4 : 0, col = i % 2 ? ARM : ARM_L, tone = cam(i);
       F.poly([[0, 0], [w - cut, 0], [w, cut], [w, H - 0.2], [0, H - 0.2]], 0, 0.8, col);
-      F.poly([[0.7, 1.4], [w - cut - 0.4, 1.4], [w - 0.7, cut + 1.1], [w - 0.7, H - 2.5], [0.7, H - 2.5]], 0.7, 1.35, i === 2 ? BRICK_N : BRICK_D); // the thick plate on it
+      F.poly([[0.7, 1.4], [w - cut - 0.4, 1.4], [w - 0.7, cut + 1.1], [w - 0.7, H - 2.5], [0.7, H - 2.5]], 0.7, 1.35, tone); // the thick plate on it
       F.plate(0.2, w - cut - 0.2, 0, 0.5, 0.75, 0.95, EDGE); // bare lower edge
       F.bolts(1.5, 2.2, w - cut - 1.4, 2.2, 5, BOLT, 0.6, 1.3, 0.3); F.bolts(1.5, H - 3.2, w - 1.5, H - 3.2, 5, BOLT, 0.6, 1.3, 0.3);
       F.plate(0.6, w - 0.6, H - 1.7, H - 0.9, 0.75, 1.0, sh.C); // the colour of the side runs along the top
@@ -83,22 +92,22 @@ export function buildMastodon({ g, mat, S, sh }) {
   for (const s of both) {
     const F = face(h, [-13, s * 23.8, D], [21.6, s * 23.8, D], [-10.6, s * 18.9, ZR], [0, 0, 20]);
     F.plate(1.6, 33.6, 0.5, 6.1, 0, 1.3, ARM_L, 0.3); F.bolts(2.6, 1.1, 32.6, 1.1, 14, BOLT, 0.5, 1.28); F.bolts(2.6, 5.5, 32.6, 5.5, 14, BOLT, 0.5, 1.28); // long plate with her name
-    F.text('MASTODON', s > 0 ? 4.6 : 30.4, 1.85, 0.6, BONE, s, 1.28, 0.08);
+    F.script('MASTODON', s > 0 ? 5.1 : 29.9, 1.85, 0.75, UMBER, s, 1.28, 0.07); // dark on the cream
     for (let i = 0; i < 7; i++) { // a row of bricks over it
       const a = 2.1 + i * 4.42, lost = s < 0 && i === 5;
       if (lost) { F.plate(a + 0.2, a + 4, 6.9, 11.9, 0, 0.1, SOOT); F.bolts(a + 0.8, 7.6, a + 0.8, 11.2, 2, IRON, 0.6, 0.08, 0.7); F.bolts(a + 3.4, 7.6, a + 3.4, 11.2, 2, IRON, 0.6, 0.08, 0.7); continue; }
-      F.plate(a, a + 4.2, 6.7, 12, 0.1, 2, i === (s > 0 ? 2 : 0) ? BRICK_N : i % 2 ? BRICK : BRICK_D, 0.4); F.bolts(a + 0.9, 7.6, a + 0.9, 11.1, 2, BOLT, 0.5, 1.98); F.bolts(a + 3.3, 7.6, a + 3.3, 11.1, 2, BOLT, 0.5, 1.98);
+      F.plate(a, a + 4.2, 6.7, 12, 0.1, 2, cam(i + 1), 0.4); F.bolts(a + 0.9, 7.6, a + 0.9, 11.1, 2, BOLT, 0.5, 1.98); F.bolts(a + 3.3, 7.6, a + 3.3, 11.1, 2, BOLT, 0.5, 1.98);
       if (i === 1) F.plate(a + 0.6, a + 3.6, 8.6, 10.2, 1.98, 2.06, sh.C);
       if (i === 3) for (let k = 0; k < 5; k++) F.plate(a + 0.9 + k * 0.5, a + 1.15 + k * 0.5, 8.4, 10.4, 1.98, 2.06, BONE); // five kills
     }
     F.wear(rnd, wearA, 1.8, 33.4, 0.7, 5.9, 7, 1.27, 2);
     // the chamfer: thick plate, four smoke dischargers on a bar
     const C = face(h, [21.6, s * 23.8, D], [31.8, s * 12.6, D], [17.6, s * 18.9, ZR], [0, 0, 20]);
-    C.poly([[0.9, 0.6], [14.2, 0.6], [11.4, 7.2], [1.6, 7.2]], 0, 1.7, BRICK); C.bolts(1.9, 1.4, 13, 1.4, 6, BOLT, 0.55, 1.68); C.bolts(2.3, 6.4, 11, 6.4, 5, BOLT, 0.55, 1.68); C.wear(rnd, [BRICK_D, ARM_L, RUST], 2, 12, 1.8, 6, 4, 1.68, 2);
+    C.poly([[0.9, 0.6], [14.2, 0.6], [11.4, 7.2], [1.6, 7.2]], 0, 1.7, SLATE); C.bolts(1.9, 1.4, 13, 1.4, 6, BOLT, 0.55, 1.68); C.bolts(2.3, 6.4, 11, 6.4, 5, BOLT, 0.55, 1.68); C.wear(rnd, [BRICK_D, ARM_L, RUST], 2, 12, 1.8, 6, 4, 1.68, 2);
     C.rod(2, 9.4, 1, 10.4, 9.4, 1, 0.35, DARK, 5); for (let i = 0; i < 4; i++) { C.rod(3 + i * 2.2, 9, 0.6, 3 + i * 2.2, 11.4, 3, 0.85, DARK, 8); C.rod(3 + i * 2.2, 11.3, 2.9, 3 + i * 2.2, 11.6, 3.2, 0.95, i === 2 ? BLACK : ARM_L, 8); }
     // the front beside the gun
     const G = face(h, [31.8, s * 12.6, D], [31.8, s * 7, D], [24.4, s * 11, ZR], [0, 0, 20]);
-    G.plate(0.6, 5.2, 0.7, 6.2, 0, 1.8, BRICK_D, 0.35); G.bolts(1.3, 1.5, 4.5, 1.5, 3, BOLT, 0.5, 1.78); G.bolts(1.3, 5.4, 4.5, 5.4, 3, BOLT, 0.5, 1.78);
+    G.plate(0.6, 5.2, 0.7, 6.2, 0, 1.8, UMBER, 0.35); G.bolts(1.3, 1.5, 4.5, 1.5, 3, BOLT, 0.5, 1.78); G.bolts(1.3, 5.4, 4.5, 5.4, 3, BOLT, 0.5, 1.78);
     G.plate(0.9, 5.4, 7.2, 11.2, 0, 1.6, ARM_D, 0.3); G.plate(1.5, 4.8, 8.4, 10, 1.5, 1.75, GLASS); G.plate(1.1, 5.2, 10.2, 10.9, 1.5, 2.6, ARM_L); // vision block under its brow
     // spare links along the rear edge of the wall, cable on the fender, digging tools
     h.tube([-37, s * 24.6, D + 0.7], [-15, s * 24.6, D + 0.7], 0.55, 0.55, IRON, 6); for (const x of [-34, -26, -18]) h.box(x, s * 24.6, 0.8, 1.8, D, 1.5, DARK);
@@ -107,6 +116,16 @@ export function buildMastodon({ g, mat, S, sh }) {
   h.tube([-8, -25.3, D + 0.8], [10, -25.3, D + 0.8], 0.42, 0.42, PAL.WOOD, 6); h.hull([[10, -24.2, D + 0.4], [10, -26.4, D + 0.4], [14.4, -24, D + 0.4], [14.4, -26.6, D + 0.4], [10.6, -25.3, D + 1.4], [14, -25.3, D + 1]], IRON); // shovel
   h.tube([-8, 25.2, D + 0.8], [13, 25.2, D + 0.8], 0.5, 0.5, IRON, 6); h.box(13.4, 25.2, 2.2, 3, D + 0.1, 1.7, IRON); // sledge
 
+  // ---- what the crew has lashed on (Bene 01.01.2027: the hull looked stiff): nothing of it is straight or twice the same ----
+  { const Y = 18.6, Z = ZR + 0.9, roll = [[-8.6, Z + 0.1, 1.25], [-4, Z - 0.15, 1.45], [1.5, Z + 0.05, 1.3], [6.4, Z - 0.2, 1.5], [10.6, Z, 1.2]]; // a rolled camouflage net along the left edge of the roof, sagging between its straps
+    for (let i = 0; i + 1 < roll.length; i++) h.tube([roll[i][0], Y + (i % 2) * 0.3, roll[i][1]], [roll[i + 1][0], Y + ((i + 1) % 2) * 0.3, roll[i + 1][1]], roll[i][2], roll[i + 1][2], i % 2 ? '#6c6a45' : '#7a7650', 9);
+    for (const x of [-6.4, 4]) h.tube([x, Y + 0.1, Z - 0.1], [x + 0.5, Y + 0.1, Z - 0.1], 1.62, 1.62, DARK, 9);
+    for (const [x, d, l] of [[-7.4, 0.5, 3.2], [-1, 0.9, 4.4], [3, 0.4, 2.6], [8.2, 0.8, 3.8]]) h.hull([[x, Y + 1, Z], [x + 1.6, Y + 1.1, Z], [x + 0.2, Y + 1.9 + d, Z - l], [x + 1.3, Y + 2 + d, Z - l + 0.5], [x + 0.8, Y + 1.5, Z - 0.4]], '#5c6040'); // ends of the net hang down the wall
+    K.tarp(h, [40.8, -12.5, 15.9], [41.4, -2.5, 16.5], 1.25, '#8a7f5e'); for (const y of [-10.5, -4.5]) h.tube([41, y, 16], [41.05, y + 0.45, 16.05], 1.42, 1.42, DARK, 8); // a tarpaulin on the glacis, not quite square to it
+    K.cable(h, [[36, 21.5, D + 0.3], [30, 23.6, D + 0.45], [23, 22.4, D + 0.3], [16, 24.6, D + 0.5], [9, 23.2, D + 0.3], [3, 24.8, D + 0.45]], '#4a4640', 0.36); h.tube([36, 21.5, D + 0.3], [38.4, 20.6, D + 0.5], 0.7, 0.5, IRON, 7); // tow cable thrown on the fender in loose bends
+    K.antenna(h, -8.6, 15.4, ZR + 0.9, 24, -0.2); K.antenna(h, -9, -15, ZR + 0.9, 17, -0.09);
+    h.tube([-16.4, 19.4, D + 2.6], [-16.4, 19.4, D + 0.1], 1.5, 1.2, '#6d7076', 9); h.tube([-17.6, 19.4, D + 2.9], [-15.2, 19.4, D + 2.9], 0.12, 0.12, DARK, 4); // a dented bucket
+    for (const [x, y, a] of [[24.5, -21.6, 0.5], [21.6, -22.4, -0.3]]) { h.tube([x, y, D], [x, y, D + 1.25], 1.55, 1.25, '#4c5234', 9); h.tube([x, y, D + 1.25], [x + Math.cos(a) * 0.2, y + Math.sin(a) * 0.2, D + 1.75], 1.25, 0.5, '#4c5234', 9); } } // two helmets left on the fender
   // ---- the roof ----
   h.hull([[-10.2, -18.4], [-10.2, 18.4], [17.3, -18.4], [17.3, 18.4], [23.9, -10.7], [23.9, 10.7]].flatMap(([x, y]) => [[x, y, ZR - 0.1], [x, y, ZR + 0.5]]), ARM_D);
   for (const [x, y, L, W] of [[-6.4, 8.8, 6.6, 17], [1.4, 11, 8, 13], [10.4, -10.6, 9, 14], [10.4, 0, 9, 5.4], [19, 0, 6.6, 18], [-6.4, -15.6, 6.6, 4.6]]) h.bev(x, y, L, W, ZR + 0.4, 0.55, x > 15 ? ARM_L : ARM, 0.2);
@@ -118,12 +137,12 @@ export function buildMastodon({ g, mat, S, sh }) {
   for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; h.at(CX, CY, a, ZR + 2.1, () => { h.bev(5.1, 0, 0.9, 2, 0, 1.4, GLASS, 0.2); h.box(5.1, 0, 1.2, 2.3, 1.35, 0.3, ARM_D); }); }
   h.hull([[-7.4, CY - 4, ZR + 4], [-7.4, CY + 4, ZR + 4], [-8, CY - 4, ZR + 4], [-8, CY + 4, ZR + 4], [-10.6, CY - 3, ZR + 9.4], [-10.6, CY + 3, ZR + 9.4], [-11.2, CY - 3, ZR + 9.2], [-11.2, CY + 3, ZR + 9.2]], ARM_L); h.box(-8.9, CY, 0.8, 2.6, ZR + 6.2, 0.6, DARK);
   { const z = ZR + 7.4, x = CX + 5.4; // heavy machine gun with a shield in two halves
-    h.tube([x - 0.6, CY, ZR + 4.4], [x, CY, z - 0.4], 0.75, 0.55, IRON, 7); h.bev(x + 0.6, CY, 6.4, 1.5, z - 0.6, 1.8, DARK, 0.25); h.tube([x + 3.6, CY, z + 0.4], [x + 11, CY, z + 0.4], 0.62, 0.62, IRON, 8); for (let k = 0; k < 5; k++) h.tube([x + 4.4 + k * 1.2, CY, z + 0.4], [x + 4.8 + k * 1.2, CY, z + 0.4], 0.8, 0.8, DARK, 8); h.tube([x + 11, CY, z + 0.4], [x + 14.6, CY, z + 0.4], 0.36, 0.36, BLACK, 7); h.tube([x + 14, CY, z + 0.4], [x + 15.2, CY, z + 0.4], 0.6, 0.6, BLACK, 7);
+    h.tube([x - 0.6, CY, ZR + 4.4], [x, CY, z - 0.4], 0.75, 0.55, IRON, 7); heavyMG(h, x - 2.4, x + 15.2, CY, z + 0.4, { style: 'm2' }); // an M2 in real proportions (Bene 01.01.2027)
     h.bev(x + 0.6, CY - 2.2, 3, 2.4, z - 1.6, 2.4, PAL.OLIVE, 0.2); h.hull([[x, CY - 1.2, z + 0.4], [x + 1.2, CY - 1.2, z + 0.4], [x, CY - 0.6, z + 1.2], [x + 1.2, CY - 0.6, z + 1.2], [x, CY - 1.4, z - 0.2]], PAL.BRASS);
     for (const s of both) { h.hull([[x + 2.6, CY + s * 0.95, z - 2.4], [x + 1.6, CY + s * 5, z - 2.4], [x + 2.3, CY + s * 0.95, z + 3], [x + 1.4, CY + s * 4, z + 3], [x + 3, CY + s * 0.95, z - 2.4], [x + 2, CY + s * 5, z - 2.4], [x + 2.7, CY + s * 0.95, z + 3], [x + 1.8, CY + s * 4, z + 3]], ARM_L); h.box(x + 2.7, CY + s * 2.4, 0.4, 0.5, z + 1.6, 0.5, DARK); h.box(x + 2.8, CY + s * 3.4, 0.4, 0.5, z - 1.4, 0.5, DARK); } }
   // loader's hatch, periscopes, a second machine gun on its mount, ventilators, sights
   h.disc(1.4, 11, ZR + 0.9, 0.8, 4.2, ARM_D, 12); h.disc(1.4, 11, ZR + 1.7, 0.45, 3.7, ARM_L, 12); h.box(3, 11, 0.8, 3.4, ZR + 2.1, 0.5, DARK); h.box(-2.2, 11, 1.6, 4, ZR + 1, 1.1, DARK); for (const y of [8.4, 13.6]) h.bev(7, y, 1.2, 2.2, ZR + 0.9, 1.5, GLASS, 0.2);
-  h.tube([10, 12.6, ZR + 0.9], [10, 12.6, ZR + 4.6], 0.7, 0.5, IRON, 7); h.bev(10.4, 12.6, 4.6, 1.3, ZR + 4.4, 1.5, DARK, 0.2); h.tube([12.6, 12.6, ZR + 5.2], [19.4, 12.6, ZR + 5.2], 0.42, 0.42, BLACK, 7); h.bev(10, 14.2, 2.2, 1.8, ZR + 3.8, 2, PAL.OLIVE_D, 0.2);
+  h.tube([10, 12.6, ZR + 0.9], [10, 12.6, ZR + 4.6], 0.7, 0.5, IRON, 7); heavyMG(h, 7.6, 19.4, 12.6, ZR + 5.2, { style: 'pk' }); h.bev(10, 14.2, 2.2, 1.8, ZR + 3.8, 2, PAL.OLIVE_D, 0.2);
   for (const s of both) h.hull([[12.6, 12.6 + s * 0.8, ZR + 2.6], [12, 12.6 + s * 4, ZR + 2.6], [12.6, 12.6 + s * 0.8, ZR + 7.4], [12, 12.6 + s * 3.4, ZR + 7.4], [13, 12.6 + s * 0.8, ZR + 2.6], [12.4, 12.6 + s * 4, ZR + 2.6], [13, 12.6 + s * 0.8, ZR + 7.4], [12.4, 12.6 + s * 3.4, ZR + 7.4]], ARM);
   for (const [x, y] of [[8.6, -1], [-7, 1.2]]) { h.disc(x, y, ZR + 0.9, 1.1, 2.1, DARK, 10); h.disc(x, y, ZR + 2, 0.6, 2.6, ARM_L, 10, 1.6); }
   h.bev(18.4, -6.4, 4.4, 4.4, ZR + 0.9, 3.2, ARM_D, 0.5); h.box(20.7, -6.4, 0.3, 3, ZR + 1.7, 1.6, GLASS); h.hull([[20.4, -8.6, ZR + 4], [20.4, -4.2, ZR + 4], [22, -8.4, ZR + 3.8], [22, -4.4, ZR + 3.8], [20.4, -8.6, ZR + 4.4], [20.4, -4.2, ZR + 4.4]], ARM_L); // the gunner's sight
@@ -185,13 +204,13 @@ export function buildMastodon({ g, mat, S, sh }) {
   for (const s of both) { const F = face(m, [31.8, s * 7.2, 17], [35.2, s * 5.6, 18], [30, s * 6.4, 27.2], [26, 0, 21]); F.plate(0.2, 3.2, 1.2, 8.6, 0, 1, BRICK, 0.25); F.bolts(0.8, 2, 0.8, 7.8, 4, BOLT, 0.5, 0.98); F.bolts(2.6, 2, 2.6, 7.8, 4, BOLT, 0.5, 0.98);
     for (const z of [GZ - 3.7, GZ + 3.7]) { m.tube([33, s * 2.5, z], [44.4, s * 2.5, z], 1.05, 1.05, IRON, 10); m.tube([44.4, s * 2.5, z], [45.4, s * 2.5, z], 0.75, 0.75, TIP, 8); m.tube([43, s * 2.5, z], [44, s * 2.5, z], 1.3, 1.3, DARK, 10); } }
   ring(m, 36.8, 44.6, 3.5, 3.4, ARM); for (const x of [37.6, 40.4, 43.2]) ring(m, x, x + 0.9, 3.85, 3.85, ARM_D); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5; m.tube([44.5, Math.cos(a) * 2.9, GZ + Math.sin(a) * 2.9], [44.9, Math.cos(a) * 2.9, GZ + Math.sin(a) * 2.9], 0.32, 0.32, DARK, 5); }
-  m.tube([34, -5.4, 26.6], [38.6, -5.4, 26.6], 0.55, 0.55, BLACK, 7); m.tube([38.4, -5.4, 26.6], [39, -5.4, 26.6], 0.75, 0.75, BLACK, 7); // machine gun beside the gun
+  m.tube([34, -5.4, 26.6], [38.6, -5.4, 26.6], 0.32, 0.28, BLACK, 7); m.tube([38.4, -5.4, 26.6], [39, -5.4, 26.6], 0.4, 0.44, BLACK, 7); // machine gun beside the gun
   });
   const bg = new THREE.Group(); tg.add(bg);
   solid(bg, mat, S, 23, 'mas-gun', sh, (b) => {
-  ring(b, 26, 47, 2.5, 2.5, IRON); ring(b, 47, 60, 2.45, 2.3, ARM); ring(b, 60, 77.6, 2.15, 1.9, ARM_L);
+  ring(b, 26, 47, 2.5, 2.5, IRON); ring(b, 47, 54, 2.45, 2.38, UMBER); ring(b, 54, 60, 2.38, 2.3, ARM); ring(b, 60, 77.6, 2.15, 1.9, ARM_L);
   for (const x of [49, 53, 57]) ring(b, x, x + 0.5, 2.62, 2.62, DARK); ring(b, 50.2, 52.4, 2.56, 2.56, sh.C);
-  ring(b, 59.4, 61, 2.7, 2.7, ARM_D); ring(b, 61, 67, 3, 3, BRICK_D); ring(b, 67, 68.4, 2.9, 2.2, ARM_D); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; b.tube([60.9, Math.cos(a) * 2.6, GZ + Math.sin(a) * 2.6], [61.2, Math.cos(a) * 2.6, GZ + Math.sin(a) * 2.6], 0.3, 0.3, DARK, 5); } // fume extractor
+  ring(b, 59.4, 61, 2.7, 2.7, ARM_D); ring(b, 61, 67, 3, 3, SLATE); ring(b, 67, 68.4, 2.9, 2.2, ARM_D); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; b.tube([60.9, Math.cos(a) * 2.6, GZ + Math.sin(a) * 2.6], [61.2, Math.cos(a) * 2.6, GZ + Math.sin(a) * 2.6], 0.3, 0.3, DARK, 5); } // fume extractor
   for (let i = 0; i < 6; i++) ring(b, 70 + i * 0.95, 70.4 + i * 0.95, 2.14, 2.12, BONE); // a ring for every big one
   // muzzle brake: three chambers, plates blackened by the blast
   ring(b, 77.2, 79, 2.6, 2.6, DARK); ring(b, 78, 88.6, 1.75, 1.75, SOOT);

@@ -8,6 +8,7 @@ import { solid, wheelSet, trackSet } from './model-parts.js';
 import * as K from './model-kit.js';
 import { commander, poseCommander } from './model-tank.js';
 import { PERF } from './perf.js';
+import { heavyMG } from './model-weapons.js';
 
 const HULL = '#2a4a33', HULL_L = '#355a3f', HULL_D = '#1f3727', // dark fir green (Bene 23.12.2026)
    DARK = '#25271f', BLACK = '#141513', RUB = '#232325', TRACK = '#3a342c', STEEL = '#5b6064', PAINT = '#d8d2b4';
@@ -137,9 +138,7 @@ export function buildSherman({ g, mat, S, sh }) {
     K.hatch(p, -4.6, -4, 19.3, 2.1, HULL_L); K.periscope(p, -1.6, -4, 19.7, 0, HULL_D); K.periscope(p, 3.6, 3.4, 19.4, 0, HULL_D); K.periscope(p, 3.6, -3.4, 19.4, 0, HULL_D);
     // the heavy machine gun on its pintle beside the cupola
     p.disc(-7.4, 0, 19.6, 2.2, 0.55, DARK, 8);
-    p.bev(-7, 0, 4.2, 1.3, 21.8, 1.5, DARK, 0.2); p.tube([-4.9, 0, 22.6], [-1.6, 0, 22.6], 0.55, 0.55, BLACK, 9); for (let i = 0; i < 5; i++) p.tube([-4.6 + i * 0.66, 0, 22.6], [-4.3 + i * 0.66, 0, 22.6], 0.66, 0.66, STEEL, 9);
-    p.tube([-1.6, 0, 22.6], [1.6, 0, 22.6], 0.26, 0.26, BLACK, 7); p.tube([1.4, 0, 22.6], [2, 0, 22.6], 0.42, 0.42, DARK, 8);
-    for (const s of both) { p.tube([-9.1, s * 0.45, 22.6], [-10.2, s * 0.8, 22.2], 0.22, 0.22, BLACK, 5); p.tube([-10.2, s * 0.8, 21.8], [-10.2, s * 0.8, 22.8], 0.26, 0.26, BLACK, 5); }
+    heavyMG(p, -9.2, 2, 0, 22.6, { style: 'm2' }); p.tube([-7.4, 0, 20.1], [-6.6, 0, 21.9], 0.3, 0.26, DARK, 6); // an M2 in real proportions on its pintle (Bene 01.01.2027)
     K.ammoCan(p, -6.6, 1.5, 20.4, 0, CAN); for (let i = 0; i < 4; i++) p.box(-6.6, 1.0 - i * 0.22, 0.9, 0.22, 22.4 + i * 0.14, 0.24, '#d0a548');
     K.antenna(p, -10.6, -4.4, 19, 8.5, -0.12);
     for (const s of both) {

@@ -107,15 +107,15 @@ export function buildAmx({ g, mat, S, sh }) {
   const bg = new THREE.Group(); tg.add(bg);
   const pv = [12, 0, GZ], gun = pivotGroup(bg, pv, pv, S), spin = pivotGroup(gun.I, pv, pv, S);
   solid(gun.I, mat, S, OX, 'mini-receiver', sh, (b) => {
-    b.tube([8.2, 0, GZ], [13.6, 0, GZ], 1.75, 1.75, GUN, 12); b.tube([13.6, 0, GZ], [14.3, 0, GZ], 1.75, 1.45, DARK, 12); for (const x of [9.2, 11, 12.8]) b.tube([x, 0, GZ], [x + 0.3, 0, GZ], 1.9, 1.9, STEEL, 12); b.box(10.4, 0, 4, 2.2, GZ + 1.5, 0.6, GUN); b.box(10.4, 0, 3, 0.4, GZ + 2.1, 0.3, STEEL);
+    b.tube([8.2, 0, GZ], [13.6, 0, GZ], 1.4, 1.4, GUN, 12); b.tube([13.6, 0, GZ], [14.3, 0, GZ], 1.4, 1.1, DARK, 12); for (const x of [9.2, 11, 12.8]) b.tube([x, 0, GZ], [x + 0.3, 0, GZ], 1.52, 1.52, STEEL, 12); b.box(10.4, 0, 4, 2.2, GZ + 1.5, 0.6, GUN); b.box(10.4, 0, 3, 0.4, GZ + 2.1, 0.3, STEEL);
     b.tube([9, -0.9, GZ + 2.6], [11.6, -0.9, GZ + 2.6], 0.6, 0.6, DARK, 8); b.tube([11.6, -0.9, GZ + 2.6], [11.9, -0.9, GZ + 2.6], 0.4, 0.4, PAL.BRASS, 8); b.tube([9.4, 0.9, GZ + 2.4], [12.2, 0.9, GZ + 2.4], 0.4, 0.4, BLACK, 7); b.tube([12.2, 0.9, GZ + 2.4], [12.4, 0.9, GZ + 2.4], 0.32, 0.32, AMBERG, 7); // motor, laser
     b.box(10.8, 0, 3.8, 1.3, GZ - 2.6, 0.9, STEEL); b.hull([[9, -0.7, GZ - 1.7], [9, 0.7, GZ - 1.7], [12.6, -0.7, GZ - 1.7], [12.6, 0.7, GZ - 1.7], [9.8, -0.5, GZ - 2.6], [9.8, 0.5, GZ - 2.6], [12, -0.5, GZ - 2.6], [12, 0.5, GZ - 2.6]], GUN);
     for (let i = 0; i < 6; i++) { const q = i / 5, x = 10.6 - 1.4 * q, z = GZ - 0.6 - 1.2 * q, y = 1.6 + 0.85 * Math.sin(q * 2.4); b.at(x, y, -0.35 * q, z, () => { b.box(0, 0, 1.7, 0.42, -0.2, 0.42, i % 2 ? STEEL : IRON); }); } // links of the chute
   });
   solid(spin.I, mat, S, OX, 'mini-barrels', null, (b) => {
-    for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3, y = Math.cos(a) * 1.12, z = GZ + Math.sin(a) * 1.12; b.tube([13.6, y, z], [26.4, y, z], 0.34, 0.3, i % 2 ? GUN : DARK, 7); b.tube([26.4, y, z], [27, y, z], 0.4, 0.4, BLACK, 7); }
-    b.tube([13.6, 0, GZ], [25.6, 0, GZ], 0.42, 0.42, BLACK, 7);
-    for (const [x, w] of [[15, 0.8], [20.2, 0.6], [25, 0.7]]) { b.tube([x, 0, GZ], [x + w, 0, GZ], 1.62, 1.62, STEEL, 12); b.tube([x - 0.1, 0, GZ], [x + w + 0.1, 0, GZ], 0.75, 0.75, IRON, 8); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + 0.52; b.tube([x - 0.12, Math.cos(a) * 1.3, GZ + Math.sin(a) * 1.3], [x + w + 0.12, Math.cos(a) * 1.3, GZ + Math.sin(a) * 1.3], 0.16, 0.16, DARK, 5); } }
+    for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3, y = Math.cos(a) * 0.8, z = GZ + Math.sin(a) * 0.8; b.tube([13.6, y, z], [26.4, y, z], 0.25, 0.22, i % 2 ? GUN : DARK, 7); b.tube([26.4, y, z], [27, y, z], 0.29, 0.29, BLACK, 7); } // a 20 mm rotary cannon in its true size (Bene 01.01.2027)
+    b.tube([13.6, 0, GZ], [25.6, 0, GZ], 0.3, 0.3, BLACK, 7);
+    for (const [x, w] of [[15, 0.8], [20.2, 0.6], [25, 0.7]]) { b.tube([x, 0, GZ], [x + w * 0.7, 0, GZ], 1.16, 1.16, STEEL, 12); b.tube([x - 0.1, 0, GZ], [x + w + 0.1, 0, GZ], 0.54, 0.54, IRON, 8); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + 0.52; b.tube([x - 0.12, Math.cos(a) * 0.93, GZ + Math.sin(a) * 0.93], [x + w + 0.12, Math.cos(a) * 0.93, GZ + Math.sin(a) * 0.93], 0.12, 0.12, DARK, 5); } }
   });
 
   const pose = (u = {}, tt = 0, m = {}) => {

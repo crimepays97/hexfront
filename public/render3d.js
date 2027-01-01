@@ -24,7 +24,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { UNITS as U, statsOf, Q, ART_FA } from './sim.js';
+import { UNITS as U, statsOf, Q, ART_FA, BODY } from './sim.js';
 import { RT } from './rt.js';
 import { FH, FW as W, FEND, FSHAPE, FBASE, baseField, halfAt, homeY } from './field-view.js';
 import { skinOf, FORT_CARDS } from './rt-cards.js';
@@ -71,6 +71,7 @@ import { GUN_LENGTH } from './model-heli.js';
 import { heliSway, HELIS } from './heli-sway.js';
 import { CENTRE, planeLift, notePlane, forgetPlane, planeZ, planeNear } from './plane-height.js';
 import { tyreTracks } from './tyre-tracks.js';
+import { headlights, lampsAt } from './headlights.js';
 import { footTracks } from './foot-tracks.js';
 import { cloudShade } from './cloud-shade.js';
 import { hqGround } from './hq-ground.js';
@@ -92,11 +93,16 @@ import { poseDeath } from './soldier-death.js';
 import { animateBases } from './base-anim.js';
 import { GATE_CARS, LIFE_VIEW } from './base-life.js';
 import { SKIN_ROLL } from './model-soldier.js';
+/** How a machine lies on a slope (Bene 01.01.2027: "wheels and feet need to interact with the ground below them"). Field units, radians; chosen by the AI. */
+const SLOPE = { len: 26, wide: 15, most: 0.7, spring: 7 };
+/** How deep running gear sinks into the ground, in model units (a road wheel is about 10 high): standing and driving. Looks only; chosen by the AI. */
+const SINK = { still: 0.5, move: 1.7 };
 import { terrainH, setFlatSide, getFlatSide, getRelief, groundHit } from './terrain.js';
 import { hugDisc, hugLine } from './ground-ring.js';
 import { onFlags } from './flag-skin.js';
 import { createFarBatch } from './far-batch.js';
 import { buildWorker, buildWreck, HAS_WRECK, WS, f2w, buildUnit, poseUnit, buildBasesCached, BASE_DEPTH } from './models3d.js';
+import { skinCopy } from './unit-skin.js';
 import { killFeed } from './tug-combo-hud.js';
 
 // The island has the shape of the field plus a margin: a rounded rectangle, or what the map says (field-view.js: FSHAPE). Change W / H in sim.js and the island follows.
@@ -371,6 +377,7 @@ export function createRenderer(cv, opts) {
   // ----- dynamic content -----
   const dyn = new THREE.Group();
   const spots = glowGround(ZG), glowOn = () => MAP.id === 'desert' && (!roomSt || !!roomSt.scene) && finT === null; // not in the show room and the closing scenes; the field of Tauziehen is a room with a scene
+  const lamps = headlights(dyn); // headlights of the ground vehicles (headlights.js)
   const tyres = tyreTracks(dyn), feet = footTracks(dyn, f2w(0, 0, 0.8).y, f2w(0, 0, 0), f2w(W, H, 0)); // footprints of the infantry (foot-tracks.js)
   const clouds = cloudShade(dyn, f2w(0, 0, 0).y + 4.5, f2w(0, 0, 0), f2w(W, H, 0)); // high-quality mode: shadows of drifting clouds (cloud-shade.js)
   ZG.add(dyn);
@@ -538,7 +545,7 @@ export function createRenderer(cv, opts) {
   const GHOSTS = new WeakMap(); // material -> its free copies, each made at version v of the original (a switch of the picture quality makes them stale)
   function ghostOf(m0) {
     for (let l = GHOSTS.get(m0), m1; (m1 = l?.pop()); ) { if (m1.userData.v0 === m0.version) return m1; m1.dispose(); }
-    const m1 = m0.clone(); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = m0.opacity ?? 1; m1.userData.v0 = m0.version; return m1;
+    const m1 = skinCopy(m0, m0.clone()); m1.transparent = true; m1.depthWrite = false; m1.userData.o0 = m0.opacity ?? 1; m1.userData.v0 = m0.version; return m1;
   }
   function ghostBack(m0, m1) { let l = GHOSTS.get(m0); if (!l) GHOSTS.set(m0, (l = [])); l.push(m1); }
   function unitFade(e, a) {
@@ -1475,7 +1482,8 @@ export function createRenderer(cv, opts) {
       shake = st.shk; boom = st.boom || 0; colCity = st.city || null;
       if (S.ph !== lastPh) { if (S.ph === 'bat') startView(); lastPh = S.ph; }
       glareOff(); SKYU.uGlare.value = 0; if (roomSt || finT !== null) glare = 0;
-      if (!roomSt && finT === null) daylight(isFlat() || MAP.id === 'ost' ? null : window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
+      if ((!roomSt || window.__hf3d?.hour !== undefined) && finT === null) daylight(isFlat() || MAP.id === 'ost' ? null : window.__hf3d?.hour ?? st.hour ?? null); // __hf3d.hour: a fixed hour for pictures
+      lamps.begin(window.__hf3d?.lamps ?? (roomSt || finT !== null || isFlat() || MAP.id === 'ost' ? 0 : lampsAt(window.__hf3d?.hour ?? st.hour ?? null))); // __hf3d.lamps: a fixed strength for pictures
       place();
       for (const o of baseSpins) o.rotation.y = -now * o.userData.rate;
       GATE_CARS.length = 0; for (const u of L || []) if (u.t === 'bsv' && u.est !== undefined) GATE_CARS.push(f2w(u.x, u.y, 0)); // the boss's gate opens for his car on the country road
@@ -1526,6 +1534,18 @@ export function createRenderer(cv, opts) {
           if (dt > 0) { const a2 = Math.min(1, dt * 4); e.yr += (Math.max(-3, Math.min(3, da / dt)) - e.yr) * a2; e.mvs += (e.mv - e.mvs) * Math.min(1, dt * 1.5); e.acc += ((e.mvs - e.lmv) / dt - e.acc) * Math.min(1, dt * 3); } // the speed is smoothed once more before it is differentiated: a position that only changes on the 20 Hz ticks made the nose of helicopters and heavy vehicles nod (Ben 21.12.2026; at constant speed +-0.75 degrees before, +-0.06 after)
           e.lmv = e.mvs;
         }
+        e.tp = e.tr = 0;
+        if (getRelief() && u.t !== 'sol' && !u.yard && !u.rz && u.roof === undefined && !U[u.t]?.air && !isWall(u.t)) { // a machine lies on the slope under it (looks only): nose, tail and both sides feel the ground
+          const c = Math.cos(u.ang + (u.yaw || 0)), s = Math.sin(u.ang + (u.yaw || 0)), L = SLOPE.len, Wd = SLOPE.wide;
+          const hF = terrainH(ux + c * L, uy + s * L), hB = terrainH(ux - c * L, uy - s * L), hR = terrainH(ux - s * Wd, uy + c * Wd), hL = terrainH(ux + s * Wd, uy - c * Wd), k = Math.min(1, dt * SLOPE.spring);
+          const wp = Math.max(-SLOPE.most, Math.min(SLOPE.most, Math.atan2(hF - hB, 2 * L))), wr = Math.max(-SLOPE.most, Math.min(SLOPE.most, Math.atan2(hL - hR, 2 * Wd)));
+          if (e.sp === undefined || !(dt > 0)) { e.sp = wp; e.sr = wr; } else { e.sp += (wp - e.sp) * k; e.sr += (wr - e.sr) * k; } // on springs: it settles into a new slope instead of snapping to it
+          e.tp = e.sp; e.tr = e.sr; e.group.position.y += ((hF + hB + hL + hR) / 4 - terrainH(ux, uy)) * WS; // carried by its four ends, not by the point under its middle
+        }
+        if (u.t !== 'sol' && !u.yard && !u.rz && u.roof === undefined && !U[u.t]?.air && !isWall(u.t) && !DEAD_THINGS.has(u.t) && U[u.t]?.s > 0 && !PERF.on) { // wheels and tracks press into the sand, deeper while they churn it (Bene 01.01.2027)
+          const want = SINK.still + (SINK.move - SINK.still) * Math.min(1, e.mv / 20); e.snk = e.snk === undefined ? want : e.snk + (want - e.snk) * Math.min(1, dt * 3);
+          e.group.position.y -= e.snk * e.group.scale.y * 0.01;
+        }
         if (e.s1 === undefined) { const h1 = Math.sin(u.id * 12.9898) * 43758.5453, h2 = Math.sin(u.id * 78.233 + 1.7) * 12345.678; e.s1 = h1 - Math.floor(h1); e.s2 = h2 - Math.floor(h2); e.gv = u.id % 5; } // two random values per unit (from its id)
         if (wix || e.hop) { e.hop = (e.hop || 0) + (hopOf(u) - (e.hop || 0)) * Math.min(1, dt * 9); if (e.hop < 0.01) e.hop = 0; e.group.position.y += 11 * USC * Q * WS * e.hop; }
         if (u.ic) e.ick = Math.min(1, (e.ick || 0) + dt * 2); else if (e.ick) e.ick = Math.max(0, e.ick - dt * 2);
@@ -1558,6 +1578,7 @@ export function createRenderer(cv, opts) {
         unitFade(e, (st.fade ? st.fade.get(u) ?? 1 : 1) * (u.cam ? (u.team === ME ? 0.34 : 0.2) + 0.06 * Math.sin(now / 420 + u.id) : 1)); // a camouflaged Hedge sniper (Volksheer) shimmers see-through
         if (u.t === 'sol' && FARB && e.dyn && e.dyn.far && e.dyn.fmesh && !u.ghost && !(u.cons > 0)) solList.push(e); // a soldier in the far stage: his baked mesh is drawn in a batch
         if (e.lod && VFAR.has(u.t) && !u.ghost && !(u.cons > 0) && FARB) farList.push(e); // far stage: drawn in batches (far-batch.js)
+        if (BODY[u.t] && !u.yard && !u.ghost && !(u.cons > 0) && !(u.hp <= 0) && !u.gone && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) lamps.lamp(u.t, ux, uy, u.ang + (lag?.a || 0) + (u.yaw || 0));
         if ((u.t === 'tec' || u.t === 'nar' || u.t === 'bsv') && !u.yard && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) tyres.drive(e, u, t, PT);
         if (!u.yard && !u.rz && !u.roof && !u.gar && !u.ghost && u.hp > 0 && !U[u.t]?.air && !(u.cam && u.w === 'nin') && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) feet.walk(e, u, t / 1000, u.t !== 'sol'); // soldiers leave prints, every ground unit treads the ground darker; // only on the ground and only who is in full view: prints must not give away a unit in the fog
         if (spotOn && !u.yard && !u.ghost && u.hp > 0 && !(u.cam && u.w === 'nin') && !u.rz && u.roof === undefined && u.gar === undefined && !U[u.t]?.air && !isWall(u.t) && !DEAD_THINGS.has(u.t) && (st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) spots.add(e.group.position, f2w(0, 0, 1).y, (u.t === 'sol' ? 17 : 44) * Q * WS * USC, en ? 1 : 0); // like the prints: nobody in the fog is given away
@@ -1583,7 +1604,7 @@ export function createRenderer(cv, opts) {
         }
       }
       farBatch.run(farList); farBatch.runSoldiers(solList);
-      tyres.draw(t); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq(); if (!HQ.on) { if (skin() === 'desert') reliefTick(sun, false); else reliefOff(); } /* the high-quality mode: hq-fx/facade-depth.js */
+      tyres.draw(t); lamps.draw(); feet.draw(t / 1000, st.tick || 0); clouds.draw(t / 1000, skin() === 'desert' && simReveal <= 0, camera); groundHq(); if (!HQ.on) { if (skin() === 'desert') reliefTick(sun, false); else reliefOff(); } /* the high-quality mode: hq-fx/facade-depth.js */
       spots.end();
       for (const [u, e] of unitMap) if (!seen.has(u)) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); unitMap.delete(u); forgetPlane(u.id); }
       { let se = null; if (st.sel != null) for (const [u, e] of unitMap) if (u.id === st.sel) { se = e; break; } selLit(se, now); markLit(st.marks, now); }

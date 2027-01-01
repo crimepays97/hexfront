@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { solid, wheelSet, trackSet } from './model-parts.js';
 import * as K from './model-kit.js';
 import { PERF } from './perf.js';
+import { heavyMG } from './model-weapons.js';
 import { commander, poseCommander } from './model-tank.js';
 
 const HULL = '#2a4a33', HULL_L = '#355a3f', HULL_D = '#1f3727', // dark fir green (Bene 23.12.2026)
@@ -125,14 +126,7 @@ export function buildApc({ g, mat, S, sh }) {
   const bg = new THREE.Group();
   tg.add(bg);
   solid(bg, mat, S, OX, 'apc-gun', sh, (b) => {
-    b.bev(OX + 4, 0, 6, 1.9, 19.1, 1.9, DARK, 0.25); b.box(OX + 4, 0, 5, 1.6, 21, 0.35, STEEL); b.box(OX + 2.2, 0, 0.5, 0.7, 21.3, 0.9, BLACK); // receiver, top cover, rear sight
-    b.tube([OX + 7, 0, 20.0], [OX + 19, 0, 20.0], 0.5, 0.45, BLACK, 9); b.tube([OX + 19, 0, 20.0], [OX + 20.8, 0, 20.0], 0.8, 0.8, DARK, 9);
-    b.tube([OX + 20.75, 0, 20.0], [OX + 20.95, 0, 20.0], 0.35, 0.35, BLACK, 7);
-    b.tube([OX + 7.2, 0, 20.0], [OX + 14.6, 0, 20.0], 0.82, 0.82, STEEL, 12); // the perforated cooling jacket
-    for (let x = OX + 8; x < OX + 14.5; x += 1.15) { b.tube([x, -0.9, 20.0], [x, 0.9, 20.0], 0.2, 0.2, BLACK, 5); b.tube([x + 0.5, 0, 19.1], [x + 0.5, 0, 20.9], 0.2, 0.2, BLACK, 5); }
-    b.box(OX + 17.6, 0, 0.35, 0.35, 20.4, 0.9, BLACK); // front sight
-    for (const s of both) { b.tube([OX + 1.1, s * 0.6, 20], [OX + 0.1, s * 1, 19.7], 0.2, 0.2, BLACK, 6); b.tube([OX + 0.1, s * 1, 19.2], [OX + 0.1, s * 1, 20.3], 0.3, 0.3, BLACK, 6); } // spade grips
-    b.box(OX + 5.6, -1.3, 1.8, 0.8, 19.7, 0.9, STEEL); // the feed
+    heavyMG(b, OX + 1.2, OX + 20.95, 0, 20.0, { style: 'm2' }); // an M2 in real proportions (Bene 01.01.2027)
   });
 
   const pose = (u = {}, tt = 0, m = {}) => { poseCommander(cmd, S, u, tt, 2.6); cmd.rotation.y = 0; if (PERF.on) return; const dist = m.dist || 0; tracks.run(dist); roadSet.roll(dist); sprSet.roll(dist); };

@@ -96,7 +96,8 @@ export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv
       r.tube([TX0 - 1.25, y, TZ], [TX0 - 1.2, y, TZ], 1.05, 1.05, PAL.BLACK, 8); // its dark throat
       r.tube([TX1 - 1.6, y, TZ], [TX1 + 0.1, y, TZ], 1.62, 1.62, PAL.STEEL, 8); // front collar
       r.tube([TX1 + 0.1, y, TZ], [TX1 + 0.16, y, TZ], 1.15, 1.15, PAL.BLACK, 8); // the dark mouth, seen when the tube is empty
-      for (const x of [0, 5.2, 9.6]) r.tube([x, y, TZ], [x + 0.8, y, TZ], 1.6, 1.6, camo ? sh.T : sh.C, 8); // bands in the team colour
+      r.tube([5.2, y, TZ], [5.7, y, TZ], 1.47, 1.47, camo ? sh.T : sh.C, 8); // one narrow band in the team colour
+      for (const x of [-2.6, 10.2]) r.tube([x, y, TZ], [x + 0.25, y, TZ], 1.5, 1.5, PAL.STEEL, 8); // the clamps of the tube
       r.tube([-1.6, y, TZ + 1.4], [3.6, y, TZ + 1.4], 0.35, 0.35, PAL.GUN, 6); // a rail on top
     }
     // the optical sight between the tubes: body, objective lens, eyepiece with a rubber cup
@@ -114,7 +115,7 @@ export function buildPak({ g, mat, S, sh, style = styleOf(), compact = false, lv
     const G = new THREE.Group(), p = parts(S), y = s * TY;
     p.tube([TX1 - 2.2, y, TZ], [TX1 + 1.4, y, TZ], 1.02, 0.95, PAL.OLIVE_D, 8);
     p.tube([TX1 + 0.3, y, TZ], [TX1 + 0.9, y, TZ], 1.06, 1.02, sh.C, 8);
-    p.tube([TX1 + 1.4, y, TZ], [TX1 + 3.4, y, TZ], 0.95, 0.2, PAL.OLIVE_L, 8);
+    p.tube([TX1 + 1.4, y, TZ], [TX1 + 1.9, y, TZ], 0.95, 0.5, PAL.OLIVE_L, 8); p.tube([TX1 + 1.9, y, TZ], [TX1 + 3.3, y, TZ], 0.13, 0.13, PAL.STEEL, 5); // blunt nose with its stand-off probe, no cartoon cone
     p.flush(G, mat);
     gun.add(G);
     return G;

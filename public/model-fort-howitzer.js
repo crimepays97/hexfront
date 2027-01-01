@@ -1,5 +1,5 @@
 // model-fort-howitzer.js - the guns of the artillery at research level 2 and 3, one of each per faction (Bene 23.12.2026).
-// Pit, wheels, trails and crew stay those of the faction's own model; the barrel is another one, longer and thicker with every level,
+// Pit, wheels, trails and crew stay those of the faction's own model; the barrel is another one, longer and a little thicker with every level,
 // and it brings its own breech, recoil gear and fittings. Looks only. Field units; a point is given along the barrel (A).
 import { PAL } from './model-parts.js';
 
@@ -8,9 +8,12 @@ const PIPE = '#5c5f63', PIPE_D = '#43464a', RUST = '#7a4e33', TAPE = '#8d918c', 
 const WOOD = '#7a5c36', WOOD_D = '#5e452a', CLOTH = '#6e5f46', OLD = '#474d33', OLD_L = '#5a6140', BRONZE = '#8a6b3a', BRONZE_D = '#6b5230'; // Nunca Voltar
 
 /** Helpers on the barrel line: T a round length from s0 to s1, o above the bore and y beside it; ring a collar; holes dots round the barrel. */
+// SLIM: everything round the barrel line is drawn this much thinner than the numbers below say (Bene 01.01.2027: real proportions, the barrels were
+// as thick as a man). Lengths and the muzzle stay where they were, so shots and flashes need no change.
+const SLIM = 0.64;
 function kit(A) {
   const P = (s, y = 0, o = 0) => { const a = A(s, o); return [a[0], y, a[2]]; };
-  const T = (b, s0, s1, r0, r1, col, n = 10, y = 0, o = 0) => b.tube(P(s0, y, o), P(s1, y, o), r0, r1, col, n);
+  const T = (b, s0, s1, r0, r1, col, n = 10, y = 0, o = 0) => b.tube(P(s0, y * SLIM, o * SLIM), P(s1, y * SLIM, o * SLIM), r0 * SLIM, r1 * SLIM, col, Math.max(n, 8));
   const ring = (b, s, rad, col, len = 0.9, n = 12) => T(b, s, s + len, rad, rad, col, n);
   const round = (b, s, rad, col, n, len = 0.45, size = 0.35) => { for (let i = 0; i < n; i++) { const a = (i * 2 * Math.PI) / n, y = Math.sin(a) * rad, o = Math.cos(a) * rad; T(b, s, s + len, size, size, col, 5, y, o); } };
   return { P, T, ring, round };

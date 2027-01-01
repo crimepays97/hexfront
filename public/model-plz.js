@@ -141,12 +141,12 @@ export function buildPlz({ g, mat, S, sh }) {
   tg.add(bg);
   const gn = parts(S, OX), Z = 12.8;
   gn.bev(9.8, 0, 3.6, 5.6, 10.6, 4.4, RUST_D, 0.5); // mantlet lump
-  gn.tube([10, 0, Z], [42, 0, Z], 1.05, 1.05, PLATE_D, 8);
-  gn.tube([11, 0, Z], [22, 0, Z], 1.6, 1.5, PLATE, 8); // heavy sleeve
-  gn.tube([22, 0, Z], [22.8, 0, Z], 1.9, 1.9, WELD, 8); gn.tube([30, 0, Z], [31, 0, Z], 1.6, 1.6, RUST, 8); gn.tube([36, 0, Z], [36.8, 0, Z], 1.5, 1.5, WELD, 8);
+  gn.tube([10, 0, Z], [42, 0, Z], 0.78, 0.78, PLATE_D, 12);
+  gn.tube([11, 0, Z], [22, 0, Z], 1.18, 1.11, PLATE, 12); // heavy sleeve
+  gn.tube([22, 0, Z], [22.8, 0, Z], 1.41, 1.41, WELD, 12); gn.tube([30, 0, Z], [31, 0, Z], 1.18, 1.18, RUST, 12); gn.tube([36, 0, Z], [36.8, 0, Z], 1.11, 1.11, WELD, 12);
   gn.tube([22.8, 0.4, Z + 2.2], [30, 0.4, Z + 2.2], 0.35, 0.35, STEEL, 4); gn.tube([24, 0.4, Z + 1.7], [24, 0.4, Z + 2.2], 0.25, 0.25, STEEL, 4);
-  gn.tube([42, 0, Z], [44.7, 0, Z], 1.5, 1.5, RUST_D, 8); // muzzle brake
-  for (const x of [42.8, 43.9]) gn.tube([x, 0, Z], [x + 0.35, 0, Z], 1.75, 1.75, BLACK, 8);
+  gn.tube([42, 0, Z], [44.7, 0, Z], 1.11, 1.11, RUST_D, 12); // muzzle brake
+  for (const x of [42.8, 43.9]) gn.tube([x, 0, Z], [x + 0.35, 0, Z], 1.29, 1.29, BLACK, 12);
   gn.flush(bg, mat);
   K.detail(bg, mat, S, OX, 'plz-gun-detail', sh, (p) => {
     for (const x of [13, 17, 21]) for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; p.tube([x, Math.cos(a) * 1.5, Z + Math.sin(a) * 1.5], [x, Math.cos(a) * 1.85, Z + Math.sin(a) * 1.85], 0.24, 0.16, STEEL, 5); }

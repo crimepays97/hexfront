@@ -137,16 +137,25 @@ function wrap(m, attr) {
 export function hqForget(...list) { for (const m of list) { mats.delete(m); for (const [k, c] of copies) if (c === m) copies.delete(k); m.dispatchEvent?.({ type: 'forget' }); } }
 /** A material whose geometries carry aMat (everything built with the world kit). */
 export const hqMat = (m) => wrap(m, true);
+/** The pictures, for a shader step of its own that shows them (unit-skin.js), and the list of materials that are switched with them. */
+export const HQ_U = U;
+export function hqJoin(m) { mats.add(m); m.userData.hqOn = on; if (on) m.needsUpdate = true; return m; }
 /** The high-quality copy of a one-material material (bases): the same material, drawn as `id` (world-mats.js M). */
+/** The hooks of m for its copy c. A material of the unit models (unit-skin.js) hands on what lay below its own step: a base wears the surfaces of the houses, not both (both in one shader do not compile). */
+function bare(c, m) {
+  const h = m.onBeforeCompile, k = m.customProgramCacheKey;
+  if (h?.usRaw === undefined) { c.onBeforeCompile = h; c.customProgramCacheKey = k; return; }
+  if (h.usRaw) c.onBeforeCompile = h.usRaw; if (k?.usRaw) c.customProgramCacheKey = k.usRaw;
+}
 export function hqMatFor(m, id, inst = false) { // inst: for an instanced mesh
   const k = m.uuid + ':' + id + (inst ? ':i' : ''); let c = copies.get(k);
-  if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, hqId: id, hqOf: m, hqInst: inst }; wrap(c, false); copies.set(k, c); }
+  if (!c) { c = m.clone(); bare(c, m); c.userData = { ...m.userData, usk: undefined, hqId: id, hqOf: m, hqInst: inst }; wrap(c, false); copies.set(k, c); }
   return c;
 }
 /** The high-quality copy of a vertex-coloured material whose geometries were given aMat afterwards (hq-base.js). */
 export function hqMatAttr(m, inst = false) {
   const k = m.uuid + ':a' + (inst ? ':i' : ''); let c = copies.get(k);
-  if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, hqOf: m, hqInst: inst }; wrap(c, true); copies.set(k, c); }
+  if (!c) { c = m.clone(); bare(c, m); c.userData = { ...m.userData, usk: undefined, hqOf: m, hqInst: inst }; wrap(c, true); copies.set(k, c); }
   return c;
 }
 /** A weave for an instanced cloth material (the flags of the houses): changed in place, its colour and its own normals stay. */

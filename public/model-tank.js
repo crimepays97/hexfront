@@ -16,6 +16,71 @@ export function pivotGroup(parent, pivot, rel, S) {
   return { G, I };
 }
 
+/** How the shared shapes are cut (Bene 01.01.2027: "model quality is still a bit too Lego-like"). All chosen by the AI.
+ *  min: a box thinner than this keeps its sharp edges (small parts: nobody sees a bevel there, and it would cost triangles for nothing). */
+export const EDGE = { on: true, min: 2.4, part: 0.16, most: 0.9, wheel: 22, tube: 16, post: 18, round: 1.6, flat: 6, thick: 0.9, fine: 1.5, hullMost: 2.0, hullPart: 0.2, loft: 12 }; // loft: a hull of more points is a slice of a lofted body (Narco-Pickup, helicopters): rounding each slice would cut a groove between them // hullMost, hullPart: a body panel is rounded far more than a plate is bevelled // round: so many more sides for every round part of a machine; flat: up to this many sides a part is meant to be angular (a nut, a hexagonal hatch); thick: a thinner bar stays as it was (bolts, handles, cables: hundreds of them, and nobody sees their sides)
+const SGN = [-1, 1];
+/** A box with broken edges, centred on the origin: the six faces drawn in, a strip along every edge, a triangle on every corner.
+ *  Every corner point carries the normal of the face it lies on, so the light runs round the edge as on rolled or cast steel.
+ *  44 triangles instead of 12. Not indexed, with position, normal and uv like BoxGeometry. */
+export function bevelBox(X, Y, Z, b) {
+  const P = [], N = [], U = [], h = [X / 2, Y / 2, Z / 2];
+  const pt = (s, ax) => s.map((v, i) => v * (i === ax ? h[i] : h[i] - b)); // the corner s, lying on the face of axis ax
+  const tri = (a, b2, c) => { // wound so that it faces outwards
+    const [p, q, r] = [a.p, b2.p, c.p], ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, out = nx * (p[0] + q[0] + r[0]) + ny * (p[1] + q[1] + r[1]) + nz * (p[2] + q[2] + r[2]);
+    for (const v of out >= 0 ? [a, b2, c] : [a, c, b2]) { P.push(...v.p); N.push(...v.n); U.push(...v.u); }
+  };
+  const v = (s, ax) => { const o = [0, 1, 2].filter((i) => i !== ax), n = [0, 0, 0]; n[ax] = s[ax]; return { p: pt(s, ax), n, u: [(s[o[0]] + 1) / 2, (s[o[1]] + 1) / 2] }; };
+  const quad = (a, b2, c, d) => { tri(a, b2, c); tri(a, c, d); };
+  for (let ax = 0; ax < 3; ax++) {
+    const [i, j] = [0, 1, 2].filter((k) => k !== ax), at = (sa, si, sj) => { const s = [0, 0, 0]; s[ax] = sa; s[i] = si; s[j] = sj; return s; };
+    for (const sa of SGN) quad(v(at(sa, -1, -1), ax), v(at(sa, 1, -1), ax), v(at(sa, 1, 1), ax), v(at(sa, -1, 1), ax)); // the face
+    for (const si of SGN) for (const sj of SGN) quad(v(at(-1, si, sj), i), v(at(1, si, sj), i), v(at(1, si, sj), j), v(at(-1, si, sj), j)); // the strip along the edge that runs in ax
+  }
+  for (const x of SGN) for (const y of SGN) for (const z of SGN) tri(v([x, y, z], 0), v([x, y, z], 1), v([x, y, z], 2));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  return g;
+}
+/** A convex body with every edge broken (Bene 01.01.2027: "nicht so boxy"): the general form of bevelBox. Every corner is drawn back into each
+ *  of the faces that meet in it, the hull of those points has the old faces a little smaller, a strip along every edge and a facet on every corner;
+ *  every point keeps the normal of the face it lies in, so the light runs round the edges and the body reads as pressed or cast, not as cut from a
+ *  block. V = points (Vector3, already scaled), S = size of a model unit. Returns null where the body is too small or too finely cut for it. */
+export function roundHull(V, S) {
+  const g0 = new ConvexGeometry(V), P = g0.attributes.position, N = g0.attributes.normal, box = new THREE.Box3().setFromBufferAttribute(P), ext = box.getSize(new THREE.Vector3()), size = ext.length();
+  if (Math.min(ext.x, ext.y, ext.z) < EDGE.min * S) return null;
+  const faces = [], fk = new Map(), verts = new Map(), qn = 100, qd = 2000 / size, qp = 20000 / size, a = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Vector3(); let short = Infinity;
+  for (let t = 0; t < P.count; t += 3) {
+    n.fromBufferAttribute(N, t); a.fromBufferAttribute(P, t); const d = n.dot(a), key = Math.round(n.x * qn) + ',' + Math.round(n.y * qn) + ',' + Math.round(n.z * qn) + ',' + Math.round(d * qd);
+    let fi = fk.get(key); if (fi === undefined) { fi = faces.length; faces.push({ n: n.clone(), d }); fk.set(key, fi); }
+    for (let k = 0; k < 3; k++) {
+      a.fromBufferAttribute(P, t + k); c.fromBufferAttribute(P, t + ((k + 1) % 3)); const l = a.distanceTo(c); if (l > 1e-9 && l < short) short = l;
+      const vk = Math.round(a.x * qp) + ',' + Math.round(a.y * qp) + ',' + Math.round(a.z * qp); let v = verts.get(vk); if (!v) verts.set(vk, (v = { p: a.clone(), f: new Set() })); v.f.add(fi);
+    }
+  }
+  if (short < EDGE.fine * S) return null; // finely cut already: its small faces would vanish
+  const b = Math.min(EDGE.hullMost * S, Math.min(ext.x, ext.y, ext.z) * EDGE.hullPart, short * 0.34), pts = [], m = new THREE.Vector3(), tg = new THREE.Vector3();
+  for (const v of verts.values()) {
+    m.set(0, 0, 0); for (const fi of v.f) m.add(faces[fi].n); if (v.f.size < 3 || m.lengthSq() < 1e-8) { pts.push(v.p); continue; } m.normalize();
+    for (const fi of v.f) { const fn = faces[fi].n; tg.copy(m).addScaledVector(fn, -m.dot(fn)); const l = tg.length(); pts.push(l < 1e-4 ? v.p.clone() : v.p.clone().addScaledVector(tg, -b / l)); }
+  }
+  let g; try { g = new ConvexGeometry(pts); } catch { return null; }
+  const Q = g.attributes.position, M = g.attributes.normal;
+  for (let i = 0; i < Q.count; i++) { a.fromBufferAttribute(Q, i); let best = 0, bd = Infinity; for (let f = 0; f < faces.length; f++) { const e = Math.abs(faces[f].n.dot(a) - faces[f].d); if (e < bd) { bd = e; best = f; } } const fn = faces[best].n; M.setXYZ(i, fn.x, fn.y, fn.z); }
+  return g;
+}
+/** The box of a model: with broken edges where it is big enough. Sizes in model units. */
+function boxOf(L, h, W, S) {
+  const m = Math.min(L, h, W);
+  if (!EDGE.on || !(m >= EDGE.min)) return new THREE.BoxGeometry(L * S, h * S, W * S);
+  return bevelBox(L * S, h * S, W * S, Math.min(EDGE.most, m * EDGE.part) * S);
+}
+/** A wheel lying along y: a tyre with round shoulders instead of a plain disc. */
+function tyre(r, w) {
+  const s = Math.min(w * 0.24, r * 0.16), pts = [[0, -w / 2], [r - s, -w / 2], [r - s * 0.3, -w / 2 + s * 0.3], [r, -w / 2 + s], [r, w / 2 - s], [r - s * 0.3, w / 2 - s * 0.3], [r - s, w / 2], [0, w / 2]];
+  return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), EDGE.wheel);
+}
 /** Collects geometry per colour; flush() merges it into one mesh per colour. */
 export function collector(S, ox = 0) {
   const by = new Map();
@@ -23,7 +88,7 @@ export function collector(S, ox = 0) {
   const place = (geo, x, y, z) => { geo.translate((x - ox) * S, z * S, y * S); return geo; };
   return {
     // box: centre (x, y), length L (forward), width W (sideways), from z up to z + h
-    box(x, y, L, W, z, h, col) { add(place(new THREE.BoxGeometry(L * S, h * S, W * S).translate(0, (h * S) / 2, 0), x, y, z), col); },
+    box(x, y, L, W, z, h, col) { add(place(boxOf(L, h, W, S).translate(0, (h * S) / 2, 0), x, y, z), col); },
     // a side profile [[x, z], ...] pulled out sideways from y0 to y1
     prism(profile, y0, y1, col) {
       const sh = new THREE.Shape(profile.map(([x, z]) => new THREE.Vector2((x - ox) * S, z * S)));
@@ -33,7 +98,7 @@ export function collector(S, ox = 0) {
     },
     // wheel with its axle sideways: centre (x, z), radius r, from y0 to y1
     wheel(x, z, r, y0, y1, col) {
-      const g = new THREE.CylinderGeometry(r * S, r * S, (y1 - y0) * S, 14);
+      const g = EDGE.on ? tyre(r * S, Math.abs(y1 - y0) * S) : new THREE.CylinderGeometry(r * S, r * S, (y1 - y0) * S, 14);
       g.rotateX(Math.PI / 2);
       g.translate((x - ox) * S, z * S, ((y0 + y1) / 2) * S);
       add(g, col);
@@ -48,6 +113,8 @@ export function collector(S, ox = 0) {
       add(g, col);
     },
     // convex hull of points [x, y, z]: faceted organic shapes (torso, head, boots, tapered limbs) with few polygons
+    // the same with every edge broken where the body is big enough (roundHull): the bodies of machines
+    hullR(pts, col) { const V = pts.map((p) => new THREE.Vector3((p[0] - ox) * S, p[2] * S, p[1] * S)), g = (EDGE.on && pts.length <= EDGE.loft && roundHull(V, S)) || new ConvexGeometry(V); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); add(g, col); },
     hull(pts, col) { const g = new ConvexGeometry(pts.map((p) => new THREE.Vector3((p[0] - ox) * S, p[2] * S, p[1] * S))); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); add(g, col); }, // (uv: the other parts have one, merging needs the same attributes)
     // round limb from p0 to p1, radius r0 at p0 growing/shrinking to r1 at p1 (a few sides: soft, but still low poly)
     rod(p0, p1, r0, r1, col, seg = 7) {
@@ -66,16 +133,21 @@ export function collector(S, ox = 0) {
     },
     // upright cylinder: centre (x, y), radius r, from z up to z + h
     post(x, y, r, z, h, col) {
-      const g = new THREE.CylinderGeometry(r * S, r * S, h * S, 14);
+      const g = new THREE.CylinderGeometry(r * S, r * S, h * S, EDGE.on ? EDGE.post : 14);
       g.translate((x - ox) * S, (z + h / 2) * S, y * S);
       add(g, col);
     },
     // tube along x: from x0 to x1, centre (y, z), radius r
     tube(x0, x1, y, z, r, col) {
-      const g = new THREE.CylinderGeometry(r * S, r * S, (x1 - x0) * S, 12);
+      const g = new THREE.CylinderGeometry(r * S, r * S, (x1 - x0) * S, EDGE.on ? EDGE.tube : 12);
       g.rotateZ(Math.PI / 2);
       g.translate(((x0 + x1) / 2 - ox) * S, z * S, y * S);
       add(g, col);
+    },
+    // a box with broken edges, turned by ang about the upright axis: centre (x, y), from z up by h, bevel b (model units)
+    bbox(x, y, L, W, z, h, col, ang, b) {
+      const g = bevelBox(L * S, h * S, W * S, b * S); if (ang) g.rotateY(-ang);
+      add(place(g.translate(0, (h * S) / 2, 0), x, y, z), col);
     },
     // geometry already in model coordinates (scaled, x shifted by ox): for shapes the methods above cannot make
     raw(geo, col) { add(geo, col); },

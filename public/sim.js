@@ -112,7 +112,7 @@ export const UNITS = {
   shm: { kp: 1, fuel: 1, c: 470000, hp: 1200, d: 350, r: 950, s: 60, cd: 3.5, rad: 14, noAir: 1, armor: 1, crew: 3, wall: 44, long: 50 }, // the cartel tank (M4 Sherman)
   hal: { fuel: 1.5, c: 580000, hp: 750, d: 20, r: 900, s: 130, cd: 0.5, burst: 30, rad: 7, air: 1, crew: 2, salvo: 3, gap: 0.1 }, // the cartel helicopter (H145M; range 900 since Bene 26.12.2026): like the Cobra, a salvo of three rounds
   tgr: { fuel: 3, c: 200_000, hp: 400, d: 10, r: 750, s: 90, cd: 0.1167, bs: 2109, rad: 12, armor: 1, light: 1, crew: 2 },
-  // DARIA-2 (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
+  // DARIA (Tier III, Terra Firma, draft: only in the unit wiki and the duel simulator, docs/features/daria-2.md): four Tomahawks one after the other, each follows its target.
   // look: sees only 1200 itself; first 2: vehicles and emplacements before soldiers. All numbers chosen by the AI.
   dar: { fuel: 8, c: 620_000, hp: 800, d: 500, r: 1700, min: 750, s: 50, cd: 1.5, rad: 14, armor: 1, light: 1, crew: 3, wall: 44, long: 60, look: 1200, first: 2, cruise: { n: 4, raise: 2.5, load: 14, splash: 50, inner: 20, edge: 0.4, speed: 2100 /* ground and air (Bene 22.12.2026) */, z: 40, back: 20 } },
   // HUM-R (Tier II, Terra Firma only, after an up-armoured Humvee with a remote weapon station, Bene 22.12.2026): the Tigr's numbers with 100 more health and half the oil; card 320,000.
@@ -1237,7 +1237,7 @@ function target(b, u, only) { // only: is this one a target for it, too, that it
   const locked = t && !t.dead && !t.home && !t.empty && !t.hid && t.hp > 0 && !camoOf(b, t) && !outOfArc(u, t) && !bareWall(t) ? t : null;
   // real-time match: artillery cannot fire at anything closer than its minimum range
   const near = (e) => b.rt && a.min && dist2(e) < a.min * a.min;
-  const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA-2)
+  const first = UNITS[u.t].first; // 1: vehicles before soldiers, however near the soldier stands (anti-tank emplacement); 2: vehicles and emplacements (DARIA)
   const prime = (e) => UNITS[e.t].armor || (first === 2 && UNITS[e.t].bld);
   if (!only && locked && dist2(locked) <= (in2 ? in2(locked) : r2) && !near(locked) && !shut(b, u, a, locked) && !(first && !prime(locked))) return locked;
   let best = null;
@@ -1410,7 +1410,7 @@ function fire(b, u, e, dist, ev) {
     e.lh = { x: u.x, y: u.y };
     return;
   }
-  if (d.scud || d.cruise) return; // the K2-Volga and DARIA-2 fire in their own steps, with the missile raised
+  if (d.scud || d.cruise) return; // the K2-Volga and DARIA fire in their own steps, with the missile raised
   if (d.rockets) { u.sal = { n: 0, t: 0, x: e.x, y: e.y, dm: d.d }; return; } // the salvo aims at where the target stands now (salvoStep)
   // `exact`: 65 ms is no whole number of 1/60 steps. What the last pause ran over is taken off the next one, so the rate is met to the tick on
   // average (and faster research still shows). Only while he keeps firing; after a break the full pause runs.
@@ -1575,7 +1575,7 @@ function walkHome(u, speed, dt, ev) {
 }
 
 /** Fog of war: without the GNSS licence every unit sees FOG_SIGHT times its base range (Ben 23.12.2026: 1.75, before 2.4; in the town 1.75 x 0.75 x 0.8 = 1.05: an enemy is found just before he is in range). A unit without a gun sees SIGHT_BARE,
- *  nobody further than SIGHT_MAX; `look` in UNITS is a set sight in field units (DARIA-2, ambulance, radar truck, bomber: far below or without their own range). */
+ *  nobody further than SIGHT_MAX; `look` in UNITS is a set sight in field units (DARIA, ambulance, radar truck, bomber: far below or without their own range). */
 export const FOG_SIGHT = 1.75, SIGHT_BARE = 600, SIGHT_MAX = 2400;
 /** Eye height of a unit on a roof (emplacement or garrison man), 0 for everyone else: from up there the view only stops at houses higher than the line of sight. */
 export const roofEye = (u) => (u.roof !== undefined || u.gar !== undefined) && u.rz ? u.rz + 8 : 0;
@@ -2196,7 +2196,7 @@ function scudStep(b, u, d, dt, ev) {
   u.er = Math.max(0, u.er - dt / S.raise);
   return true;
 }
-/** DARIA-2: with a target between `min` and `r` it stands, raises its canisters and fires one missile every `cd` seconds; each follows its target. Empty, it lies down and loads. True while it may not drive. */
+/** DARIA: with a target between `min` and `r` it stands, raises its canisters and fires one missile every `cd` seconds; each follows its target. Empty, it lies down and loads. True while it may not drive. */
 function cruiseStep(b, u, d, dt, ev) {
   const M = d.cruise, lower = () => { u.er = Math.max(0, (u.er ?? 0) - dt / M.raise); };
   u.ms ??= M.n;

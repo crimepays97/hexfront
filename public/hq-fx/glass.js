@@ -54,6 +54,7 @@ function find(s) {
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!m || m.userData.hqOn !== true || s.hooked.has(m) || typeof m.onBeforeCompile !== 'function') continue;
       if (m.userData.hqId !== undefined && m.userData.hqId !== GLASS) continue;
+      if (m.userData.usk === m.uuid) continue; // a unit (unit-skin.js): its panes mirror through its own step
       hook(s, m);
     }
   });

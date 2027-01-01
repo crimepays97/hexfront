@@ -3,6 +3,7 @@
 // little of the colour of the side: a breath over the whole body and a bit more where the body turns away from the eye. Strength 0 in all other styles.
 import * as THREE from 'three';
 import { DAY_AIR } from './day-cycle.js';
+import { unitSkin, skinned, skinless, skinlessKey } from './unit-skin.js';
 
 const K = { value: 0 }, SIDE = [0, 1].map(() => ({ value: new THREE.Vector3() })), made = [new WeakMap(), new WeakMap()], _c = new THREE.Color();
 /** How strong: on the whole body, and on top of it where the surface turns away. */
@@ -13,10 +14,10 @@ const lit = (m) => m && !Array.isArray(m) && (m.isMeshLambertMaterial || m.isMes
 export function glowMat(m, side) {
   if (!lit(m)) return m;
   let c = made[side].get(m); if (c) return c;
-  const before = m.onBeforeCompile, key = m.customProgramCacheKey();
+  const dressed = skinned(m), before = dressed ? skinless(m) : m.onBeforeCompile, k0 = dressed ? skinlessKey(m) : m.customProgramCacheKey, key = k0 ? k0.call(m) : ''; // the surfaces of unit-skin.js go on top again below: they are switched per material
   c = m.clone(); c.userData = { ...m.userData, glow: true };
   c.onBeforeCompile = (sh, r) => {
-    before.call(c, sh, r);
+    if (before) before.call(c, sh, r);
     sh.uniforms.uGlowK = K; sh.uniforms.uGlowC = SIDE[side]; sh.uniforms.uGlowAir = DAY_AIR;
     sh.fragmentShader = 'uniform float uGlowK; uniform vec3 uGlowC, uGlowAir;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{ float gE = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
       outgoingLight += uGlowC * uGlowAir * mix(0.55, 1.0, uGlowAir.g) * uGlowK * (${GLOW.body.toFixed(3)} + ${GLOW.edge.toFixed(3)} * gE * gE); }
@@ -24,6 +25,7 @@ export function glowMat(m, side) {
   };
   c.customProgramCacheKey = () => 'glow' + key;
   c.clone = () => { const q = new c.constructor().copy(c); q.onBeforeCompile = c.onBeforeCompile; q.customProgramCacheKey = c.customProgramCacheKey; return q; }; // three.js leaves the patch behind when it copies
+  if (dressed) { delete c.userData.usk; delete c.userData.hqOn; unitSkin(c, m.userData.usSoft); }
   made[side].set(m, c); return c;
 }
 /** A new unit: all its bodies, also one that is not hung in just now (the near or the far body of a soldier). */

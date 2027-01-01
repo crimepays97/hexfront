@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { parts, wheelSet, sand } from './model-parts.js';
 import { PERF } from './perf.js';
 import * as K from './model-kit.js';
+import { autocannon } from './model-weapons.js';
 
 const STEEL = sand('#7b7f80', 0.5), STEEL_D = sand('#5d6163', 0.5), STEEL_L = sand('#92948f', 0.5), RAW = '#a39b8a', RUST = '#7a4a2b', RUST_D = '#5a3520', RUST_L = '#94603a';
 const DARK = '#2a2a2a', BLACK = '#131313', RUB = '#202022', TREAD = '#36363a', BAG = '#b6a37a', BAG_D = '#9c8a62', GLASS = '#1d2428';
@@ -146,11 +147,9 @@ export function buildPkr({ g, mat, S, sh }) {
   const b = parts(S, OX);
   b.tube([OX + 1, 0, 31], [OX + 1, 0, 34], 2.2, 2.2, STEEL_D, 8); // pipe stand
   b.tube([OX + 1, 0, 34], [OX + 1, 0, 35.2], 3, 3, DARK, 8);
-  b.bev(OX + 5, 0, 8, 5, 33.2, 4.4, DARK, 0.6); // receiver, ammo box beside it
+  b.bev(OX + 5, 0, 8, 3.4, 33.4, 3.4, DARK, 0.5); // receiver, ammo box beside it
   b.bev(OX + 3, 4.6, 4.4, 3, 31.6, 3.4, CAN, 0.4);
-  b.tube([OX + 8, 0, 35], [OX + 22, 0, 35], 1.5, 1.5, DARK, 8); // thick jacket
-  b.tube([OX + 22, 0, 35], [OX + 37, 0, 35], 0.9, 0.9, BLACK, 8);
-  b.tube([OX + 35, 0, 35], [OX + 38.5, 0, 35], 1.6, 1.6, DARK, 8); // muzzle brake
+  autocannon(b, OX + 9, OX + 38.5, 0, 35, 0.66); // a salvaged 30 mm cannon in real proportions (Bene 01.01.2027)
   b.tube([OX - 2, 0, 35], [OX - 2.1, 0, 38], 0.5, 0.5, STEEL_D, 4); b.box(OX - 3.5, 0, 3, 0.5, 38, 0.5, BLACK); // handles/sight
   b.flush(bg, mat);
   // the barrels of the men inside, out of one slit on each side

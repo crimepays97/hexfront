@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ART_EL, UNITS } from './sim.js';
 import { parts, PAL } from './model-parts.js';
+import { heavyMG } from './model-weapons.js';
 import { heavyGun } from './model-fort-heavy.js';
 import { flinchAt } from './tank-recoil.js';
 import { howitzerUp, shellScale } from './model-fort-howitzer.js';
@@ -52,15 +53,8 @@ function rifleStack(b, x, y) {
 
 /** The old machine gun (brass cooling rings on a bare barrel), pointing along +x, bore at z. */
 function oldGun(r, z, sh) {
-  r.bev(-0.2, 0, 5.8, 1.9, z - 1.0, 2.1, PAL.GUN, 0.25);
-  r.tube([-3.1, 0, z], [-4.0, 0, z], 0.7, 0.7, PAL.STEEL, 8);
-  for (const s of [-1, 1]) r.tube([-3.8, 0, z - 0.3], [-4.8, s * 1.2, z - 0.7], 0.28, 0.28, PAL.STEEL, 5);
-  r.tube([-4.8, -1.2, z - 1.4], [-4.8, -1.2, z + 0.1], 0.4, 0.4, WOOD, 6); r.tube([-4.8, 1.2, z - 1.4], [-4.8, 1.2, z + 0.1], 0.4, 0.4, WOOD, 6);
-  r.tube([2.7, 0, z], [12.4, 0, z], 0.55, 0.48, PAL.GUN, 8);
-  for (let i = 0; i < 5; i++) r.tube([3.4 + i * 1.05, 0, z], [4.0 + i * 1.05, 0, z], 1.45 - i * 0.04, 1.45 - i * 0.04, PAL.BRASS, 10); // the five big cooling rings
-  r.tube([9.4, 0, z], [10.2, 0, z], 0.72, 0.72, sh.C, 8);
-  r.tube([12.4, 0, z], [13.4, 0, z], 0.75, 0.62, PAL.STEEL, 8); r.tube([13.4, 0, z], [13.46, 0, z], 0.34, 0.34, PAL.BLACK, 6);
-  r.tube([11.8, 0, z + 0.4], [11.8, 0, z + 1.7], 0.2, 0.16, PAL.GUN, 5); r.tube([0.2, 0, z + 1.0], [0.2, 0, z + 2.3], 0.24, 0.24, PAL.GUN, 5);
+  const k = heavyMG(r, -3.6, 13.46, 0, z, { style: 'pk' }); // an old PK on its mount, in real proportions (Bene 01.01.2027)
+  r.tube([9.4, 0, z], [10.2, 0, z], 0.36 * k, 0.36 * k, sh.C, 8); // team rag round the barrel
 }
 
 export function mgFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }) {
@@ -140,15 +134,16 @@ export function pakFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }
   const heavy = lv > 1 ? heavyGun('pak', 'freedom', { S, mat, sh, gun, z: TZ }) : null; // from level 2 on another weapon (model-fort-heavy.js)
   if (!heavy) {
     const r = parts(S);
-    r.tube([-5.4, 0, TZ], [14.2, 0, TZ], 1.22, 1.1, '#5a6140', 10);
-    r.tube([-7.0, 0, TZ], [-2.4, 0, TZ], 1.8, 1.8, '#474d33', 10);
-    r.tube([-9.0, 0, TZ], [-7.0, 0, TZ], 2.0, 1.4, RUST, 10); r.tube([-9.06, 0, TZ], [-9.0, 0, TZ], 1.3, 1.3, PAL.BLACK, 10);
-    for (const x of [-1.6, 5.6]) r.tube([x, 0, TZ], [x + 1.2, 0, TZ], 1.34, 1.34, CLOTH, 10); // sacking wound round the tube
-    r.tube([9.6, 0, TZ], [10.5, 0, TZ], 1.3, 1.3, sh.C, 10);
-    r.tube([13.4, 0, TZ], [14.4, 0, TZ], 1.3, 1.3, PAL.STEEL, 10); r.tube([14.4, 0, TZ], [14.46, 0, TZ], 0.82, 0.82, PAL.BLACK, 8);
+    r.tube([-5.4, 0, TZ], [14.2, 0, TZ], 0.71, 0.64, '#5a6140', 10);
+    r.tube([-7.0, 0, TZ], [-2.4, 0, TZ], 1.04, 1.04, '#474d33', 10);
+    r.tube([-9.0, 0, TZ], [-7.0, 0, TZ], 1.16, 0.81, RUST, 10); r.tube([-9.06, 0, TZ], [-9.0, 0, TZ], 0.75, 0.75, PAL.BLACK, 10);
+    for (const x of [-1.6, 5.6]) r.tube([x, 0, TZ], [x + 1.2, 0, TZ], 0.78, 0.78, CLOTH, 10); // sacking wound round the tube
+    r.tube([9.6, 0, TZ], [10.5, 0, TZ], 0.75, 0.75, sh.C, 10);
+    r.tube([13.4, 0, TZ], [14.4, 0, TZ], 0.75, 0.75, PAL.STEEL, 10); r.tube([14.4, 0, TZ], [14.46, 0, TZ], 0.48, 0.48, PAL.BLACK, 8);
     r.tube([-0.8, 0.6, TZ + 1.5], [4.4, 0.6, TZ + 1.5], 0.42, 0.42, PAL.GUN, 6); // the spotting rifle on top
     r.tube([-0.2, 1.9, TZ + 0.8], [1.8, 1.9, TZ + 0.8], 0.65, 0.65, PAL.BLACK, 8); r.tube([0.8, 1.2, TZ], [0.8, 1.9, TZ + 0.8], 0.25, 0.25, PAL.STEEL, 5);
     r.tube([-1.4, 1.2, TZ - 1.2], [-1.4, 3.0, TZ - 1.6], 0.3, 0.3, PAL.STEEL, 5); r.tube([-1.4, 3.0, TZ - 1.6], [-1.4, 3.4, TZ - 1.65], 1.1, 1.1, RUST, 8);
+    r.tube([-0.2, 0.5, TZ + 0.4], [-0.2, 1.7, TZ + 0.9], 0.24, 0.24, PAL.STEEL, 5); // the bracket of the sight: the barrel is as slim as a real recoilless rifle (Bene 01.01.2027)
     r.flush(gun, mat);
   }
   const { d, lean } = seatGunner({ tg, mat, S, sh, crew, x: -3.8, y: 5.0, grips: [[0, 2.6, TZ + 0.5], [-1.4, 3.6, TZ - 1.6]] });
@@ -199,11 +194,11 @@ export function artFreedom({ g, mat, S, sh, compact = false, lv = 1, crew = '' }
   const r = parts(S, -1), up = parts(S, -1);
   if (lv > 1) howitzerUp('freedom', lv, { r, t: up, sh, A }); // level 2 and 3: a longer, heavier gun (model-fort-howitzer.js)
   else {
-    r.tube(A(-4.6), A(-0.2), 2.3, 2.3, PAL.GUN, 10); r.tube(A(-5.6), A(-4.6), 0.9, 1.7, PAL.BRASS, 10); // a brass breech
-    r.tube(A(-0.2), A(9), 1.85, 1.6, '#474d33', 10); r.tube(A(9), A(24), 1.35, 1.1, '#5a6140', 10);
+    r.tube(A(-4.6), A(-0.2), 1.43, 1.43, PAL.GUN, 10); r.tube(A(-5.6), A(-4.6), 0.56, 1.05, PAL.BRASS, 10); // a brass breech
+    r.tube(A(-0.2), A(9), 1.15, 0.99, '#474d33', 10); r.tube(A(9), A(24), 0.84, 0.68, '#5a6140', 10);
     for (const s0 of [0.2, 8.6, 22.6]) r.tube(A(s0), A(s0 + 0.9), s0 > 20 ? 1.45 : 2.0, s0 > 20 ? 1.45 : 2.0, PAL.BRASS, 10);
-    r.tube(A(11), A(12.6), 1.5, 1.46, sh.C, 10);
-    r.tube(A(24), A(24.14), 0.8, 0.8, PAL.BLACK, 8);
+    r.tube(A(11), A(12.6), 0.93, 0.91, sh.C, 10);
+    r.tube(A(24), A(24.14), 0.5, 0.5, PAL.BLACK, 8);
   }
   r.flush(bg, mat); up.flush(tg, mat);
   const layer = standMan({ tg, mat, S, sh, crew, x: -7.4, y: 6.6, ang: -0.35, grip: [[4.6, 0.3, 9.4], [4.6, -1.1, 8.4]] });

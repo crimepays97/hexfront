@@ -5,6 +5,7 @@
 // Units are field units: x forward, y sideways, z height. Interface: { tg, bg, ec, es, pose, piv, ej }: tg = turret, bg = the barrel that slides back,
 // piv = trunnions [x, height] in the turret group, ej = where the empty case drops out (tank-recoil.js, tank-shells.js).
 import { PERF } from './perf.js';
+import { heavyMG } from './model-weapons.js';
 import * as THREE from 'three';
 import { solid, wheelSet, trackSet, sand, PAL } from './model-parts.js';
 import { both, dice, face } from './model-detail.js';
@@ -141,7 +142,7 @@ export function buildTank({ g, mat, S, sh }) {
     // gunner's sight in front of it, under a brow
     t.bev(6.4, -3, 2.4, 1.9, ROOF - 0.5, 1.4, BODY_D, 0.2); t.box(7.62, -3, 0.12, 1.3, ROOF - 0.2, 0.75, AMBERG); t.box(7.5, -3, 0.9, 1.9, ROOF + 0.75, 0.18, BODY);
     // remote weapon station: ring, fork, gun with belt box, its own camera
-    t.disc(-6.2, -2.8, ROOF, 0.7, 1.9, DARK, 12); t.bev(-6.2, -2.8, 2, 2.2, ROOF + 0.7, 0.9, BODY_D, 0.2); for (const s of both) t.box(-6, -2.8 + s * 1, 1.5, 0.35, ROOF + 1.5, 1.7, MOD); t.bev(-5.8, -2.8, 4, 1.1, ROOF + 2.1, 1, DARK, 0.15); t.tube([-3.9, -2.8, ROOF + 2.6], [0.4, -2.8, ROOF + 2.6], 0.3, 0.3, STEEL, 7); t.tube([-3.8, -2.8, ROOF + 2.6], [-2.2, -2.8, ROOF + 2.6], 0.42, 0.42, BLACK, 7); t.tube([0.2, -2.8, ROOF + 2.6], [0.9, -2.8, ROOF + 2.6], 0.42, 0.42, BLACK, 7);
+    t.disc(-6.2, -2.8, ROOF, 0.7, 1.9, DARK, 12); t.bev(-6.2, -2.8, 2, 2.2, ROOF + 0.7, 0.9, BODY_D, 0.2); for (const s of both) t.box(-6, -2.8 + s * 1, 1.5, 0.35, ROOF + 1.5, 1.7, MOD); heavyMG(t, -8.6, 0.9, -2.8, ROOF + 2.6, { style: 'm2', grips: false });
     t.bev(-6.3, -4.55, 2.2, 1.3, ROOF + 1.7, 1.7, PAL.OLIVE_D, 0.15); t.hull([[-5.8, -3.9, ROOF + 3.3], [-5, -3.9, ROOF + 3.3], [-5.8, -3.2, ROOF + 2.9], [-5, -3.2, ROOF + 2.9], [-5.8, -3.9, ROOF + 3], [-5, -3.2, ROOF + 2.6]], PAL.BRASS); t.bev(-5.4, -1.25, 1.7, 1, ROOF + 2, 1.2, BODY_L, 0.15); t.box(-4.5, -1.25, 0.12, 0.65, ROOF + 2.3, 0.6, AMBERG);
     t.box(-9.1, 0, 1.6, 3.4, ROOF + 0.06, 0.12, sh.C); t.box(6.9, 1.2, 2.6, 1.7, ROOF - 0.32, 0.12, sh.C); // recognition panels for the pilots above
     // masts: two antennas with their springs, wind sensor
