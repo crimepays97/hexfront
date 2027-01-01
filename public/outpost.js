@@ -2,6 +2,7 @@
 // (uncovers enemies round it), and two roads. Pure rules. The picture: maps/classic-front.js (the things themselves) and outpost-look.js (flag and ring).
 // All four belong to nobody at the start (Bene 28.12.2026, before that each side had its own two). Whoever stands alone at a post takes it, more units faster (the times: POST), and has its bonus until it is taken back. No points.
 import { DT, UNITS } from "./sim.js";
+import { reconEyes } from "./tac-new.js";
 import { taker } from "./houses.js";
 import { FRONT, frontPosts } from "./maps/classic-front.js";
 import { cityBox, fogReach } from "./city.js";
@@ -61,7 +62,7 @@ const held = (b, side, kind) => (b.posts ? b.posts.filter((z) => z.own === side 
 /** Oil per second from the filling stations a side holds. */
 export const postOil = (b, side) => (b.posts ? held(b, side, "fuel").length * POST.oil : 0);
 /** The eyes of the radio masts a side holds: [{ x, y, r }], a small circle round each. cap: the situation card "Funkstille". */
-export const postEyes = (b, side, cap = Infinity) => { const l = held(b, side, "mast").map((z) => ({ x: z.x, y: z.y, r: Math.min(cap, POST.sight) })); for (const z of held(b, side, "tower")) l.push({ x: z.x, y: z.y, r: Math.min(cap, towerSight(b, side, z)) }); return l; };
+export const postEyes = (b, side, cap = Infinity) => { const l = held(b, side, "mast").map((z) => ({ x: z.x, y: z.y, r: Math.min(cap, POST.sight) })); for (const z of held(b, side, "tower")) l.push({ x: z.x, y: z.y, r: Math.min(cap, towerSight(b, side, z)) }); l.push(...reconEyes(b, side)); /* the radar scan */ return l; };
 const TOWER = new Map(); // field, place of the tower and side -> radius
 /** How far the great radio tower looks for this side: the smallest circle (steps of 20) with which towerShare of the field is open, what has no fog for the side anyway counted in. */
 export function towerSight(b, side, z) {

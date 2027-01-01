@@ -6,7 +6,7 @@ const rich = (tactics?: (string[] | null)[]) => { const b: any = (createRt as an
 const fire = (b: any, team: number, type: string) => (rtApply as any)(b, team, type === "gunship" ? { type } : { type, x: 3000, y: 800 });
 
 describe("tactical strikes: two of four", () => {
-  it("lists four strikes", () => expect([...TACTICS].sort()).toEqual(["emp", "gunship", "nuke", "strike"]));
+  it("lists all strikes", () => expect([...TACTICS].sort()).toEqual(["drive", "emp", "gunship", "mines", "nuke", "para", "recon", "strike"]));
   it("refuses a strike that was not chosen and allows the two that were", () => {
     const b = rich([["strike", "nuke"], ["emp", "gunship"]]);
     expect(fire(b, 0, "emp")).toBe("tactic");
@@ -22,7 +22,7 @@ describe("tactical strikes: two of four", () => {
     expect(fire(b, 0, "strike")).toBeNull();
     expect(fire(b, 0, "strike")).toBe("cool");
   });
-  it("opens all four without a choice", () => {
+  it("opens all of them without a choice", () => {
     for (const t of [undefined, [null, null]]) { const b = rich(t as any); for (const k of TACTICS) expect(fire(b, 0, k)).toBeNull(); }
   });
 });

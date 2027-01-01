@@ -9,7 +9,7 @@ body:has(#start.st-pc){--mb-h:16px!important}
 #start #stLst .mb-brand{display:flex;align-items:baseline;gap:.22em;position:relative;margin:0 0 34px;padding:0 .5em .17em 0;font:800 clamp(38px,min(6.8vw,13vh),168px)/.9 Bahnschrift,'Arial Narrow',Impact,sans-serif;font-stretch:75%;letter-spacing:.035em;text-transform:uppercase;white-space:nowrap;color:var(--sp-title);text-shadow:0 2px 12px rgba(0,0,0,.65);pointer-events:none}
 #start #stLst .mb-brand i{font-style:normal;color:var(--sp-accent)}
 #start #stLst .mb-brand::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--sp-select),transparent 85%)}
-#start #stLst .st-main,#start #stLst .st-side2{display:flex;flex-direction:column;width:300px}
+#start #stLst .st-main,#start #stLst .st-side2{display:flex;flex-direction:column;width:300px;zoom:var(--ui-menu,1)} /* the size the player chose (ui-scale.js) */
 #start #stLst .st-side2{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.22)}
 #start #stLst :is(button,a){position:relative;flex:none;display:flex;align-items:center;justify-content:flex-start;gap:16px;width:300px;height:56px;min-height:0;margin:0;padding:0 16px;background:none;border:0;border-radius:3px;box-shadow:none;clip-path:none;opacity:1;color:var(--sp-ink);font-family:Bahnschrift,'Arial Narrow',sans-serif;font-weight:700;font-size:19px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.9);cursor:pointer}
 #start #stLst .mb-x{display:block}
@@ -51,7 +51,7 @@ body:has(#start.st-pc){--mb-h:16px!important}
 /* music and sound below the account */
 html:root body:has(#start.st-pc) #tools{top:68px!important;right:16px!important;left:auto;display:flex;gap:0;padding:0}
 html:root body:has(#start.st-pc) #tools .st-radio{display:contents}
-html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn){display:grid;place-items:center;width:44px;min-width:0;height:38px;margin:0;padding:0;background:linear-gradient(180deg,#2d2f30,#212223);color:#ecebe4;border:1px solid #55585a;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35);opacity:1;filter:none}
+html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn){pointer-events:auto;display:grid;place-items:center;width:44px;min-width:0;height:38px;margin:0;padding:0;background:linear-gradient(180deg,#2d2f30,#212223);color:#ecebe4;border:1px solid #55585a;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35);opacity:1;filter:none}
 html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn) :is(svg,.ui-i){width:18px;height:18px;color:#ecebe4;opacity:1;filter:none}
 html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn):hover{background:#3a3024}
 /* the radio buttons belong to the start screen only */

@@ -61,15 +61,8 @@ html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-side{position
 #start.st-pc .st-side .mc-stats dt{font-size:11px;line-height:16px;font-weight:700;opacity:1;color:#a9a8a1}
 #start.st-pc .st-side .mc-stats dd{margin:2px 0 0;font-size:16px;line-height:20px;font-weight:700;white-space:nowrap}
 #start.st-pc .st-side h3{margin:13px 0 0;font-size:12px;line-height:18px;font-weight:700;letter-spacing:.07em;color:#f9a32b}
-#start.st-pc .st-side .mc-boxes{display:block;margin:0}
-#start.st-pc .st-side .mc-boxes li{display:grid;grid-template-columns:160px minmax(0,1fr) auto;column-gap:0;align-items:center;height:26px;box-sizing:border-box;padding:0;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);white-space:nowrap}
-#start.st-pc .st-side .mc-boxes li+li{height:26px}
-#start.st-pc .st-side .mc-boxes i{display:none}
-#start.st-pc .st-side .mc-boxes b{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
-#start.st-pc .st-side .mc-boxes span{font-size:12px;letter-spacing:.04em;color:#b9b8b1;opacity:1;overflow:hidden;text-overflow:ellipsis}
-#start.st-pc .st-side .mc-boxes em{grid-column:3;font-size:12px;font-weight:700;color:#f1f0e9}
-#start.st-pc .st-side .mc-boxes li:not(:has(em)){grid-template-columns:auto 1fr}
-#start.st-pc .st-side .mc-boxes li:not(:has(em)) span{justify-self:end;font-weight:700;color:#f1f0e9}
+#start.st-pc .st-side :is(.mc-gifts,.mc-pays){margin:6px 0 0;width:480px;max-width:100%}
+#start.st-pc .st-side .mc-gifts{grid-template-columns:1fr 1fr}
 #start.st-pc .st-side .mc-foot{position:static;display:block;margin:14px 0 0;padding:0;background:none;border:0}
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go{display:block;width:auto;min-width:248px;height:42px;min-height:0;margin:0;padding:0 16px;background:#46522a!important;border:2px solid #f59a12;border-radius:2px;color:#f4f3e8;text-align:center;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go:hover:not(:disabled){background:#536131!important}
@@ -97,7 +90,4 @@ html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .mc-go{bo
 #start#start.st-pc .st-side .mc-stats dt{font-size:12px;font-weight:400;letter-spacing:.75px}
 #start#start.st-pc .st-side .mc-stats dd{font-size:19px;letter-spacing:.75px}
 #start#start.st-pc .st-side h3{font-size:13px;letter-spacing:.75px}
-#start#start.st-pc .st-side .mc-boxes :is(b,span,em){font-size:14px;letter-spacing:.75px}
-#start#start.st-pc .st-side .mc-boxes li:not(:has(em)){grid-template-columns:auto auto 1fr}
-#start#start.st-pc .st-side .mc-boxes li:not(:has(em)) i{display:block;margin-right:.35em;font:700 14px/1 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.75px;color:#f1f0e9;background:none;width:auto;height:auto}
 html:root:root body #start#start#start.st-pc .st-rk:where(.sp) .st-rkb .st-mapn+.st-c{margin-top:0}

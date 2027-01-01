@@ -17,6 +17,8 @@
 #optwin section:not([data-p="keys"]){max-width:640px;margin:0 auto}
 #optwin .ow-row{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:56px;margin:0;border-bottom:1px solid rgba(227,190,110,.14)}
 #optwin input[type=range]{width:280px;accent-color:#e3be6e}
+#optwin .ow-val{display:flex;align-items:center;gap:14px}#optwin .ow-val output{min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}
+@media not ((hover:hover) and (pointer:fine) and (min-height:521px)){#optUiSizeRow{display:none!important}} /* a phone keeps its own sizes (touch.css) */
 #optwin input[type=checkbox]{width:22px;height:22px;accent-color:#e3be6e}
 #optwin select{padding:8px 12px;font:inherit;color:#f3ead2;background:rgba(0,0,0,.45);border:1px solid rgba(227,190,110,.55)}
 #optwin .ow-btn,#optwin #uiResetBtn,#optwin #optDev button,#optwin #colReset{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;font:700 14px/1 Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#f3ead2;background:none;border:1px solid rgba(227,190,110,.55);box-shadow:none;text-shadow:none}

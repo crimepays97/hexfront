@@ -268,3 +268,57 @@ SC.forkWalze = () => { team('#e2ae1c');
   flag(scene, -3.4, -3, 4.6, '#c8302a', 0.7); sunDisc(scene, V(0, 6, -70), 8, '#ffb040');
   light(scene, V(-4, 5, 5), '#ffc080', 10, 22); A.ridge(scene, -130, 6, '#3a1a10', 320);
   return out(scene, big(2.3, 14), '#ff9a50', 0.18, 0.5); };
+
+/* ================= the four strikes of 01.01.2027 (tac-new.js): tac<Name> = the card of the choice (720 x 1080), wide<Name> = wiki and unit bar ================= */
+const { buildChute, buildMine } = await import('/tac-new-fx.js'), { buildPlane } = await import('/gunship-fx.js');
+const LIFT = 9; // a man of size 10 is this much bigger than in the game: the canopy grows with him
+const planeAt = (scene, col, span, p, yaw, roll = 0) => { const g = buildPlane(col), b = new THREE.Box3().setFromObject(g).getSize(V(0, 0, 0)); g.scale.multiplyScalar(span / Math.max(b.x, b.z)); g.position.copy(p); g.rotation.set(0, yaw, roll); scene.add(g); return g; };
+const jumper = (scene, x, y, z, s, w, ang, tilt) => {
+  const m = soldier(scene, 0, 0, ang, w, { s, ...IDLE }), c = buildChute('#3f7fd0'), g = new THREE.Group(); scene.remove(m.group); g.add(m.group, c); c.scale.setScalar(s / 2.88); c.position.y = 0.42 * s / 2.88;
+  const d = m.dyn; if (d?.legs) for (const l of d.legs) { l.hip.rotation.set(0, 0, l.side > 0 ? 0.35 : 0.12, 'YXZ'); l.knee.rotation.set(0, 0, -0.5); }
+  g.position.set(x, y, z); g.rotation.z = tilt; g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(g); return g;
+};
+const low = (eye, dist) => A.camera(V(0, eye, dist), V(0, eye + dist * GOLD40, 0), 40); // the horizon on the lower golden section, as with the atom bomb: the picture is in the sky
+const paraScene = (wide) => { team('#4d7fc4');
+  const scene = ember([60, 420]), k = wide ? 1.5 : 1;
+  planeAt(scene, '#4d7fc4', 15, V(-8.5 * k, 27, -62), 0.5, 0.1);
+  jumper(scene, 2.2 * k, 1.5, -13, LIFT, 'ak', 1.9, 0.07); jumper(scene, -5.2 * k, 5.2, -30, LIFT, 'snp', 1.3, -0.08); jumper(scene, 7.6 * k, 9.5, -38, LIFT, 'ak', 1.7, 0.1); jumper(scene, -9 * k, 15, -58, LIFT, 'ak', 1.5, 0.05); jumper(scene, 3.4 * k, 17, -66, LIFT, 'ak', 1.5, -0.07);
+  A.desertCity(scene, { at: 2450, dark: true });
+  for (const [x, z] of [[-7, -34], [6, -40], [13, -44]]) { fire(scene, V(x, 0.3, z), 1.2); light(scene, V(x, 3, z), '#ff8a30', 8, 40); }
+  for (let i = 0; i < 9; i++) { const a = V(R(-9, 9) * k, 0.6, -34), b = a.clone().add(V(R(-4, 4), R(6, 15), R(-3, 6))); A.tracer(scene, a.clone().lerp(b, 0.5), b, '#ffd070', 0.05); }
+  soldier(scene, -2.9 * k, 1.5, 1.1, 'ak', { s: LIFT, ...AIM });
+  return out(scene, low(1.3, 13), '#ff9a50', 0.2, 0.45); };
+SC.tacPara = () => paraScene(false); SC.widePara = () => paraScene(true);
+
+const reconScene = (wide) => { team('#4d7fc4', '#c0392b');
+  const scene = ember([50, 330]), k = wide ? 1.5 : 1, c = V(0, 0, -16);
+  A.desertCity(scene, { at: 2450, dark: true });
+  put(scene, 'rad', { x: 0.6, z: 1.5, ang: 2.5, s: 9 });
+  const green2 = (geo, op, y) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#4dff9a', transparent: true, opacity: op, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.set(c.x, y, c.z); scene.add(m); return m; };
+  for (let i = 0; i < 16; i++) green2(new THREE.CircleGeometry(17, 12, 1.0 + i * 0.07, 0.07), 0.03 + i * 0.022, 0.16); for (const r of [5.6, 11.3, 17]) green2(new THREE.RingGeometry(r - 0.07, r, 96), 0.6, 0.18);
+  for (const [x, z, t] of [[-3.4, -9, 'kol'], [4.2, -11, 'tgr']]) { const m = put(scene, t, { x: x * k, z, ang: 1.3, s: 9 }); m.group.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: '#59ffa4', transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false }); }); light(scene, V(x * k, 2, z), '#4dff9a', 2, 9); A.sprite(scene, A.glowTex, V(x * k, 1.6, z), 5, '#4dff9a', 0.12); }
+  for (let i = 0; i < 4; i++) { const m = soldier(scene, (-5 + i * 3.1) * k, -14 - (i % 2) * 2, 1.4, 'ak', { s: 9, ...AIM }); m.group.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: '#59ffa4', transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }); }); }
+  return out(scene, A.camera(V(0, 4.2, 15), V(0, 4.2 - 15 * GOLD40, 0), 40), '#7affb0', 0.14, 0.5); };
+SC.tacRecon = () => reconScene(false); SC.wideRecon = () => reconScene(true);
+
+const driveScene = (wide) => { team('#3c3c48', '#6f747c');
+  const scene = miami([60, 330]), k = wide ? 1.5 : 1;
+  for (const [x, z, h, col] of [[-9, -24, 6, '#8fd6c8'], [-2.4, -27, 7.5, '#ffb0c4'], [5, -25, 6, '#ffe1a0'], [12, -28, 8, '#c8b4f0']]) { cube(scene, 6.4, h, 5, col, x, h / 2, z); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) cube(scene, 1, 1.1, 0.1, '#4a5a68', x - 2 + i * 2, 1.9 + j * 2.3, z + 2.55); }
+  palm(scene, -6.5 * k, -13, 8, -0.06); palm(scene, 6.4 * k, -15, 8.6, 0.08); palm(scene, 1.5, -21, 7.5, 0.1);
+  [[0.7, 4.6, 1.35, -0.9], [-2.9, 0.6, 1.62, 0.8], [3.7, -1.4, 1.5, -0.7], [-0.6, -5.6, 1.6, 0.9], [-5.6, -8, 1.5, 0.7], [5.6, -9, 1.6, -0.8]].forEach(([x, z, ang, aim]) => {
+    x *= wide ? 1 : 0.72; const m = put(scene, 'bku', { x: x * k, z, ang, mv: 200, s: 9, ex: { tg: 1, rc: 0.5, ga: aim } }), at = V(x * k - Math.sign(aim) * 1.25, 2.5, z + 0.5), to = at.clone().add(V(-Math.sign(aim) * 7, -0.9, 3)), dir = to.clone().sub(at).normalize();
+    A.flash(scene, at, dir, 0.9, '#ffb040'); for (let i = 0; i < 3; i++) A.tracer(scene, at.clone().addScaledVector(dir, 0.8 + i * 1.7), at.clone().addScaledVector(dir, 1.6 + i * 1.7), '#fff1a8', 0.035);
+    for (let i = 0; i < 5; i++) A.sprite(scene, A.puffTex, V(x * k + R(-0.8, 0.8), R(0.2, 1), z - 1.4 - i * 0.7), 0.9 + i * 0.4, '#e8b8a0', 0.4, false); void m; });
+  for (let i = 0; i < 20; i++) A.sprite(scene, A.puffTex, V(R(-5, 5) * k, 0.15, R(1, 8)), R(0.3, 0.7), '#e8c0a8', 0.5, false);
+  return out(scene, view(1.7, 13), '#ffb8a0', 0.16, 0.35); };
+SC.tacDrive = () => driveScene(false); SC.wideDrive = () => driveScene(true);
+
+const minesScene = (wide) => { team('#c0392b', '#6f747c');
+  const scene = ember([46, 300]), k = wide ? 1.5 : 1, mine = (x, z, s = 2.3, rx = 0) => { const g = buildMine(); g.scale.setScalar(0.01 * s); g.position.set(x, 0, z); g.rotation.x = rx; scene.add(g); const b = new THREE.Box3().setFromObject(g).getSize(V(0, 0, 0)); return b; };
+  for (const [x, z] of [[-1.5, 6.2], [1.5, 4.2], [-2.7, 1.8], [0.5, 0.3], [3.3, -1.6], [-1.2, -3.2], [2, -6], [-4.2, -5.4]]) { mine(x * k, z); A.sprite(scene, A.glowTex, V(x * k + 0.3, 0.34, z), 0.5, '#ff3a26', 0.9); }
+  kneel(soldier(scene, 1.9 * k, 2.3, 2.7, 'gue', { s: 9, ...IDLE }), 0.5);
+  const t = put(scene, 'tec', { x: -1.2 * k, y: 1.3, z: -13, ang: 1.2, s: 9 }); t.group.rotation.z = 0.3; t.group.rotation.x = -0.16;
+  A.boom(scene, V(-1.4 * k, 0.3, -12), 2.4); light(scene, V(-1.4 * k, 2.5, -10), '#ff9a40', 14, 46); A.smoke(scene, V(-1.4 * k, 3, -15), { n: 14, r: 2.4, h: 16, color: '#1d1a18', op: 0.7, drift: 4 });
+  for (let i = 0; i < 26; i++) { const a = R(0, 6.28), q = R(1.5, 5.5); const b = cube(scene, R(0.1, 0.35), R(0.1, 0.3), R(0.1, 0.3), '#3a2a1e', -1.4 * k + Math.cos(a) * q, R(0.8, 6), -12 + Math.sin(a) * 2); b.rotation.set(R(0, 3), R(0, 3), 0); }
+  return out(scene, view(1.7, 13), '#ff9a50', 0.2, 0.45); };
+SC.tacMines = () => minesScene(false); SC.wideMines = () => minesScene(true);

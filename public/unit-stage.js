@@ -18,9 +18,13 @@ export const stageable = (key) => still(key) || WIKI_CARDS.includes(key) || STAG
 /** The tactical strikes (Bene 22.12.2026): a real strike on enemies who stand still (EMP: who march through). loop: seconds, r: radius of the picture in field units, up: how high its middle lies, foes: [card, dx, dy] round the target. */
 const crowd = [...Array.from({ length: 14 }, (_, i) => ['ak', Math.round(Math.cos(i * 2.4) * 48 * Math.sqrt(i + 1)), Math.round(Math.sin(i * 2.4) * 48 * Math.sqrt(i + 1))]), ['tgr', 120, -190], ['tgr', -170, 160]];
 export const STAGE_TAC = {
-  strike: { loop: 10, r: 560, up: 190, foes: crowd },
+  strike: { loop: 12.5, r: 560, up: 190, foes: crowd },
   emp: { loop: 17, r: 620, up: 40, march: 1, foes: [['kol', 700, -130], ['kol', 830, 120], ['tgr', 960, -10], ['ak', 640, 0], ['ak', 700, 60], ['ak', 760, -50], ['ak', 820, 20]] },
   gunship: { loop: 26, r: 1050, up: 560, near: 950, foes: [...crowd, ['kol', 260, 40], ['kol', -280, -60]] },
+  para: { loop: 24, r: 900, up: 520, foes: [['ak', 620, -120], ['ak', 680, 20], ['ak', 640, 150]] },
+  recon: { loop: 14, r: 1750, up: 40, foes: [['kol', 700, -330], ['tgr', -760, 420], ['ak', 420, 380], ['ak', 480, 420], ['ak', -520, -460], ['ak', -460, -500]] },
+  drive: { loop: 14, r: 800, up: 60, foes: [...crowd.slice(0, 14), ['tgr', 220, -260]] },
+  mines: { loop: 20, r: 620, up: 40, march: 1, foes: [['ak', 560, 0], ['ak', 600, 90], ['ak', 640, -90], ['ak', 700, 30], ['ak', 740, 140], ['ak', 760, -140], ['tgr', 900, -40], ['tgr', 980, 160]] },
   nuke: { loop: 27, r: 2300, up: 800, foes: [...crowd, ...Array.from({ length: 26 }, (_, i) => ['ak', Math.round(Math.cos(i * 0.9) * (1200 + i * 45)), Math.round(Math.sin(i * 0.9) * (1200 + i * 45))]), ['mas', 1300, 350], ['mas', -1250, -300], ['kol', 1500, -500]] },
 };
 /** What differs from "stands in the middle and fires at a target in front of it". d: distance of the target, loop: seconds after which the show starts afresh

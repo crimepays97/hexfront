@@ -6,7 +6,7 @@ import { COMEBACK, LOOK, foot, look, moment, ownWeight, wheels, worth } from "./
 import { cityBox } from "./city.js";
 import { pointsMult } from "./probe.js";
 import { payIn } from "./ledger.js";
-import { cardPrice, spotBase, TIER, tacOpen } from "./rt-cards.js";
+import { cardPrice, spotBase, TIER, tacOpen, TAC_KEYS } from "./rt-cards.js";
 
 const S = 60, WAVE = 20 * S; // ticks of a second, of a wave (not from DT: sim.js and this file load each other)
 export const SIT = {
@@ -59,7 +59,7 @@ export const NOT_ALT = new Set([...ORDER_CARDS, "roof", "hush"]);
 
 export const sitStart = () => ({ n: 0, open: null, used: [], redone: [false, false], on: [{}, {}], third: [null, null], shown: null, got: [[], []], mine: [[], []] }); // got: the cards each side has played so far, oldest first
 const roofs = (b, t) => b.units.filter((u) => u.team === t && !u.dead && !u.home && u.roof !== undefined && FORT_KINDS.has(u.t) && (u.lv ?? 1) < 3);
-const missing = (b, t) => (b.tactics?.[t] ? ["strike", "emp", "gunship", "nuke"].filter((k) => !b.tactics[t].includes(k) && tacOpen(k, b.factions?.[t])) : []);
+const missing = (b, t) => (b.tactics?.[t] ? TAC_KEYS.filter((k) => !b.tactics[t].includes(k) && tacOpen(k, b.factions?.[t])) : []);
 
 /** Whether a side has the vehicles a card is about, on the field or in its order. */
 const vehicles = (b, t, tier) => b.units.some((u) => u.team === t && !u.dead && u.born !== undefined && UNITS[u.t].armor && (TIER[u.card] ?? 0) >= tier) || Object.entries(b.queue[t]).some(([k, n]) => n > 0 && (TIER[k] ?? 0) >= tier && UNITS[k]?.armor);

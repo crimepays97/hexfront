@@ -31,20 +31,29 @@ function shortRow(r, de) {
 /** The only units and buildings whose description the window keeps: what they do is not in their numbers (Bene 27.12.2026). Strikes and strategies keep theirs, too. */
 const EXPLAIN = new Set(['wire', 'bag', 'hes', 'camp', 'tun', 'tex']);
 const explained = (info) => (UNITS[info.card] || info.site ? EXPLAIN.has(info.card) : !info.unit);
+/** Letters never get smaller than they can be read: what still does not fit makes the window higher, upwards over the field (new Classic, Bene 01.01.2027: everything at a glance, no scrolling). Each kind of content remembers its height. */
+const room = { card: 0, sheet: 0, menu: 0, unit: 0 };
+let tallNow = 0;
+function tall(h) { if (h !== tallNow) { tallNow = h; if (h) box.style.setProperty('height', h + 'px', 'important'); else box.style.removeProperty('height'); } }
+function grow(kind, over) { room[kind] = over > 0 && document.body.classList.contains('cu') ? Math.ceil(box.offsetHeight + over + 2) : 0; tall(room[kind]); }
+/** An amount and its sign stay in one line. */
+const whole = (html) => html.replace(/ ([$%])/g, '\u00a0$1');
 /** A card of the order bar under the mouse (new Classic): on the left the model or its picture over the full height, on the right the numbers of the card one below the other, as large as they fit (Bene 26.12.2026).
  *  Units show nothing else; the other cards keep their explanation under the numbers, a strike has no numbers at all. */
 function cardView(info) {
   const d = document.createElement('div'); d.innerHTML = info.html;
   for (const r of d.querySelectorAll('.ct-row[data-i=chips]')) r.remove(); // the microchips stand on the card itself (Bene 27.12.2026)
   if (!info.build) for (const r of d.querySelectorAll('.ct-row')) shortRow(r, info.lang === 'de');
+  for (const r of d.querySelectorAll('.ct-row')) r.classList.toggle('ct-wide', r.textContent.replace(/\s+/g, ' ').trim().length > 19), r.classList.toggle('ct-keep', (r.querySelector('b')?.textContent.length ?? 0) <= 14); // too long for half a line: a line of its own, and its value may go on in the next (classic-bar.css; Bene 01.01.2027: nothing is cut off)
   box.classList.toggle('site', !!info.site); box.classList.toggle('bare', !d.querySelector('.ct-row')); // a building: its model over the whole width, the numbers under it (Bene 27.12.2026)
   fill(parts.head, `<div class="ub-name">${d.querySelector('.ct-name')?.innerHTML ?? ''}</div>`);
-  const all = (q) => [...d.querySelectorAll(q)].map((e) => e.outerHTML).join(''), html = `<div class="ub-col">${all('.mi-who,.ct-row')}${explained(info) ? all('.ct-desc,.ct-note') : ''}</div>`, fresh = parts.stats._h !== html;
+  const all = (q) => [...d.querySelectorAll(q)].map((e) => e.outerHTML).join(''), html = whole(`<div class="ub-col">${all('.mi-who,.ct-row')}${explained(info) ? all('.ct-desc,.ct-note') : ''}</div>`), fresh = parts.stats._h !== html;
   fill(parts.stats, html);
   for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
   parts.model.parentElement.title = '';
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
-  if (fresh) { const c = parts.stats.firstChild; for (let px = 18; px > 10; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth) break; } }
+  if (!fresh) tall(room.card);
+  else { tall(0); const c = parts.stats.firstChild; for (let px = 18; px > 10; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth) break; } grow('card', c.scrollHeight - c.clientHeight); }
   showModel(info.model, info.site ? (d.querySelector('.ct-row') ? 'site' : 'full') : true);
   if (!info.model) parts.model.style.backgroundImage = `url(${info.img ?? sceneUrl(info.card, info.faction)})`;
 }
@@ -53,10 +62,11 @@ let sheetRows = '';
 function sheetView(info) {
   fill(parts.head, `<div class="ub-name">${esc(info.title)}</div>`);
   for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
-  fill(parts.stats, `<div class="ub-col"${sheetRows ? ` style="font-size:${sheetRows.split('|')[1]}px"` : ''}>${info.sheet}</div>`);
+  fill(parts.stats, `<div class="ub-col"${sheetRows ? ` style="font-size:${sheetRows.split('|')[1]}px"` : ''}>${whole(info.sheet)}</div>`);
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
-  const c = parts.stats.firstChild, n = `${info.card === 'sit' ? info.title : ''}${c.children.length}/${c.clientHeight}`;
-  if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { let px = 21; for (; px > 9; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } sheetRows = `${n}|${px}`; }
+  tall(room.sheet);
+  const c = parts.stats.firstChild, key = () => `${info.card === 'sit' ? info.title : ''}${c.children.length}/${c.clientHeight}`, n = key();
+  if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { tall(0); let px = 21; for (; px > 10.5; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } grow('sheet', c.scrollHeight - c.clientHeight); sheetRows = `${key()}|${px}`; }
   showModel(null);
 }
 /** A menu inside the window (new Classic, Bene 27.12.2026): the upgrades of a house and the buildings of the yard. info.menu: which one, info.act(event): a click on something with data-act, info.morph(el, html): changes only what differs. */
@@ -64,12 +74,28 @@ let onAct = null, menuFit = '';
 function menuView(info) {
   fill(parts.head, `<div class="ub-name">${info.title}</div><button type="button" class="ub-x" data-act="close" aria-label="${info.lang === 'de' ? 'Schließen' : 'Close'}">×</button>`);
   for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
-  const el = parts.stats, html = `<div class="im im-${info.menu}">${info.html}</div>`;
+  const el = parts.stats, html = whole(`<div class="im im-${info.menu}">${info.html}</div>`);
   if (el._h !== html) { info.morph(el, html); el._h = html; }
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
-  const c = el.firstChild, n = `${info.menu}|${c.querySelectorAll('*').length}|${c.textContent.length >> 4}|${el.clientHeight}`;
-  if (menuFit !== n) { menuFit = n; for (let f = 1; f > 0.7; f -= 0.03) { el.style.setProperty('--imf', f.toFixed(2)); if (c.scrollHeight <= el.clientHeight && c.scrollWidth <= el.clientWidth) break; } } // everything is readable without scrolling
+  tall(room.menu);
+  const c = el.firstChild, key = () => `${info.menu}|${c.querySelectorAll('*').length}|${c.textContent.length >> 4}|${el.clientHeight}`, n = key();
+  if (menuFit !== n) { // everything is readable without scrolling: in one column or in two, whichever leaves the larger letters
+    tall(0);
+    const best = (two) => { el.classList.toggle('im2', two); let f = 1; for (; f > 0.72; f -= 0.03) { el.style.setProperty('--imf', f.toFixed(2)); if (c.scrollHeight <= el.clientHeight && c.scrollWidth <= el.clientWidth) break; } return f * 1000 - Math.max(0, c.scrollHeight - el.clientHeight); };
+    const one = best(false); if (one < 940 && best(true) <= one) best(false);
+    grow('menu', c.scrollHeight - el.clientHeight); menuFit = key();
+  }
   showModel(null);
+}
+/** The upgrades of a chosen unit flow one behind the other and get smaller until all of them stand there (Bene 01.01.2027: no scrolling); only looked for when the words or the room change. */
+let boostFit = '';
+function fitBoosts() {
+  tall(room.unit);
+  const el = parts.boosts, ul = el.querySelector('ul');
+  const n = `${ul ? el._h.replace(/\d+ s</g, '<') : ''}|${parts.actions.offsetHeight}|${parts.stats.scrollHeight}`; if (n === boostFit) return; boostFit = n; tall(0);
+  const over = () => parts.head.offsetHeight + parts.stats.scrollHeight + (ul ? ul.offsetHeight + 4 : el.scrollHeight) + parts.actions.offsetHeight + 14 - box.clientHeight;
+  for (let px = 12; px >= 10; px -= 0.5) { el.style.setProperty('--bf', px + 'px'); if (!ul || over() <= 0) break; }
+  grow('unit', over());
 }
 /** The turning 3D preview in the window; nothing when the thing has no model. */
 function showModel(m, tall = false) { // tall: the hovered card, the model has the whole height of the window
@@ -78,7 +104,7 @@ function showModel(m, tall = false) { // tall: the hovered card, the model has t
   if (!want && model) model.canvas.hidden = true;
   if (want === shown) { if (want && model) model.canvas.hidden = false; return; }
   shown = want;
-  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); model.size(...(cu ? [112, 164] : tall === 'site' ? [370, 154] : tall === 'full' ? [370, 294] : tall ? [172, 296] : [176, 148])); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
+  if (m && makeModel && modelOf(m.key)) { model ??= makeModel({ w: 176, h: 148, idle: true }); model.size(...(cu ? [123, 192] /* the field of 82 x 128 in classic-bar.css, half as large again: the band is enlarged on a big screen */ : tall === 'site' ? [370, 154] : tall === 'full' ? [370, 294] : tall ? [172, 296] : [176, 148])); if (!model.canvas.isConnected) parts.model.append(model.canvas); model.canvas.hidden = !model.show(m.key, m.fac, m.level, m.foe); }
   else if (model) model.canvas.hidden = true;
 }
 const PIC = { mgx: 'mg', tux: 'tun' }; // no card of their own: the picture of the nearest one
@@ -88,10 +114,11 @@ function groupView({ group, faction, lang }) {
   onFocus = null;
   fill(parts.head, `<div class="ub-name">${n} ${lang === 'de' ? 'Einheiten' : 'units'}</div>`);
   for (const k of ['time', 'stats', 'actions']) fill(parts[k], '');
-  fill(parts.boosts, `<div class="ub-tiles">${group.map((g) => `<div class="ub-tile" title="${esc(cardName(g.key, lang))}"><i style="background-image:url(${sceneUrl(PIC[g.key] ?? g.key, faction)})"></i><b>${g.n}×</b><span>${esc(cardName(g.key, lang))}</span><u><s></s></u></div>`).join('')}</div>`);
+  fill(parts.boosts, `<div class="ub-tiles" style="--tc:${group.length > 8 ? 5 : 4};--tr:${Math.ceil(group.length / (group.length > 8 ? 5 : 4))}">${group.map((g) => `<div class="ub-tile" title="${esc(cardName(g.key, lang))}"><i style="background-image:url(${sceneUrl(PIC[g.key] ?? g.key, faction)})"></i><b>${g.n}×</b><span>${esc(cardName(g.key, lang))}</span><u><s></s></u></div>`).join('')}</div>`);
   parts.boosts.querySelectorAll('.ub-tile s').forEach((e, i) => { const w = Math.round((100 * group[i].hp) / (group[i].mh || 1)) + '%'; if (e.style.width !== w) e.style.width = w; });
   if (box.hidden || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
   if (shown) { model?.hide(); shown = ''; }
+  const rows = Math.ceil(group.length / (group.length > 8 ? 5 : 4)); tall(0); if (rows > 2 && document.body.classList.contains('cu')) tall(box.offsetHeight + (rows - 2) * 48);
 }
 const esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 /** A section is only rewritten when it changed: the canvas of the model stays where it is and buttons keep their clicks. */
@@ -117,7 +144,7 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
   if (info.sheet) { sheetView(info); return; }
   if (info.card) { cardView(info); return; }
   if (info.group) { groupView(info); return; }
-  if (info.empty) { // only the frame, with its headline bar (Bene 27.12.2026: the bar never goes away, without a word in it)
+  if (info.empty) { tall(0); // only the frame, with its headline bar (Bene 27.12.2026: the bar never goes away, without a word in it)
     fill(parts.head, '<div class="ub-name">&nbsp;</div>');
     for (const k of ['time', 'stats', 'boosts', 'actions']) fill(parts[k], '');
     if (box.hidden || document.body.classList.contains('ub-open')) { box.hidden = false; open(false); }
@@ -140,7 +167,9 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
     (info.up ? `<button type="button" class="ub-follow ub-up" data-up="1"${info.up.can ? '' : ' disabled'}><span>${t.up(info.up.to)} · ${priceK(info.up.cost, info.lang)} $</span></button>` : '') +
     (info.up?.gain ? `<div class="ub-rows">${info.up.gain.map(([k, a, b]) => `<div><span>${k === 'd' ? t.shot : t.range}</span><b>${k === 'd' ? num(a) : metres(a, L)} → ${k === 'd' ? num(b) : metres(b, L)}</b></div>`).join('')}</div>` : '') +
     (info.raze !== undefined ? `<button type="button" class="ub-raze" data-raze="1">${t.raze} · +${num(info.raze)} $</button>` : ''));
+  parts.actions.classList.toggle('ub-many', parts.actions.querySelectorAll('button').length > 1);
   parts.model.parentElement.title = info.lang === 'de' ? 'Kamera auf die Einheit' : 'Centre the camera on the unit';
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
+  fitBoosts();
   showModel(info.model);
 }

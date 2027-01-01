@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, UNITS, armorOf, penOf } from "../public/sim.js";
+import { createBattle, H, datan2, dcos, dsin, outcome, runBattle, statsOf, stepBattle, STRIKE, UNITS, armorOf, penOf } from "../public/sim.js";
 import {
   Action, applyAction, baseDamage, BATTLE_LEAD_MS, cleanName, COMMAND_DELAY, createGame, Game, income, RuleError, START_HP, START_MONEY, startIfFull, Team, timeUp, view,
 } from "../src/game/rules";
@@ -372,8 +372,8 @@ describe("rules", () => {
     expect(g.strike[0]).toBeNull();
     const r = g.replay!;
     const b = createBattle(r.ros, r.lv, r.seed, [], r.strikes);
-    const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the salvo arrives about 5 s after the order
-    for (let i = 0; i < 6 * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
+    const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the bomb arrives STRIKE.from s after the order
+    for (let i = 0; i < (STRIKE.from + 0.5) * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
     expect(b.units.filter((u) => u.team === 1 && !u.dead)).toHaveLength(0);
   });
 
@@ -381,8 +381,8 @@ describe("rules", () => {
     const lv = Object.fromEntries(Object.keys(UNITS).map((k) => [k, 1]));
     const at = (id: number, t: string, x: number) => ({ id, t, team: 1, x, y: 800, crew: [] });
     const b = createBattle([[at(9, "sol", 300)].map((u) => ({ ...u, team: 0 })), [at(1, "kol", 1800), at(2, "mg", 2120)]], [lv, lv], 1, [], [{ team: 0, x: 1800, y: 800 }]);
-    const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the salvo arrives about 5 s after the order
-    for (let i = 0; i < 6 * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
+    const spots = b.units.map((u) => [u, u.x, u.y] as const); // held in place: the bomb arrives STRIKE.from s after the order
+    for (let i = 0; i < (STRIKE.from + 0.5) * 60; i++) { for (const [u, x, y] of spots) { u.x = x; u.y = y; } stepBattle(b, []); }
     const lost = (id: number) => { const u = b.units.find((o) => o.id === id)!; return u.mh - u.hp; };
     expect(lost(1)).toBe(290); // one bomb: 300 less the armour of the tank
     expect(lost(2)).toBe(0); // 320 away: outside the circle

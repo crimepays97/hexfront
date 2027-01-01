@@ -295,6 +295,7 @@ const NAMES = {
   nuke: ['Atombombe ist unterwegs (Warnung)', 'Taktikschläge'], nukehit: ['Atombombe schlägt ein', 'Taktikschläge'], gunship: ['Kampfflugzeug kommt', 'Taktikschläge'],
   gunfire: ['Kampfflugzeug feuert', 'Taktikschläge'], gunhit: ['Geschoss des Kampfflugzeugs schlägt ein', 'Taktikschläge'],
   empset: ['EMP-Angriff wird gestartet', 'Taktikschläge'], emphit: ['EMP schlägt zu', 'Taktikschläge'],
+  tacset: ['Neuer Taktikschlag ist bestellt (Fallschirmabwurf, Radaraufklärung, Drive-by, Minenfeld)', 'Taktikschläge'], jump: ['Fallschirmjäger springen ab', 'Taktikschläge'], touch: ['Fallschirmjäger landet', 'Taktikschläge'], spray: ['Uzi-Biker schießt in den Boden', 'Taktikschläge'],
   gnssOff: ['Satellitennavigation fällt aus (kein Geld mehr)', 'Wirtschaft'], bounty: ['Geld verdient (+Betrag)', 'Wirtschaft'],
   through: ['Durchbruch ins Gegnerende (Punkte)', 'Spielstand'], win: ['Partie ist entschieden', 'Spielstand'],
 };
@@ -369,7 +370,7 @@ const COLS = [
     bld: { v: { umwelt: 'ja' }, code: [] },
     researched: { v: { bild: 'ja' }, code: [`${need('public/game.js', 'researchArt(k);')}: Bild zur Forschung in der Meldung`] },
     // Diese Effekte entstehen aus dem Spielzustand (z. B. nukeFx, strikeFx, gunshipFx in render3d.js), nicht aus der Meldung.
-    ...Object.fromEntries(['jet', 'nuke', 'gunship', 'gunfire', 'empset', 'emphit'].map((k) => [k, { v: { bild: 'ungeprüft' }, code: [] }])),
+    ...Object.fromEntries(['jet', 'nuke', 'gunship', 'gunfire', 'empset', 'emphit', 'tacset', 'jump', 'touch', 'spray'].map((k) => [k, { v: { bild: 'ungeprüft' }, code: [] }])),
   };
 
   const CHECKED = Object.fromEntries(Object.entries(CHECKED_AT).filter(([, v]) => v.code.every((c) => !c.startsWith('null'))));
@@ -418,7 +419,8 @@ const WHEN = {
   'sfx:molo': 'Eine Molotow-Flasche zerschellt.', 'sfx:nade': 'Eine Handgranate explodiert.', 'sfx:c4': 'Ein Sicario heftet seine C4-Ladung an ein Fahrzeug.',
   'sfx:shell': 'Eine Panzergranate schlägt ein.', 'sfx:zarhit': 'Eine Granate des Zar schlägt ein.', 'sfx:imp': 'Treffer beim Luftschlag oder durch die leichte Bordkanone.',
   'sfx:javx': 'Eine Javelin-Rakete oder große Rakete schlägt ein.', 'sfx:masi': 'Eine Mastodon-Granate schlägt ein.', 'sfx:masx': 'Eine große Rakete startet und schlägt ein.',
-  'sfx:empset': 'Ein EMP-Ziel wird markiert.', 'sfx:emphit': 'Der EMP schlägt zu.', 'sfx:whi': 'Eine Bombe oder schwere Bordgranate fällt.',
+  'sfx:sonar': 'Eine eigene Radaraufklärung beginnt.', 'sfx:chute': 'Fallschirmjäger springen ab oder landen.',
+  'sfx:empset': 'Ein EMP-Ziel oder eigenes Minenfeld wird gesetzt.', 'sfx:emphit': 'Der EMP schlägt zu.', 'sfx:whi': 'Eine Bombe oder schwere Bordgranate fällt.',
   'sfx:die': 'Ein Soldat stirbt.', 'sfx:jet': 'Eigener Luftschlag oder Kampfflugzeug wird gerufen.', 'sfx:step': 'Ein Soldat läuft (nur nah herangezoomt).',
   'sfx:pick': 'Schrott wird aufgehoben.', 'sfx:ham': 'Ein Haus wird von Arbeitern ausgebaut.', 'sfx:site': 'An einer Baustelle wird gebaut.',
   'sfx:tex': 'Kleine Explosionen am Boden, etwa beim Tunnelausgang oder Treffern.', 'sfx:alarm': 'Der Gegner ruft Luftschlag oder Kampfflugzeug; Ersatz für die Atomsirene.',
@@ -561,10 +563,12 @@ async function tabelleTaktik() {
   const blank = { name: null, price: null, grow: null, cool: null, uses: null, delay: null, secs: null, dmg: null, house: null, count: null, r: null, hit: null, reload: null, flight: null, slow: null, wave: null, kill: null, rad: null, own: null, houses: null, who: null, effect: null, desc: null };
   const strike = (k, c, code) => add(k, 'Taktikschläge', { ...blank, name: name(k), price: tacPrice(null, 0, k), who: who(k), desc: pick.tacText(k, 'de'), ...c }, code);
   const price = 'rt-cards.js: cardPrice()';
+  const tn = await module('tac-new.js');
   const g = GUNSHIP.guns;
   const rule = {
     strike: () => strike('strike', { cool: sec(RT.strikeCool), uses: 'beliebig oft', delay: STRIKE.from, secs: Math.round((STRIKE.to - STRIKE.from) * 100) / 100, dmg: STRIKE.dmg, house: STRIKE.dmg, count: STRIKE.bombs, r: STRIKE.r, hit: STRIKE.splash, own: 'nein', houses: 'ja', effect: `${STRIKE.bombs} Bomben fallen nacheinander ins Zielgebiet. Panzerung verringert den Schaden jeder Bombe.` }, ['sim.js: STRIKE, strikeBombs(), explodeBomb()', 'rt.js: RT.strikeCool', price]),
     emp: () => strike('emp', { cool: sec(RT.empCool), uses: 'beliebig oft', delay: EMP.delay, secs: EMP.secs, r: EMP.r, slow: Math.round((1 - EMP.slow) * 100), own: 'ja', houses: 'nein', effect: `Kein Schaden. Alle Einheiten im Kreis sind langsamer, auch eigene. Nicht feuern können: ${jamNames}.` }, ['sim.js: EMP, jammed(), stepBattle()', 'rt.js: RT.empCool', price]),
+    ...Object.fromEntries(Object.entries(tn?.TAC_NEW ?? {}).map(([k, v]) => [k, () => strike(k, { cool: v.cool, uses: 'beliebig oft', r: v.r, own: 'nein', houses: 'nein', effect: pick.tacText(k, 'de'), ...({ para: { delay: tn.PARA.delay, count: tn.PARA.men.length }, recon: { secs: v.life }, drive: { delay: tn.DRIVE.delay, count: tn.DRIVE.n, dmg: tn.DRIVE.hit }, mines: { delay: tn.MINES.arm, secs: tn.MINES.secs, count: tn.MINES.n, dmg: tn.MINES.dmg, hit: tn.MINES.r } }[k]) }, ['tac-new.js: TAC_NEW, PARA, DRIVE, MINES', price])])),
     gunship: () => strike('gunship', { grow: Math.round((RT.tacGrow - 1) * 100), cool: sec(RT.gunCool), uses: 'beliebig oft, wird teurer', secs: GUNSHIP.secs, own: 'nein', houses: 'ja', effect: 'Du feuerst selbst mit zwei Geschützen (eigene Zeilen darunter) und siehst das ganze Feld von oben.' }, ['sim.js: GUNSHIP', 'rt.js: RT.gunCool, RT.tacGrow, tacPrice()', 'game.js: fogUpdate()', price]),
     nuke: () => strike('nuke', { uses: 'einmal je Spiel', delay: NUKE.delay, secs: NUKE.secs, dmg: NUKE.dmg, house: NUKE.dmg, r: NUKE.r, wave: NUKE.wave.r, kill: NUKE.wave.dmg ?? null, rad: `${num(NUKE.hurt * 100)} % des vollen Lebens je Sekunde`, own: 'ja', houses: 'ja', effect: `Trifft alle im Kreis. Die Druckwelle läuft weiter, reißt Häuser ein${NUKE.wave.dmg ? ` und trifft jede Einheit einmal für ${num(NUKE.wave.dmg)} Schaden, ohne Abzug der Panzerung` : ''}. Danach bleibt der Kreis verstrahlt.` }, ['sim.js: NUKE, nukeStep(), nukeWave()', 'rt.js: nukeBlock()', 'rt-cards.js: TAC_FACTIONS, cardPrice()']),
   };

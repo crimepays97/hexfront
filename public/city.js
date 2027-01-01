@@ -703,6 +703,10 @@ export function cityTo(b, u, cls, x, y) {
 // and for different lengths (0.7 to 3 s, now and then 4 s), each in his own rhythm, so the groups mix up on their way through
 const hash = (a, c) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(c + 7, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 const nearCorner = (city, u, d) => { for (const c of city) { if (c.dead || c.low || Math.abs(u.x - c.x) > c.hw + d + 8 || Math.abs(u.y - c.y) > c.hh + d + 8) continue; for (const [x, y] of corners(c)) if (Math.hypot(u.x - x, u.y - y) < d) return true; } return false; };
+/** A map of the editor: its town is the whole strip between the first and the last house, with dunes and meadows in it. Out there nobody stops to look round (Bene 01.01.2027:
+ *  it looked as if small bumps of the ground held the men up), only with a house this near (5 m, chosen by the AI). */
+const LOOK_NEAR = 170;
+const nearHouse = (city, u, d) => { for (const c of city) if (!c.dead && !c.low && Math.abs(u.x - c.x) < c.hw + d && Math.abs(u.y - c.y) < c.hh + d) return true; return false; };
 /** While the man looks round (u.pz = { until, t0, dur, a0, keys, snap, creep }, sim.js `lookRound` turns his body through the glances) he creeps on at 3 to 12 % of
  *  the pace (the Hoodlum 10 to 30 %), never quite still, else CITY_PACE. Squad rhythm: men with the same id>>2 share a cycle of 5.5 s (Hoodlum 3.8 s) and the even and odd
  *  half stop one after the other, so one half moves while the other covers (bounding overwatch); not every man stops in every cycle, and where in the window and for
@@ -714,6 +718,7 @@ export function cityPace(b, u) {
   const a = ph - ((u.id & 1) * C / 2 + Math.floor(hash(u.id, cyc) * C * 0.12));
   if (cyc !== z.cyc && a >= 0 && a < C * 0.45 && (a > C * 0.2 || nearCorner(b.city, u, 46))) { // my slot: at the next corner, or late in the window anywhere
     z.cyc = cyc;
+    if ((b.mapId || b.sand) && !nearHouse(b.city, u, LOOK_NEAR)) return CITY_PACE;
     if (hash(u.id, cyc + 1000) < (hz ? 0.15 : 0.35)) return CITY_PACE; // not every man stops every time
     const r = hash(u.id, z.n++), glances = hz ? 3 + Math.floor(r * 3) : 2 + Math.floor(r * 2), side = hash(u.id, z.n++) < 0.5 ? -1 : 1;
     z.keys = []; for (let i = 0; i < glances; i++) z.keys.push((i % 2 ? -side : side) * ((hz ? 0.65 : 0.5) + hash(u.id, z.n++) * (hz ? 0.8 : 0.6)));

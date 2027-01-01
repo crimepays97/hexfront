@@ -55,7 +55,7 @@ describe("Runde 2: Endless and Classic compute as on 8dbab6bf", () => {
   const REF: [string, any, string][] = [
     ["endless", {}, "9404aea2e6ea945a890e046c0abff9c50060236d"],
     ["classic", { probe: true }, "9404aea2e6ea945a890e046c0abff9c50060236d"],
-    ["classicAlt", { probe: true, alt: true }, "fb0ceae89c440d486f388007c2a25183b2ead0de" /* 01.01.2027: ranges in metres, sight, the open lattice of the towers; 31.12.2026: the new map "Sand Canyon", radio masts with a small circle in 10 s */],
+    ["classicAlt", { probe: true, alt: true }, "512d7406ca0e47bf2d7401e5de68a1c5c6e79339" /* 01.01.2027: whole km/h for every unit (V828); before that ranges in metres, sight, the open lattice of the towers; 31.12.2026: the new map "Sand Canyon", radio masts with a small circle in 10 s */],
   ];
   it.each(REF)("%s", (name, opts, want) => {
     (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = true; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)

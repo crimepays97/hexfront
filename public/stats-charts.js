@@ -14,7 +14,7 @@ const TX = {
     mix: 'Einheiten-Mix', timeline: 'Stadt gehalten und Ereignisse', holder: 'Stadt', none: 'Keine Daten für diesen Zeitraum.', swing: 'Wende',
     hint: 'Mit der Maus über ein Diagramm fahren: Werte aller Diagramme zur gleichen Zeit. Senkrechte Striche sind Ereignisse, Punkte auf der Kampfkraft sind Wendepunkte.',
     leadT: 'Wer führt? Vorsprung in der Kampfkraft', leadUp: 'führt', key: 'Die wichtigsten Kurven', more: 'Weitere Diagramme und Filter', less: 'Weniger anzeigen', townHeld: 'Stadt gehalten', swingsN: 'Wendepunkte', ledFor: 'führte', ofTime: 'der Zeit', lead: 'Vorsprung',
-    level: 'gleichauf', ev: { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', research: 'Forschung', build: 'Gebäude', upgrade: 'Ausbau Chipfabrik', oil: 'Ausbau Ölturm', gnss: 'GNSS-Lizenz' },
+    level: 'gleichauf', ev: { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', para: 'Fallschirmabwurf', recon: 'Radaraufklärung', drive: 'Drive-by-Überfall', mines: 'Minenfeld', research: 'Forschung', build: 'Gebäude', upgrade: 'Ausbau Chipfabrik', oil: 'Ausbau Ölturm', gnss: 'GNSS-Lizenz' },
   },
   en: {
     history: 'Timeline', numbers: 'Numbers', who: 'Side', both: 'Both', me: 'Me', foe: 'Opponent', range: 'Range', from: 'from', to: 'to', tier: 'Tier', reset: 'Reset',
@@ -25,13 +25,13 @@ const TX = {
     mix: 'Unit mix', timeline: 'Town held and events', holder: 'Town', none: 'No data for this range.', swing: 'Swing',
     hint: 'Hover a chart: the values of all charts at the same time. Vertical lines are events, dots on combat strength are turning points.',
     leadT: 'Who is ahead? Lead in combat strength', leadUp: 'ahead', key: 'The key curves', more: 'More charts and filters', less: 'Show less', townHeld: 'Town held', swingsN: 'turning points', ledFor: 'led for', ofTime: 'of the time', lead: 'Lead',
-    level: 'level', ev: { strike: 'Air strike', nuke: 'Nuke', gunship: 'Gunship', emp: 'EMP', research: 'Research', build: 'Building', upgrade: 'Chip factory upgrade', oil: 'Oil tower upgrade', gnss: 'GNSS licence' },
+    level: 'level', ev: { strike: 'Air strike', nuke: 'Nuke', gunship: 'Gunship', emp: 'EMP', para: 'Parachute drop', recon: 'Radar scan', drive: 'Drive-by', mines: 'Minefield', research: 'Research', build: 'Building', upgrade: 'Chip factory upgrade', oil: 'Oil tower upgrade', gnss: 'GNSS licence' },
   },
 };
 const L = (lang) => TX[lang === 'de' ? 'de' : 'en'];
 const nf = (lang) => (lang === 'de' ? 'de' : 'en');
 /** One letter per kind of event on the axis. */
-const EV_LETTER = { strike: 'L', nuke: 'N', gunship: 'G', emp: 'E', research: 'F', build: 'B', upgrade: 'C', oil: 'Ö', gnss: 'S' };
+const EV_LETTER = { strike: 'L', nuke: 'N', gunship: 'G', emp: 'E', para: 'P', recon: 'R', drive: 'D', mines: 'M', research: 'F', build: 'B', upgrade: 'C', oil: 'Ö', gnss: 'S' };
 
 const ROMAN = ['I', 'II', 'III', 'IV'];
 const per = (key, k) => (s, tiers, p, dt) => (p && dt > 0 ? Math.max(0, (s[key] - p[key]) * (k / dt)) : 0);

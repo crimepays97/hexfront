@@ -10,6 +10,8 @@ const RADIO = [
   ['.rd-n', media('<path d="M15.6 5H18v14h-2.4zM5 5v14l10-7z"/>'), 'Nächster Titel', 'Next track'],
 ];
 
+const PLAY = media('<path d="M7 4.500v15L19.500 12z"/>');
+
 /** Moves the menu of start.js into the list on the left. Returns nothing on a phone. */
 export function dressStart(el, lang) {
   if (!matchMedia(PC_QUERY).matches) return;
@@ -36,5 +38,14 @@ export function dressStart(el, lang) {
     row.append(b);
   }
   tools.prepend(row);
-  new MutationObserver((_, o) => { if (!el.isConnected) { o.disconnect(); row.remove(); } }).observe(document.body, { childList: true });
+  // the middle one shows what a click does: pause, or play while the music is stopped
+  const mid = row.children[1], state = () => {
+    const off = !!document.querySelector('#radio .rd-p')?.dataset.paused;
+    mid.innerHTML = off ? PLAY : RADIO[1][1];
+    mid.title = off ? (lang === 'de' ? 'Abspielen' : 'Play') : lang === 'de' ? RADIO[1][2] : RADIO[1][3];
+    mid.setAttribute('aria-label', mid.title);
+  };
+  state();
+  addEventListener('wf-radio', state);
+  new MutationObserver((_, o) => { if (!el.isConnected) { o.disconnect(); removeEventListener('wf-radio', state); row.remove(); } }).observe(document.body, { childList: true });
 }

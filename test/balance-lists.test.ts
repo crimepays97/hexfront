@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore plain JS module
 import { createRt, rtApply } from "../public/rt.js";
 // @ts-ignore plain JS module
-import { fortCards, fortOpen, UNIT_CARDS, unitOpen } from "../public/rt-cards.js";
+import { fortCards, fortOpen, tacOpen, UNIT_CARDS, unitOpen } from "../public/rt-cards.js";
 // @ts-ignore plain JS module
 import { NEEDS_BUILD, researchOpen } from "../public/research-tree.js";
 // @ts-ignore plain JS module
@@ -53,7 +53,7 @@ describe.each([["alt", true], ["classic", false]])("balance lists (%s)", (_, alt
         const need = (NEEDS_BUILD as Record<string, [string, number]>)[k];
         if (need) expect(BUILDING_KEYS, k).toContain(need[0]);
       }
-      for (const k of POWER_KEYS) {
+      for (const k of POWER_KEYS.filter((x) => tacOpen(x, fac))) {
         const b = fresh(fac, alt);
         expect(rtApply(b, 0, { type: k, x: b.w / 2, y: b.ch / 2 }), k).toBeNull();
         expect(Object.keys(record(b, fac).powers!), k).toContain(k);

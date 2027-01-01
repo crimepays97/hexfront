@@ -6,12 +6,16 @@ import { buildUnit, poseUnit, siteModel, WS } from './models3d.js';
 import { buildCardWorker, buildWorkerShow } from './yard-crew.js';
 import { fineJet } from './strike-fx.js';
 import { buildPlane } from './gunship-fx.js';
+import { buildMine } from './tac-new-fx.js';
 import { buildBomb } from './nuke-fx.js';
 import { current, teamShades } from './colors.js';
 import { buildSite } from './site-model.js';
 import { isSite } from './site-info.js';
+import { frameOf, ringsOf, slim } from './model-frame.js';
+import { bareModel } from './unit-skin.js';
 
 const W0 = 220, H0 = 118; // css pixels of the canvas (the pop of a card)
+const TILT = 0.38; // how far the camera looks down at the turning model
 const PW = 140, PH = 100; // a card picture: the shape of the picture area of a card (about 104 x 74 css pixels, Bene 22.12.2026: the model fills it as far as it fits)
 /** Which model a card shows: a soldier with this weapon, or the machine itself; null = none. */
 const MANNED = new Set(['mg', 'pak', 'flak', 'mor', 'mgx']); // fortifications with a crew: pictured without the men (the crew on the field is the faction's own)
@@ -186,6 +190,10 @@ const EXTRA = {
   strike: () => ({ o: fineJet(current.own), fit: 0.72, turn: 0.9 }),
   gunship: () => ({ o: buildPlane(teamShades(current.own).C), fit: 0.7, turn: 0.9 }),
   nuke: () => { const o = buildBomb(); o.rotation.z = 1.15; return { o, fit: 0.72, turn: 1.3 }; },
+  para: () => ({ o: buildPlane(teamShades(current.own).C), fit: 0.7, turn: 0.9 }),
+  recon: () => ({ o: buildUnit('rad', false, false, true).group, fit: 0.7, turn: 0.75 }),
+  drive: () => ({ o: buildUnit('bku', false, false, true).group, fit: 0.7, turn: 0.75 }),
+  mines: () => ({ o: buildMine(), fit: 0.7, turn: 0.75 }),
   emp: () => ({ o: buildEmp(), fit: 0.78, turn: 0.75 }),
   worker: () => ({ o: buildCardWorker(artFac), fit: 0.62, turn: 0.75 }), // the jointed yard worker (yard-crew.js), no longer the block figure
 };
@@ -204,8 +212,9 @@ export function createCardModel(opts = {}) {
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   r.setSize(W, H, false);
   const sc = new THREE.Scene();
-  const hemi = new THREE.HemisphereLight('#cfeeff', '#1a2a3a', 1.2); sc.add(hemi);
-  const dl = new THREE.DirectionalLight('#ffffff', 2); dl.position.set(-3, 6, 4); sc.add(dl);
+  const hemi = new THREE.HemisphereLight('#eaf1f5', '#8a7d66', 2.6); sc.add(hemi); // bright from below as well: a dark uniform must still show its shape
+  const dl = new THREE.DirectionalLight('#ffffff', 3); sc.add(dl);
+  const back = new THREE.DirectionalLight('#dfe9f2', 1.6); sc.add(back); // a light from behind the model: its outline stands off the dark field
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.01, 50);
   const cache = new Map();
   let cur = null, curK = '', curMoves = false, raf = 0, t0 = 0, dist = 1, look = new THREE.Vector3();
@@ -214,10 +223,10 @@ export function createCardModel(opts = {}) {
     if (!cur) { raf = 0; return; }
     if (opts.stage && !canvas.isConnected) { cur = null; raf = 0; r.dispose(); r.forceContextLoss(); return; }
     if (opts.idle && !canvas.isConnected) { raf = 0; return; } // the view it sat in is gone: rest until the next show()
-    const a = opts.stage ? 0.6 : ((now - t0) / 1000) * 0.7 + 0.6, e = 0.38; // on the end screen the camera stands still: the unit walks diagonally towards the viewer (Ben 19.12.2026), it does not turn
+    const a = opts.stage ? 0.6 : ((now - t0) / 1000) * 0.7 + 0.6, e = TILT; // on the end screen the camera stands still: the unit walks diagonally towards the viewer (Ben 19.12.2026), it does not turn
     cam.position.set(look.x + Math.cos(a) * Math.cos(e) * dist, look.y + Math.sin(e) * dist, look.z + Math.sin(a) * Math.cos(e) * dist);
     cam.lookAt(look);
-    if (curK === 'site') dl.position.set(Math.cos(a + 0.7), 1.1, Math.sin(a + 0.7)); else dl.position.set(-3, 6, 4); // a building has large flat walls: the light goes round with the camera, so the side in view is never black
+    dl.position.set(Math.cos(a + 0.7), 1.1, Math.sin(a + 0.7)); back.position.set(Math.cos(a + 3.6), 1.4, Math.sin(a + 3.6)); // the light goes round with the camera, so the side in view is never black (Bene 01.01.2027: for every model, before only for buildings)
     if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = ((now - t0) / 1000) * 30; } // the model walks on the spot
     cur.pose(now, opts.stage && curK === 'sol' ? 1.1 * Math.sin((now - t0) / 1250) : 0, opts.stage ? 1 : 0); // the soldier glances to the left and to the right while he walks
     r.render(sc, cam);
@@ -238,19 +247,24 @@ export function createCardModel(opts = {}) {
       if (cur) sc.remove(cur.group);
       const id = `${key}|${fac ?? ''}|${level}|${foe ? 1 : 0}`;
       cur = cache.get(id);
-      if (!cur) { cur = cardUnit(m, 0.75, fac, level, foe); cache.set(id, cur); }
+      if (!cur) { cur = cardUnit(m, 0.75, fac, level, foe); bareModel(cur.group); cache.set(id, cur); }
       sc.add(cur.group);
-      curK = m.k; hemi.intensity = curK === 'site' ? 2.6 : 1.2; hemi.groundColor.set(curK === 'site' ? '#6a5a40' : '#1a2a3a'); dl.intensity = curK === 'site' ? 3 : 2;
+      curK = m.k;
       curMoves = !!(UNITS[m.k] && UNITS[m.k].s > 0);
       if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = 0; }
-      cur.pose(performance.now()); // measure the model in its real pose (the biker sits and holds the blade; in the bare model he stands and the centre is off)
-      cur.group.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(cur.group), size = box.getSize(new THREE.Vector3());
-      box.getCenter(look);
-      dist = (size.length() / 2) * 0.78 / Math.sin((cam.fov * Math.PI) / 360);
-      if (W < H) { const wide = Math.hypot(size.x, size.z) / 2, ty = Math.tan((cam.fov * Math.PI) / 360); dist = Math.max((size.y / 2) * 1.2, (wide * (size.y > wide * 1.6 ? 0.8 : 0.95) * H) / W) / ty + wide * 0.35; } // a tall picture: the width decides for vehicles, the height for men
-      if (m.k === 'site') { const wide = Math.hypot(size.x, size.z) / 2, ty = Math.tan((cam.fov * Math.PI) / 360); dist = Math.max(((size.y / 2) * 0.93 + wide * 0.34) / ty, (wide * H) / W / ty) + wide * 0.55; look.y -= wide * 0.07; } // a building fills the picture and stays inside while it turns
-      if (m.k === 'worker' && W < H) { look.x *= 0.45; dist *= 0.68; } // the man fills the tall picture, the rock may run out of it
+      // the picture is measured once per model and size: every point of it in the poses of its movement, at every angle of the turn
+      const shape = `${W}x${H}`; cur.frames ??= new Map();
+      if (!cur.frames.has(shape)) {
+        if (!cur.rings) {
+          const now = performance.now(); cur.pose(now); cur.group.updateMatrixWorld(true);
+          const mid = new THREE.Box3().setFromObject(cur.group).getCenter(new THREE.Vector3()); cur.axis = mid; cur.rings = [];
+          for (let i = 0; i < (curMoves || m.k === 'worker' ? 20 : 1); i++) { if (curMoves) for (const o of cur.men) { o.mv = 30; o.dist = i * 4.3; } cur.pose(now + i * 143); cur.group.updateMatrixWorld(true); cur.rings.push(...slim(ringsOf(cur.group, mid.x, mid.z))); } // 20 moments of a walk: every phase of a step
+          if (curMoves) for (const o of cur.men) o.dist = 0;
+        }
+        const ty = Math.tan((cam.fov * Math.PI) / 360); cur.frames.set(shape, frameOf(cur.rings, TILT, ty, ty * cam.aspect));
+      }
+      const fr = cur.frames.get(shape); look.set(cur.axis.x, fr.y, cur.axis.z); dist = fr.dist;
+      cam.near = dist / 50; cam.far = dist * 4; cam.updateProjectionMatrix(); // a large yard building stood behind the far end and was not drawn at all
       if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(draw); }
       return true;
     },
@@ -261,7 +275,7 @@ export function createCardModel(opts = {}) {
       if (!m) return '';
       const o = x ? { group: x.o, men: [] } : cardUnit(m, 0.75, fac, level), view = new THREE.PerspectiveCamera(26, pw / ph, 0.01, 50), mid = new THREE.Vector3(), one = new THREE.Scene();
       one.add(new THREE.HemisphereLight('#fff1d6', '#4a3418', 1.6));
-      const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, o.group);
+      const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.set(-3, 6, 4); one.add(sun, bareModel(o.group));
       if (UNITS[m.k]?.s > 0) for (const u of o.men) { u.mv = 30; u.dist = 8; }
       if (!x) o.pose(1000);
       o.group.updateMatrixWorld(true);

@@ -282,6 +282,7 @@ export function canStand(map, city, k, x, y) {
 export function mapStrike(f, team, key, x, y) {
   const b = f.b;
   for (const k of ['strikeAt', 'gunAt', 'nukeAt', 'empAt']) b[k] = b[k].map((v, i) => (i === team ? -1e9 : v));
+  if (b.tacAt?.[key]) b.tacAt = { ...b.tacAt, [key]: b.tacAt[key].map((v, i) => (i === team ? -1e9 : v)) };
   b.money[team] = 9e9;
   return rtApply(b, team, key === 'gunship' ? { type: key } : { type: key, x: Math.round(x), y: Math.round(y) });
 }

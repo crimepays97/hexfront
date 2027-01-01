@@ -2,7 +2,7 @@
 // situation.js draws with these weights: a card that could do nothing has weight 0 and never comes up; who is far behind gets a card of the group COMEBACK for sure.
 import { UNITS, armorOf } from "./sim.js";
 import { cityBox } from "./city.js";
-import { cardPrice, TIER, tacOpen } from "./rt-cards.js";
+import { cardPrice, TIER, tacOpen, TAC_KEYS } from "./rt-cards.js";
 
 /** Cards that help the side that is behind. They only come up as a side's own card, never on the shared places: the leader would profit as well. */
 export const COMEBACK = new Set(["einzug", "leih", "rache", "falle"]);
@@ -46,7 +46,7 @@ export function worth(b, t, k, s) {
     case "grab": return m.n ? 0.4 + (1 - held) * 0.8 : 0;
     case "red": return m.houses || e.houses ? 0.3 + held + lead : 0;
     case "bounty": return e.heavy > 0 ? 0.5 + Math.min(1, e.heavy / 400_000) : 0;
-    case "third": return (b.tactics?.[t] ? ["strike", "emp", "gunship", "nuke"].some((x) => !b.tactics[t].includes(x) && tacOpen(x, b.factions?.[t])) : false) ? 0.7 : 0;
+    case "third": return (b.tactics?.[t] ? TAC_KEYS.some((x) => !b.tactics[t].includes(x) && tacOpen(x, b.factions?.[t])) : false) ? 0.7 : 0;
     case "salvage": return m.wheels ? 0.3 + Math.min(1, m.wheels / 6) : 0;
     // those of 27.12.2026
     case "chef": return 0.7 + lead * 0.8; // giving up income for later suits the one who is not under pressure

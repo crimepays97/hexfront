@@ -1,5 +1,6 @@
 // tug-hud-pc.js - the surface of a match of "Tauziehen" on a PC (tug-hud-pc.css): the same plates and sheet as the Classic.
 // Only adds what the layout needs (the frame on top with pictures and names, the names on the tiles); every button stays the one of tug-hud.js.
+import { UI } from './ui-scale.js';
 const PC = '(hover:hover) and (pointer:fine) and (min-height:521px) and (min-width:900px)';
 
 export function createTugPc(el, root, M, { own, foe, name, art, fit }) {
@@ -21,7 +22,8 @@ export function createTugPc(el, root, M, { own, foe, name, art, fit }) {
   const apply = () => {
     const on = media.matches;
     el.classList.toggle('cu-tug', on); document.body.classList.toggle('cu-tug', on);
-    if (on) document.documentElement.style.setProperty('--cu-z', Math.min(1.6, innerWidth / 1600, innerHeight / 590).toFixed(3));
+    const z = Math.min(1.6, innerWidth / 1600, innerHeight / 590); // times the size the player chose; the bar fills the width already, so larger only where there is room
+    if (on) document.documentElement.style.setProperty('--cu-z', Math.max(Math.min(1, UI.k) * z, Math.min(UI.k * z, innerWidth / 1600, innerHeight / 590)).toFixed(3));
   };
   apply(); addEventListener('resize', apply);
   return {

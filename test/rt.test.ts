@@ -1,5 +1,5 @@
 // @ts-ignore no type file
-import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, UNITS, WEAPONS, armorOf, penOf } from "../public/sim.js";
+import { BODY, createBattle, DRIFT, hullRoom, jammed, MARCH_ADD, MAS, statsFor, stepBattle, STRIKE, UNITS, WEAPONS, armorOf, penOf } from "../public/sim.js";
 import { describe, expect, it, beforeAll, afterAll, onTestFinished } from "vitest";
 // @ts-ignore plain JS modules
 import { createRt as createMatch, workerPrice, townHolder, townValue, rtEntry, oilDemand, oilRate, rate, refund, RT, rtAdvance, rtApply, rtStep, tickIn, front, points, strength } from "../public/rt.js";
@@ -386,7 +386,7 @@ describe("clean-up", () => {
 });
 
 describe("air strike", () => {
-  it("costs money, hits only the enemy around the target after about five seconds", () => {
+  it("costs money, hits only the enemy around the target after STRIKE.from seconds", () => {
     const b = rt(12);
     b.money = [2_000_000, 0]; b.chips = [1e6, 1e6];
     rtApply(b, 0, { type: "queue", key: "ak", d: 1 });
@@ -397,7 +397,7 @@ describe("air strike", () => {
     own.x = foe.x = 3000; own.y = foe.y = 800; foe.cd = own.cd = 99;
     expect(rtApply(b, 0, { type: "strike", x: 3000, y: 800 })).toBeNull();
     expect(rtApply(b, 1, { type: "strike", x: 3000, y: 800 })).toBe("money");
-    run(b, 5.6);
+    for (let i = 0; i < (STRIKE.from + 0.1) * 60; i++) { own.x = foe.x = 3000; own.y = foe.y = 800; run(b, 1 / 60); } // held in place
     expect(foe.dead).toBe(true);
     expect(own.dead).toBe(false);
   });

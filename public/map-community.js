@@ -4,7 +4,8 @@ import { ASSETS, footOf } from './map-assets.js';
 import { cleanMap } from './map-data.js';
 import { CELL, cellOf } from './map-town.js';
 import { roadPath } from './road-line.js';
-import { metres } from './metres.js';
+import { POST } from './outpost.js';
+import { km2 } from './metres.js';
 import { mapTop, loadMap, VOSTOK, mapOf } from './maps/list.js';
 import { createRt } from './rt.js';
 import { goalOf, HOUSE } from './houses.js';
@@ -13,9 +14,9 @@ import { postGift, postIcon, postName } from './post-mark.js';
 import { mapArt } from './map-loading.js';
 
 const T = {
-  de: { find: 'Karte oder Ersteller suchen', none: 'Nichts gefunden.', by: (n) => `von ${n}`, anon: 'unbekannt', who: 'Ersteller', size: 'Größe', plays: 'Gespielt', houses: 'Häuser', units: 'Einheiten', date: 'Veröffentlicht', goal: 'Punkte zum Sieg', give: 'Gebäude mit Bonus', worth: 'Häuser und Punkte', every: (n) => (n === 1 ? '1 Punkt' : `${n} Punkte`) + ` je ${HOUSE.every} s`, kinds: ['Kleine Häuser', 'Große Häuser', 'Industrie'],
+  de: { find: 'Karte oder Ersteller suchen', none: 'Nichts gefunden.', by: (n) => `von ${n}`, anon: 'unbekannt', who: 'Ersteller', size: 'Größe', plays: 'Gespielt', houses: 'Häuser', units: 'Einheiten', date: 'Veröffentlicht', goal: 'Punkte zum Sieg', give: 'Bonus', worth: `Punkte je Haus, alle ${HOUSE.every} s`, short: { bazaar: (v) => `${v} Preise`, shop: (v) => `${v} Preise`, factory: (v) => `${v} Fahrzeuge`, school: (v) => `${v} XP`, tower: () => `${Math.round(POST.towerShare * 100)} % Sicht`, mast: (v) => `${v} Sicht` }, every: (n) => (n === 1 ? '1 Punkt' : `${n} Punkte`) + ` je ${HOUSE.every} s`, kinds: ['Kleine Häuser', 'Große Häuser', 'Industrie'],
     rate: 'Bewertung', votes: (n) => (n === 1 ? '1 Stimme' : `${n} Stimmen`), noVotes: 'Noch keine Bewertung', star: (n) => `${n} von 5 Sternen`, login: 'Zum Bewerten anmelden', go: 'Diese Karte spielen', err: 'Die Karte konnte nicht geladen werden.', rateErr: 'Die Bewertung wurde nicht gespeichert.' },
-  en: { find: 'Search map or creator', none: 'Nothing found.', by: (n) => `by ${n}`, anon: 'unknown', who: 'Creator', size: 'Size', plays: 'Played', houses: 'Buildings', units: 'Units', date: 'Published', goal: 'Points to win', give: 'Buildings with a bonus', worth: 'Buildings and points', every: (n) => (n === 1 ? '1 point' : `${n} points`) + ` per ${HOUSE.every} s`, kinds: ['Small buildings', 'Large buildings', 'Industry'],
+  en: { find: 'Search map or creator', none: 'Nothing found.', by: (n) => `by ${n}`, anon: 'unknown', who: 'Creator', size: 'Size', plays: 'Played', houses: 'Buildings', units: 'Units', date: 'Published', goal: 'Points to win', give: 'Bonus', worth: `Points per building, every ${HOUSE.every} s`, short: { bazaar: (v) => `${v} prices`, shop: (v) => `${v} prices`, factory: (v) => `${v} vehicles`, school: (v) => `${v} XP`, tower: () => `${Math.round(POST.towerShare * 100)} % sight`, mast: (v) => `${v} sight` }, every: (n) => (n === 1 ? '1 point' : `${n} points`) + ` per ${HOUSE.every} s`, kinds: ['Small buildings', 'Large buildings', 'Industry'],
     rate: 'Rating', votes: (n) => (n === 1 ? '1 vote' : `${n} votes`), noVotes: 'No ratings yet', star: (n) => `${n} of 5 stars`, login: 'Sign in to rate', go: 'Play this map', err: 'The map could not be loaded.', rateErr: 'The rating was not saved.' },
 };
 const text = (lang) => T[lang] ?? T.en;
@@ -89,7 +90,9 @@ export function drawMap(canvas, map, width = 560, height = 320) {
 
 const numbers = (rows) => `<dl class="mc-stats">${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 const playKey = (t, id, label) => `<div class="mc-foot"><button type="button" class="st-c mc-go" data-map="${id}"${label ? ` data-label="${esc(label)}"` : ''}><span class="st-n">${t.go}</span></button></div>`;
-const box = (icon, name, n, what, value) => `<li>${icon ? `<i>${icon}</i>` : `<i class="mc-n">${n}</i>`}<b>${icon && n > 1 ? `${n} × ` : ''}${name}</b><span>${what}</span>${value ? `<em>${value}</em>` : ''}</li>`;
+/** One place with a bonus: its sign, what it gives, its name. The whole sentence is in the tooltip and for a screen reader. gift: [what, number] (boons.js, post-mark.js). */
+const box = (key, name, n, [what, value], t) => `<li title="${name}: ${what} ${value}"><i>${postIcon(key)}</i><em>${t.short[key]?.(value) ?? value}</em><b>${n > 1 ? `${n} × ` : ''}${name}</b></li>`;
+const HOUSE_SIGN = ['M4 12l8-7 8 7v8h-5v-5H9v5H4z', 'M5 3h14v18h-5v-4h-4v4H5zm3 3v2h2V6zm6 0v2h2V6zM8 11v2h2v-2zm6 0v2h2v-2z', 'M3 21V10l5 3v-3l5 3v-3l3 2V3h3l1 9v9z'];
 /** What a match on this map is about, read from the rules themselves (rt.js): the points to win, the houses by what they pay, the places with a bonus. map: undefined for the standard map. */
 export function mapFacts(map) {
   const b = createRt(1, { probe: true, alt: true, factions: ['aegis', 'krasny'], ...(map ? { map } : {}) }), bon = b.hz?.bon ?? [], pays = {}, gives = {};
@@ -97,11 +100,11 @@ export function mapFacts(map) {
   const posts = {}; for (const z of b.posts ?? []) posts[z.kind] = (posts[z.kind] ?? 0) + 1;
   return { w: b.w, h: b.ch, goal: goalOf(b), houses: b.hz?.mem.length ?? 0, pays, gives, posts };
 }
-/** The boxes under the picture: the buildings with a bonus, then the houses by what they pay. */
+/** Under the picture: a tile for each place with a bonus, then one line of houses by what they pay. Few words (Bene 01.01.2027): the sign says what it is, the number what it gives. */
 function boxes(f, t, lang) {
-  const list = (title, rows) => (rows.length ? `<h3>${title}</h3><ul class="mc-boxes">${rows.join('')}</ul>` : '');
-  return list(t.give, [...Object.entries(f.posts).map(([k, n]) => box(postIcon(k), postName(k, lang), n, ...postGift(k, lang))), ...Object.entries(f.gives).map(([k, n]) => box(postIcon(k), postName(k, lang), n, ...boonRow(k, lang)))])
-    + list(t.worth, Object.entries(f.pays).map(([v, n]) => box('', t.kinds[v - 1] ?? t.houses, n, t.every(+v), '')));
+  const list = (title, rows, cls) => (rows.length ? `<h3>${title}</h3><ul class="${cls}">${rows.join('')}</ul>` : '');
+  return list(t.give, [...Object.entries(f.posts).map(([k, n]) => box(k, postName(k, lang), n, postGift(k, lang), t)), ...Object.entries(f.gives).map(([k, n]) => box(k, postName(k, lang), n, boonRow(k, lang), t))], 'mc-gifts')
+    + list(t.worth, Object.entries(f.pays).map(([v, n]) => `<li title="${n} ${t.kinds[v - 1] ?? t.houses}: ${t.every(+v)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${HOUSE_SIGN[v - 1] ?? HOUSE_SIGN[0]}"/></svg><b>${n}</b><em>+${v}</em></li>`), 'mc-pays');
 }
 /** Fills the window of an official map: its picture from above, its numbers and its buildings. */
 export async function officialDetail(host, id, { lang, label = '' }) {
@@ -110,7 +113,7 @@ export async function officialDetail(host, id, { lang, label = '' }) {
   try {
     const f = mapFacts(id ? await loadMap(id) : undefined), num = (n) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
     if (!host.isConnected) return;
-    host.querySelector('.mc-stats').outerHTML = numbers([[t.size, `${metres(f.w, lang, true)} × ${metres(f.h, lang)}`], [t.houses, num(f.houses)], [t.goal, num(f.goal)]]);
+    host.querySelector('.mc-stats').outerHTML = numbers([[t.size, km2(f.w, f.h, lang)], [t.houses, num(f.houses)], [t.goal, num(f.goal)]]);
     host.querySelector('.mc-more').innerHTML = boxes(f, t, lang);
   } catch { /* the picture and the button are enough */ }
 }
@@ -127,7 +130,7 @@ export async function mapDetail(host, info, { lang, signedIn }) {
   let f = null; try { f = mapFacts(mapOf(`c:${info.id}`) ?? map); } catch (e) { /* a map the rules cannot take: the numbers of the list are enough */ }
   const photo = `c:${info.id}` === VOSTOK; // it comes with the game and has a real picture from above
   host.innerHTML = `${photo ? `<img class="mc-pic mc-top" src="${mapTop(VOSTOK)}" alt="" width="960" height="480">` : '<canvas class="mc-pic" aria-hidden="true"></canvas>'}
-    ${numbers([[t.who, esc(found.by || t.anon)], [t.size, `${metres(map.w, lang, true)} × ${metres(map.h, lang)}`], [t.plays, `${num(found.plays)}×`], [t.houses, num(f ? f.houses : map.items.filter((i) => ASSETS[i.a].col === 'house').length)], ...(f ? [[t.goal, num(f.goal)]] : []), ...(map.units.length ? [[t.units, num(map.units.length)]] : []), [t.date, new Date(found.at).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-US')]])}
+    ${numbers([[t.who, esc(found.by || t.anon)], [t.size, km2(map.w, map.h, lang)], [t.plays, `${num(found.plays)}×`], [t.houses, num(f ? f.houses : map.items.filter((i) => ASSETS[i.a].col === 'house').length)], ...(f ? [[t.goal, num(f.goal)]] : []), ...(map.units.length ? [[t.units, num(map.units.length)]] : []), [t.date, new Date(found.at).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-US')]])}
     <div class="mc-more">${f ? boxes(f, t, lang) : ''}</div>
     <div class="mc-rate" role="group" aria-label="${t.rate}"><span class="mc-stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" aria-label="${t.star(n)}"${signedIn ? '' : ' disabled'}>★</button>`).join('')}</span><span class="mc-avg" aria-live="polite"></span></div>
     ${signedIn ? '' : `<p class="mc-note">${t.login}</p>`}

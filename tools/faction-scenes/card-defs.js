@@ -38,7 +38,7 @@ const U = {
   'worker-aegis': { f: 'aegis', a: 0.7, do: 'none', from: 0 }, 'worker-krasny': { f: 'krasny', a: 0.7, do: 'none', from: 0 }, 'worker-freedom': { f: 'freedom', a: 0.7, do: 'none', from: 0 },
   uzi: man({ f: 'cartel', w: 'uzi0' }), smu: man({ f: 'cartel', do: 'run', mv: 175, n: 47, from: 0, a: 0.5, ex: { tg: 0, rc: 0 } }) /* runs, bills fly out of his bag */, erp: man({ f: 'cartel', do: 'money' }), sic: man({ f: 'cartel' }), fco: man({ f: 'cartel', do: 'snipe', a: 0.35 }), bos: man({ f: 'cartel', do: 'shot' }),
   nar: car({ f: 'cartel', up: 0.8, a: 0.4 }), bik: car({ f: 'cartel', do: 'none', a: 0.35, mv: 200 }), apc: car({ f: 'cartel', up: 0.8, wiki: { up: 0.6 } }), shm: tank({ f: 'cartel' }), hal: heli({ f: 'cartel' }),
-  ak: man({ f: 'aegis' }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
+  ak: man({ f: 'aegis', top: 0.18 }), gl: man({ f: 'aegis', do: 'lob' }), snp: man({ f: 'aegis', do: 'snipe', a: 0.35 }), jav: man({ f: 'aegis', do: 'rocket', rise: 1, top: 0.2 }), hmr: car({ f: 'aegis', up: 0.75 }), med: car({ f: 'aegis', do: 'heal', to: 0.74 }),
   mini: tank({ f: 'aegis', do: 'burst' }), kol: tank({ f: 'aegis' }), dro: heli({ f: 'aegis' }), mas: tank({ f: 'aegis', a: 1.1, to: 0.8, room: [0.02, 0.97] }), dar: { f: 'aegis', a: 0.55, do: 'cruise', add: 'cruise', dust: 1, to: 2.2, top: 0.07, ex: { er: 1, ms: 3 } }, bmb: { f: 'aegis', a: 0.75, do: 'bombs', air: 1, mv: 100 },
   flame: man({ f: 'krasny', do: 'flame', a: 0.4 }), rpg: man({ f: 'krasny', do: 'rocket' }), snk: man({ f: 'krasny', do: 'snipe', a: 0.35 }), eli: man({ f: 'krasny' }), rek: man({ f: 'krasny', w: 'rek0', two: 'rek1' }),
   tgr: car({ f: 'krasny', up: 0.75 }), btr: car({ f: 'krasny', up: 0.7 }), zar: tank({ f: 'krasny' }), bab: { f: 'krasny', a: 0.6, do: 'salvo', dust: 1 }, vos: heli({ f: 'krasny' }), lob: tank({ f: 'krasny', do: 'flame', big: 1, a: 0.7 }), vol: { f: 'krasny', a: 0.45, do: 'launch', dust: 1, wiki: { a: 1.3 }, ex: { er: 1 } },
@@ -180,12 +180,12 @@ const ship = (scene, m, size, p, yaw, bank, pitch = 0) => { const g = new THREE.
 const tac = (sky, fog, sun, hemi, fn, tint) => () => { const scene = A.base(sky, fog, 90, 1300, sun, V(-14, 24, 24), hemi), cam = A.camera(V(0, 4, 30), V(0, 4 - 30 * GOLD(26), 0), 26); A.ground(scene, { base: '#a58b58', dark: '#6f5a34', rough: 0, size: WIDE }); A.ridge(scene, -120, 12, sky[1][1], 200); fn(scene); return { scene, cam, grade: { tint, tintA: 0.14, bloom: 0.25, vig: 0.3, lift: 'brightness(1.12) contrast(1.1) saturate(1.12)' } }; };
 const block = (scene, x, z, s) => { for (let i = 0; i < 4; i++) A.box(scene, s * R(0.7, 1.2), s * R(0.7, 1.7), s, i % 2 ? '#c8a878' : '#a88860', x + (i - 1.5) * s * 1.1, 0, z + R(-1, 1)); };
 SCENES.strike = tac(DAY, '#d8c8a0', '#fff0d0', ['#ffffff', '#8a7450', 1.9], (s) => {
-  block(s, 2, -14, 3); const p = V(-1, 6.1, 6); ship(s, fineJet('#5d7f9e'), 9.6, p, -0.5, 0.45, -0.32);
+  block(s, 2, -14, 3); const p = V(-0.8, 5.1, 6); ship(s, fineJet('#5d7f9e'), 9.6, p, -0.5, 0.45, -0.32);
   for (const [x, y, z] of [[1.6, 3.4, 7], [3.2, 2.4, 6], [2.6, 4.2, 3]]) A.trail(s, p.clone().add(V(0.6, -0.4, 0.6)), V(x, y, z), { n: 18, r: 0.16, head: '#ffb84a' });
   A.boom(s, V(3.6, 0.6, -2), 1.5); A.boom(s, V(-1.4, 0.5, -6), 1.2); A.boom(s, V(6, 0.6, -9), 1.6);
 }, '#ffd9a0');
 SCENES.gunship = tac(NIGHT, '#33242a', '#ffe0c0', ['#d8c8c0', '#3a3034', 2.2], (s) => {
-  block(s, 1, -14, 3); const p = V(-0.8, 6.7, 4); ship(s, buildPlane('#8d98a6'), 12, p, 0.35, 0.35); const m = p.clone().add(V(0.2, -0.9, 1.4));
+  block(s, 1, -14, 3); const p = V(-0.6, 5.5, 4); ship(s, buildPlane('#8d98a6'), 10.5, p, 0.35, 0.35); const m = p.clone().add(V(0.2, -0.9, 1.4));
   A.sprite(s, A.glowTex, m, 3, '#ffcf80', 1); for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { const e = V(1.6 + k * 1.3, 0.4, -1 - k), t = (i + k * 0.3) / 9; A.tracer(s, m.clone().lerp(e, t), m.clone().lerp(e, Math.min(1, t + 0.07)), i % 3 ? '#ffc070' : '#ff7a44', 0.05); }
   for (let k = 0; k < 3; k++) A.boom(s, V(1.6 + k * 1.3, 0.4, -1 - k), 0.75 + k * 0.15);
 }, '#c89a70');

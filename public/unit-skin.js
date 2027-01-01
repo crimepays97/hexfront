@@ -143,3 +143,16 @@ export function skinCopy(from, to) {
   if (h) to.onBeforeCompile = h; if (k) to.customProgramCacheKey = k;
   return unitSkin(to, from.userData.usSoft);
 }
+const bares = new WeakMap();
+/** Everything under root in materials without the photos, for a canvas of its own (card-model.js): the photos live in the graphics memory of the big canvas only. In a small one they
+ *  were black, and every surface fell to about a third of its light (Bene 01.01.2027: "the lighting of the models in the info window is wrong"). The models of the field keep theirs. */
+export function bareModel(root) {
+  const bare = (m) => {
+    if (!skinned(m)) return m;
+    let c = bares.get(m);
+    if (!c) { c = new m.constructor().copy(m); c.userData = { ...m.userData }; delete c.userData.usk; delete c.userData.hqOn; const h = skinless(m), k = skinlessKey(m); if (h) c.onBeforeCompile = h; if (k) c.customProgramCacheKey = k; bares.set(m, c); }
+    return c;
+  };
+  root.traverse((o) => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(bare) : bare(o.material); });
+  return root;
+}

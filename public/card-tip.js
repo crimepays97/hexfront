@@ -11,6 +11,8 @@ import { statIcon, statTag } from './stat-icons.js';
 import { cardName, cardPrice, priceIn, chipPrice, unitChips, unitPrice, unitScrap, scrapPrice, REK, WIKI_CARDS } from './rt-cards.js';
 import { RADAR } from './radar.js';
 import { XP } from './xp.js';
+import { isTacNew } from './tac-new.js';
+import { tacNewRows, tacNewText } from './tac-new-text.js';
 import { fitExtras, fitFx, fitParts, modName, statName } from './fits.js';
 import { levelCost } from './type-levels.js';
 import { esc, num, priceK } from './hotbar.js';
@@ -117,7 +119,7 @@ const DESC = {
     rkt: 'Panzerfaust der Rebellen: fliegt fast gerade, trifft alles (auch Infanterie) und sprengt beim Einschlag in kleinem Umkreis. Deutlich weniger Schaden als der Javelin, dafür billiger.',
     mol: 'Wirft Brandflaschen: wenig Schaden beim Aufschlag, dann brennt die Fläche {secs} s lang ({dps} Leben je Sekunde). Nur Boden, trifft auch eigene Einheiten.',
     grb: 'Gräbt für die Rebellen Tunnel: ist ein eigener Tunneleingang in Reichweite, geht er unter die Erde und gräbt dort {dig} m pro Sekunde. Handfeuerwaffe, Reichweite wie der Hoodlum.',
-    tex: 'Ein Klick. Bis zu {max} Stück. Bis zur eigenen Stadtgrenze, aber nur hinter deinen Einheiten. Nach {build} s Bau kannst du ihn anklicken und als Spawn-Punkt wählen: alle neuen Einheiten erscheinen dann hier statt an deiner Basis. {hp} Leben, kann zerstört werden, läuft nie ab. Fällt der gewählte, nimmt der nächste fertige seinen Platz, sonst die Basis.',
+    tex: 'Bis zu {max} Stück, bis zur eigenen Stadtgrenze und nur hinter deinen Einheiten. Nach {build} s Bau anklicken und als Spawn-Punkt wählen: Neue Einheiten erscheinen dann hier. Fällt er, übernimmt der nächste fertige, sonst die Basis.',
     tun: 'Gräbt per 2 Klicks (Eingang → Ausgang) einen unsichtbaren Einweg-Tunnel für eigene Infanterie. Bis zum Durchbruch existiert nur der Eingang (100 LP) – fällt er vorher, stirbt der Gräber.',
     gue: 'Kampferfahrener Zivilist der Rebellen mit M2-Karabiner: ohne Uniform, aber mit viel Erfahrung.',
     pzf: 'Holt Hubschrauber vom Himmel.',
@@ -160,8 +162,8 @@ const DESC = {
     mg: 'Hält eine Linie: schnelles Dauerfeuer aus fester Stellung.',
     pak: 'Feste Panzerabwehr: stoppt Fahrzeuge und trifft auch Hubschrauber.',
     flak: 'Feste Luftabwehr: feuert nur auf Flugzeuge und Hubschrauber.',
-    bag: 'Ein Block auf dem 2,9-m-Raster, verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Ein Soldat geht dahinter in Deckung (Soldat anklicken, dann den Block): +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst den Block. Ohne Soldat dahinter zielt kein Gegner darauf, außer der Block versperrt ihm den Weg. Eigene Einheiten steigen darüber.',
-    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat geht dahinter in Deckung: +5,9 m Reichweite, 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Ohne Soldat dahinter zielt kein Gegner darauf, außer sie versperrt ihm den Weg.',
+    bag: 'Verbindet sich mit Nachbarn, MG, Panzerabwehr und Haubitze. Soldat anklicken, dann den Block: Er hat Deckung, +5,9 m Reichweite und 180° Schussfeld. Feuer von vorn trifft erst den Block. Leer greift ihn nur an, wem er den Weg versperrt.',
+    hes: 'Wie Sandsäcke, hält doppelt so viel aus. Ein Soldat dahinter hat Deckung, +5,9 m Reichweite und 180° Schussfeld. Feuer von vorn trifft erst die Bastion. Leer greift sie nur an, wem sie den Weg versperrt.',
     wire: 'Hält Infanterie auf: sie muss außen herumlaufen. Panzer überfahren und zerstören sie. Nie Ziel von Beschuss. Mit R drehen, 2,9 m Abstand zur nächsten.',
     camp: 'Schießt nicht. Eigene Einheiten in Reichweite sammeln sich hier, stellen sich nach Typ auf und halten die Stellung.',
   },
@@ -177,7 +179,7 @@ const DESC = {
     rkt: "The Rebels' Panzerfaust: flies almost straight, hits everything (infantry too) and bursts in a small radius. Far less damage than the Javelin, but cheaper.",
     mol: 'Throws fire bottles: little damage on impact, then the area burns for {secs} s ({dps} HP per second). Ground only, hurts your own units too.',
     grb: 'Digs tunnels for the Rebels: with an own tunnel entrance in range he goes underground and digs {dig} m per second. Sidearm, range of the Hoodlum.',
-    tex: 'One click. Up to {max}. Up to your own edge of the town, but only behind your units. After {build} s of building click it to choose it as the spawn point: every new unit then appears here instead of at your base. {hp} HP, can be destroyed, never expires. If the chosen one falls, the next finished one takes over, else the base.',
+    tex: 'Up to {max}, up to your own edge of the town and only behind your units. After {build} s of building click it and choose it as the spawn point: new units then appear here. If it falls, the next finished one takes over, else the base.',
     tun: 'Two clicks (entrance → exit) dig an invisible one-way tunnel for your own infantry. Until the breakthrough only the entrance exists (100 HP) – if it falls before that, the digger dies.',
     gue: "Battle-hardened civilian of the Rebels with an M2 carbine: no uniform, but plenty of experience.",
     pzf: 'Brings helicopters down.',
@@ -220,8 +222,8 @@ const DESC = {
     mg: 'Holds a line: rapid fire from a fixed position.',
     pak: 'Fixed anti-tank gun: stops vehicles and also hits helicopters.',
     flak: 'Fixed air defense: fires at planes and helicopters only.',
-    bag: 'One block on a grid of 2.9 m; joins up with its neighbours, MG, anti-tank gun and howitzer. One soldier takes cover behind it (click the soldier, then the block): +5.9 m range, 180° field of fire. Fire from the front hits the block first. With nobody behind it no enemy aims at it, unless it bars his way. Own units climb over it.',
-    hes: 'Like sandbags, but twice as tough. One soldier takes cover behind it: +5.9 m range, 180° field of fire. Fire from the front hits the bastion first. With nobody behind it no enemy aims at it, unless it bars his way.',
+    bag: 'Joins up with its neighbours, MG, anti-tank gun and howitzer. Click a soldier, then the block: cover, +5.9 m range, 180° field of fire. Fire from the front hits the block first. Empty, it is only attacked by those whose way it bars.',
+    hes: 'Like sandbags, but twice as tough. A soldier behind it has cover, +5.9 m range and a 180° field of fire. Fire from the front hits the bastion first. Empty, it is only attacked by those whose way it bars.',
     wire: 'Stops infantry: they must walk round it. Tanks drive over and flatten it. Never shot at. Turn with R, 2.9 m clear of the next.',
     camp: 'Does not shoot. Own units in range gather here, form up by type and hold the position.',
   },
@@ -269,6 +271,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   // the workshop (fits.js): the modules by name, and what no main number shows
   const fitCode = research.fit?.[key], fitRows = fitCode ? row(l === 'de' ? 'Werkstatt' : 'Workshop', Object.values(fitParts(key, fitCode)).map((id) => modName(id, l, key)).join(' · '), undefined, 'fit') + fitExtras(fitCode).map(([k, v]) => `<div class="ct-row" data-i="${k}"><span>${iconsOnly ? statTag(k, l, statName(k, l)) : statIcon(k) + esc(statName(k, l))}</span><b class="ct-up">${esc(v)}</b></div>`).join('') : '';
   const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
+  if (isTacNew(key)) { const q = tacNewRows(key, l); return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${esc(tacNewText(key, l))}</div>` + [...q.big, ...q.rest].map(([a, v]) => row(a, String(v))).join(''); }
   if (key === 'strike') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Eine Bombe je Ziel, trifft alles im Zielkreis. Im Classic markierst du zwei Ziele, die zweite Bombe fällt ${fmt(STRIKE.second, l)} s nach der ersten.` : `One bomb per target, hits everything in the target circle. In Classic you mark two targets, the second bomb falls ${fmt(STRIKE.second, l)} s after the first.`}</div>` + row(t.dmg, fmt(STRIKE.dmg, l), undefined, 'dmg', 'dmg') + splash;
   if (key === 'gunship') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Du steuerst ${GUNSHIP.secs} s lang ein Kampfflugzeug und siehst das ganze Feld von oben. ${RT.gunCool / 60} s Abklingzeit, jeder weitere Einsatz kostet ${Math.round((RT.tacGrow - 1) * 100)} % mehr.` : `You steer a gunship for ${GUNSHIP.secs} s and see the whole field from above. ${RT.gunCool / 60} s cooldown, every further use costs ${Math.round((RT.tacGrow - 1) * 100)} % more.`}</div>`;
   if (key === 'nuke') return `<div class="ct-name">${esc(cardName(key, l))}</div><div class="ct-note">${l === 'de' ? `Zerstört nach ${NUKE.delay} s alles im Umkreis von ${metres(NUKE.r, l)}, auch Eigenes. Die Druckwelle (${metres(NUKE.wave.r, l)}) trifft jede Einheit für ${NUKE.wave.dmg} Schaden. Nur einmal je Spiel.` : `After ${NUKE.delay} s it destroys everything within ${metres(NUKE.r, l)}, your own units too. The blast wave (${metres(NUKE.wave.r, l)}) hits every unit for ${NUKE.wave.dmg} damage. Only once per match.`}</div>`;
