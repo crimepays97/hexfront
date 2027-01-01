@@ -474,7 +474,8 @@ function dressWalls(k) {
     return m;
   } };
 }
-export function desertBarracks(k0, w, d, h, A, gap, fx) {
+/** `slot`: [y0, y1, draw(k, c)] - a stretch the row leaves free and what stands there (the checkpoint of the Comandante, vip.js); without it the row is whole. */
+export function desertBarracks(k0, w, d, h, A, gap, fx, slot = null) {
   const k = /[?&]oldworld=1/.test(typeof location !== 'undefined' ? location.search : '') ? k0 : dressWalls(k0); // ?oldworld=1 (development): the camp as it was
   const r = rng(77);
   k.box(0, 0, w + 44, d + 40, 0, 2, '#b89a6c'); // packed earth under everything
@@ -482,11 +483,13 @@ export function desertBarracks(k0, w, d, h, A, gap, fx) {
   k.box(w / 2 + 26, 0, 3, d + 40, 2, 0.8, A); // thin team stripe
   // one compound per 205 kit units of width: the two towers stay at the corners, the ones between repeat (a wider field gets more of them, each differently arranged by the random stream)
   const n = Math.max(COMPOUNDS.length, Math.round(d / 205)), order = [0, ...Array.from({ length: n - 2 }, (_, j) => 1 + (j % (COMPOUNDS.length - 2))), COMPOUNDS.length - 1];
-  const tot = order.reduce((a, i) => a + WEIGHTS[i], 0);
-  let y = -d / 2;
+  const tot = order.reduce((a, i) => a + WEIGHTS[i], 0), free = d - (slot ? slot[1] - slot[0] : 0);
+  let y = -d / 2, cut = -1, sum = 0;
+  if (slot) { cut = 0; while (cut < order.length && sum + WEIGHTS[order[cut]] / 2 < ((slot[0] + d / 2) / free) * tot) sum += WEIGHTS[order[cut++]]; } // the row is cut where it fits the two stretches best
   order.forEach((ci, i0) => {
     const fn = COMPOUNDS[ci], i = ci + (i0 >= COMPOUNDS.length ? 3 : 0);
-    const L = (WEIGHTS[ci] / tot) * d, yc = y + L / 2;
+    if (i0 === cut) y = slot[1];
+    const L = !slot ? (WEIGHTS[ci] / tot) * d : i0 < cut ? (WEIGHTS[ci] / sum) * (slot[0] + d / 2) : (WEIGHTS[ci] / (tot - sum)) * (d / 2 - slot[1]), yc = y + L / 2;
     const f = w / 2 + FRONT[ci], tone = EARTH[i % EARTH.length];
     k.box(FRONT[ci] * 0.5, yc, w + 6 + Math.abs(FRONT[ci]), L - 6, 2, 0.7, tone); // a ground patch of its own tone, shifted with the compound
     k.box(f - 10, yc + (r() - 0.5) * L * 0.2, 26 + r() * 20, 30 + r() * 30, 2.7, 0.4, '#9c8157'); // worn spot
@@ -495,4 +498,5 @@ export function desertBarracks(k0, w, d, h, A, gap, fx) {
     if (k !== k0) DETAIL[ci]?.(k0, { B: -w / 2 - 6, w, h, A, fx, f }, yc, L - 8); // the finer layer (not with ?oldworld=1)
     y += L;
   });
+  slot?.[2](k, { B: -w / 2 - 6, w, h, A, fx, f: w / 2 + 4 });
 }

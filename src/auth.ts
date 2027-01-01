@@ -125,7 +125,7 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
 
   // local test login, only with DISCORD_FAKE=1 in .dev.vars (never set in production)
   if (url.pathname === "/api/auth/fake" && request.method === "GET" && env.DISCORD_FAKE === "1" && env.SESSION_SECRET) {
-    const name = clean(url.searchParams.get("name"), 16) || "Tester";
+    const name = clean(url.searchParams.get("name"), 20) || "Tester";
     const user: SessionUser = { uid: "fake:" + name.toLowerCase(), name, avatar: null };
     await stats().upsertUser(user.uid, user.name, user.avatar);
     const token = await signSession(env.SESSION_SECRET, user);
@@ -166,7 +166,7 @@ export async function handleAuth(request: Request, env: Env, ver = 0): Promise<R
     if (!d.id || !/^\d{5,25}$/.test(d.id)) return new Response("Discord-Profil ungültig.", { status: 502 });
     const user: SessionUser = {
       uid: "d" + d.id,
-      name: clean(d.global_name || d.username, 16) || "Spieler",
+      name: clean(d.global_name || d.username, 20) || "Spieler",
       avatar: d.avatar && /^[a-z0-9_]+$/i.test(d.avatar) ? `https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png?size=64` : null,
     };
     await stats().upsertUser(user.uid, user.name, user.avatar);

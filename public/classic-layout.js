@@ -1,7 +1,5 @@
 // classic-layout.js - the default places of the panels in the new "Classic" (Bene 26.12.2026): the unit window is a fixed frame bottom left with the money above it,
 // the minimap stands bottom right above the order bar with the strategy bar on top. Places are in ui2.css (body.laycl), this file only sets the measures.
-// What the player moves or sizes himself is kept apart from the other modes (winmgr.js setProfile).
-import { setProfile } from './winmgr.js';
 import { UI } from './ui-scale.js';
 
 export const BOX = { w: 372, h: 330 }; // the unit window at size 1
@@ -37,7 +35,6 @@ export function classicLayout(want) {
   document.body.classList.toggle('cu', want && matchMedia('(hover:hover) and (pointer:fine) and (min-height:521px)').matches); // the new surface (classic-tokens.css): the Classic on a PC only
   if (want === on) return on;
   on = want; document.body.classList.toggle('laycl', on);
-  setProfile(on ? '@classic' : '', { 'u2:mini': [1, 1], 'u2:tmbar': [1, 1] });
   bar = document.getElementById('bars');
   if (on && bar && !document.getElementById('cuHelp')) { // "?" at the right end of the band: the help text, as the entry in the options
     const q = document.createElement('button'); q.id = 'cuHelp'; q.type = 'button'; q.textContent = '?'; q.title = document.documentElement.lang === 'en' ? 'Help' : 'Hilfe'; q.setAttribute('aria-label', q.title);

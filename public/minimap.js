@@ -3,7 +3,6 @@
 import { cur } from './cursor.js';
 import { FH, FW, halfAt } from './field-view.js';
 import { RT } from './rt.js';
-import { sizable } from './winmgr.js';
 
 const W = 232, H = 103, K = 2; // CSS size of the drawing and the pixel ratio of the canvas
 let el = null, cv = null, g = null, last = 0, fogCv = null, fogAt0 = 0;
@@ -55,7 +54,6 @@ export function createMinimap() {
   const lb = document.createElement('span'); lb.className = 'lb'; strip.append(lb);
   w.append(cv); el.append(w, strip);
   (document.getElementById('hud') || document.body).append(el);
-  sizable(el, { hud: true, ox: 0, oy: 1 }, 'u2:mini');
   return el;
 }
 

@@ -32,7 +32,7 @@ export function modelOf(key) {
 function cardUnit(m, turn, fac = null, level = 1, foe = false) { // fac: an emplacement in this faction's look, level: its upgrade, foe: in the enemy's colour
   if (m.k === 'worker') return buildWorkerShow(fac);
   if (m.k === 'site') return buildSite(m.w, fac, level, foe, true);
-  const one = (w) => buildUnit(m.k, foe, false, true, w + (MANNED.has(m.k) ? (level > 1 ? `L${level}` : '') + (fac ? `@${fac} nomen` : '@none') : level > 1 ? `~${level}` : ''));
+  const one = (w) => buildUnit(m.k, foe, false, true, w + (MANNED.has(m.k) ? (level > 1 ? `L${level}` : '') + (fac ? `@${fac} nomen` : '@none') : m.k === 'bun' && fac ? `@${fac}` /* the hideout of this faction's VIP (vip.js) */ : level > 1 ? `~${level}` : ''));
   if (!m.squad) { const o = one(m.w); return { ...o, pose: (now, lk = 0, st = 0, ex) => poseUnit(o, { t: m.k, ang: 0, ta: 0, rc: 0, lk, st, ...ex }, now), men: [o] }; }
   const group = new THREE.Group(), men = m.squad.map(one);
   poseUnit(men[0], { t: m.k, ang: 0, ta: 0, rc: 0 }, 1000);

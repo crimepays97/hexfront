@@ -204,6 +204,29 @@ const CARTEL_IN = [
 
 export const MORE = { aegis: { list: AEGIS, inter: AEGIS_IN }, krasny: { list: KRASNY, inter: KRASNY_IN }, cartel: { list: CARTEL, inter: CARTEL_IN } };
 
+const CHECK = { // the checkpoint of each faction: wall, trim, roof, guard (who he is), sign
+  aegis: { wall: '#8b8d86', trim: '#5d605a', roof: '#6d6f52', guard: 'tf', boom: '#d9d6c8' },
+  krasny: { wall: '#8a8378', trim: '#7a2a26', roof: '#4c4a46', guard: 'eli', boom: '#e0d8c8' },
+  freedom: { wall: '#9c7b50', trim: '#6a4a2c', roof: '#8a5a3a', guard: 'gue', boom: '#c9b78e' },
+};
+/** Half the width of the opening in the front row through which a VIP of the other factions drives out (vip.js, estate.js roadOf). */
+export const CHECK_HALF = 92;
+/** A plain checkpoint at that opening: two blocks of wall, a guard hut, the barrier standing open. Looks by the AI. */
+export function checkGate(k, c, y, fac) {
+  const S = CHECK[fac], x = c.f - 16;
+  for (const s of [-1, 1]) {
+    k.box(x, y + s * 66, 24, 44, 2, 26, S.wall); k.box(x, y + s * 66, 27, 46, 28, 4, S.trim); k.box(x + 12.4, y + s * 66, 0.8, 30, 10, 9, c.A);
+    k.box(x, y + s * 42, 12, 8, 2, 44, S.trim); k.box(x, y + s * 42, 14, 10, 46, 3, S.wall); k.cyl(x, y + s * 42, 2.4, 49, 5, '#ffd58a'); c.fx.blink(x, y + s * 42, 55, '#ffb050', s + 2);
+    for (let i = 0; i < 3; i++) k.box(x + 34, y + s * (40 + i * 13), 9, 11, 2, 9 - i, i % 2 ? '#b8b2a2' : S.trim); // blocks beside the road
+    c.fx.flag(x, y + s * 84, 92, 26, 16, -Math.PI / 2, s); post(k, x, y + s * 84, 2, 92, '#4a4f50', 1);
+  }
+  const hx = x - 34, hy = y + 62; // the hut behind the wall
+  k.box(hx, hy, 30, 30, 2, 34, S.wall); k.box(hx, hy, 38, 38, 36, 4, S.roof); k.box(hx, hy - 15.2, 18, 0.8, 16, 13, '#2a3a42'); k.box(hx + 15.2, hy, 0.8, 18, 16, 13, '#2a3a42'); k.box(hx - 15.2, hy, 0.8, 12, 2, 26, S.trim);
+  for (let i = 0; i < 7; i++) k.box(x - 12, y + 36, 3, 3.4, 12 + i * 11, 11, i % 2 ? '#b5322a' : S.boom); // the barrier, up
+  k.box(x - 12, y + 36, 8, 8, 2, 12, '#3a3d3c');
+  man(k, S.guard, x + 20, y + 50, 0.2); man(k, S.guard, x - 30, y - 52, -0.3);
+}
+
 /** The Cartel boss's gate in the front row, where his country road leaves the base (estate.js). `y` = the middle of the opening; the two
  *  wrought-iron leaves themselves move and are drawn by base-life.js. */
 export function bossGate(k, c, y) {

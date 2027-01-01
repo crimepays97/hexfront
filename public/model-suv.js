@@ -8,6 +8,7 @@ import { collector, pivotGroup } from './model-tank.js';
 import { solid } from './model-parts.js';
 import * as K from './model-kit.js';
 import { PERF } from './perf.js';
+import { buildVipCar, hasCar, poseVipCar } from './model-vip-cars.js';
 
 const PAINT = '#0d0f14', PAINT_L = '#262c39', CHROME = '#c9ced4', CHROME_D = '#8c939b', GLASS = '#11171d', TRIM = '#060607', INSIDE = '#2a2522';
 const LED = '#f2f0e4', RED = '#9c1f18', RUB = '#141415', LEATHER = '#4a3529', PLATE = '#d9d6c8';
@@ -144,7 +145,8 @@ function drawWheel(p, s) {
   K.boltRing(p, 0, s * 2.95, 0, 0.82, 5, s, CHROME_D, 0.16);
 }
 
-export function buildSuv({ g, mat, S, sh }) {
+export function buildSuv({ g, mat, S, sh, look }) {
+  if (hasCar(look)) return buildVipCar({ g, mat, S, sh, look }); // the other factions' VIPs have cars of their own
   S *= 0.95; // smaller (Bene 18.12.2026; was 1.1)
   solid(g, mat, S, 0, 'bsv-body', sh, (p) => drawBody(p, sh));
   K.detail(g, mat, S, 0, 'bsv-detail', sh, (p) => {
@@ -174,8 +176,9 @@ export function buildSuv({ g, mat, S, sh }) {
 }
 
 /** The doors swing open once the car is empty (they got out) and stay open. */
-export function poseSuv(d, u, t) {
-  const n = d.suv, dt = n.lt ? Math.min(0.1, (t - n.lt) / 1000) : 0;
+export function poseSuv(d, u, t, m) {
+  const n = d.suv; if (n.riders) poseVipCar(n, u, t, m?.mv);
+  const dt = n.lt ? Math.min(0.1, (t - n.lt) / 1000) : 0;
   n.lt = t;
   n.o += ((u.empty ? 1 : 0) - n.o) * (1 - Math.exp(-dt * 4));
   for (const dr of n.doors) dr.G.rotation.y = dr.s * (dr.rear ? 1.05 : 1.2) * n.o;

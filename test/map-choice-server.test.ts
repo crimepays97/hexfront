@@ -99,7 +99,7 @@ describe("map choice", () => {
     expect((await w.json("/api/maps")).maps).toEqual([{ id, name: "Oase", by: "", w: 6000, h: 4000, at: expect.any(Number) }]);
     expect((await w.json(`/api/maps/${id}`)).map).toEqual(map);
     expect((await w.call("/api/maps/aaaaaaaaaa")).status).toBe(404);
-    for (const bad of ["{", { name: "", by: "", map }, { name: "x".repeat(41), by: "", map }, { name: "x", by: "y".repeat(17), map }, { name: "x", by: "", map: { ...map, w: 99999 } }, { name: "x", by: "", map: { ...map, units: Array(301).fill({}) } }])
+    for (const bad of ["{", { name: "", by: "", map }, { name: "x".repeat(41), by: "", map }, { name: "x", by: "y".repeat(21), map }, { name: "x", by: "", map: { ...map, w: 99999 } }, { name: "x", by: "", map: { ...map, units: Array(301).fill({}) } }])
       expect((await post(bad)).status).toBe(400);
     expect((await post("x".repeat(600_001))).status).toBe(413);
     expect((await post({ name: "x", by: "", map }, "https://evil.test")).status).toBe(403);

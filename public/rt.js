@@ -7,7 +7,7 @@ import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP,
 import { facMods } from "./factions.js";
 import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
 import { cityBox, cityFreeNear, makeCity } from "./city.js";
-import { HOUSE, goalOf, bossCarStep, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow, houseSecs } from "./houses.js";
+import { HOUSE, goalOf, bossCarStep, bossGain, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow, houseSecs, halfOf } from "./houses.js";
 import { bonusHouses, boonCash, boonOil, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity, areaAt, coarse } from "./map-town.js";
 import { CLASSIC_V3 } from "./maps/classic-v3.js";
@@ -29,6 +29,7 @@ import { noteSum, SUM_TICKS } from "./tug-sum.js";
 import { noteRecap, RECAP_TICKS } from "./tug-recap.js";
 import { WALL, isWall, gridAt, canMan, leaveWall, wallIndex, postPairs } from "./wall.js";
 import { TUN, tunLen, tunPrice } from "./tunnel.js";
+import { hasVip, vipOf } from "./vip.js";
 import { DUO, HQ_AT, estatePts, laneSide, mark, own, playersOf, sideOf } from "./estate.js";
 import { buildBlock, CHEAP_WORKS, MAX_STUDY, orderKeys, studyCount, researchBlock, researchCost, researchTime, RESEARCH_BASE } from "./research-tree.js";
 import { ALT_CARDS, cardPrice, priceIn, chipPrice, needsJunta, FORT_CARDS, fortCards, fortOpen, placesOf, researchOpen, REK, TAC_KEYS, tacOpen, TIER, TIER_ALT, tierShut, UNIT_CARDS, unitOpen, unitChips, unitPrice, unitScrap } from "./rt-cards.js";
@@ -388,23 +389,25 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
     nest.card = "mgx";
     b.units.push(nest);
   }
-  if (b.hz.ids.length) for (const team of pl) if (b.factions[team] === "cartel") startBoss(b, team);
+  if (b.hz.ids.length) for (const team of pl) if (hasVip(b, team)) startBoss(b, team);
   if (opts.tug) tugSetup(b, opts.tug, seed); // the mode "Tauziehen" (tug.js): its own field, units, orders and steps
   return b;
 }
 
 /** The Cartel boss is no card any more (Bene 21.12.2026): he stands in his hacienda from the start of the match in front of his parked SUV, his five Elite Sicarios round him,
- *  and waits for the player's order to a house (`bossmove`, houses.js). He is the only unit the player commands. Once dead he never comes back. Neither he nor his gang ever run out. */
+ *  and waits for the player's order to a house (`bossmove`, houses.js). He is the only unit the player commands. Once dead he never comes back. Neither he nor his gang ever run out.
+ *  In the new "Classic" every faction has such a VIP (vip.js): the same rules, another man, other guards; `vf` on his car (and on his hideout, enterBoss) only says whose look it has. */
 function startBoss(b, team) {
-  const st = estatePts(team, b.w, b.ch, b.duo, homeMid(b, team))[0], side = sideOf(team), fwd = side === 0 ? 1 : -1;
+  const st = estatePts(team, b.w, b.ch, b.duo, homeMid(b, team), b.factions[team])[0], vip = vipOf(b.factions[team]), side = sideOf(team), fwd = side === 0 ? 1 : -1;
   const car = simUnit(b, { id: b.nid++, t: "bsv", ...mark(b, team), x: st.x, y: st.y, a: side === 0 ? 0 : Math.PI }, 0);
-  const boss = simUnit(b, { id: b.nid++, ...spawnOf("bos"), ...mark(b, team), x: st.x + fwd * 170, y: st.y }, 0);
+  const boss = simUnit(b, { id: b.nid++, ...spawnOf(vip.w), ...mark(b, team), x: st.x + fwd * 170, y: st.y }, 0);
   boss.card = "bos"; boss.wait = 1; boss.haz = 1; // haz: stands in the hacienda behind the end line, the field edge does not push him in
+  if (vip.w !== "bos") car.vf = b.factions[team];
   car.empty = true; car.bid = boss.id; car.left = 0; car.haz = 1;
   b.units.push(car, boss);
   for (let i = 0; i < BOSS.guards; i++) {
-    const g = simUnit(b, { id: b.nid++, ...spawnOf("sic"), ...mark(b, team), x: boss.x + 55 * Math.cos((i * 2 * Math.PI) / 5), y: boss.y + 55 * Math.sin((i * 2 * Math.PI) / 5) }, b.rng() * 0.5); // Elite Sicarios (Bene 19.12.2026): a Sicario like any other, but never run out, bound to the boss, gone with him; they stand on their five places round him from the first tick (guardSpot)
-    g.card = "sic"; g.esc = boss.id; g.esi = i; g.haz = 1;
+    const g = simUnit(b, { id: b.nid++, ...spawnOf(vip.guard), ...mark(b, team), x: boss.x + 55 * Math.cos((i * 2 * Math.PI) / 5), y: boss.y + 55 * Math.sin((i * 2 * Math.PI) / 5) }, b.rng() * 0.5); // Elite Sicarios (Bene 19.12.2026): a Sicario like any other, but never run out, bound to the boss, gone with him; they stand on their five places round him from the first tick (guardSpot)
+    g.card = vip.guard; g.esc = boss.id; g.esi = i; g.haz = 1;
     b.units.push(g);
   }
 }
@@ -1153,7 +1156,7 @@ export const SCORE = { thirds: [1, 1.5, 2], through: 10, bonus: 10 }; // bonus: 
 /** How far a unit has advanced from its own end of the field. */
 export const advance = (b, u) => (u.team === 0 ? u.x : b.w - u.x);
 /** Points of a unit: its tier; 0 for whatever does not count (emplacements, the dead, empty vehicles). */
-export const tierPoints = (u) => (mobile(u) ? u.tier ?? TIER[u.w || u.t] ?? (u.t === "sol" ? 1 : 0) : 0);
+export const tierPoints = (u) => (mobile(u) ? u.tier ?? TIER[WEAPONS[u.w]?.boss ? "bos" : u.w || u.t] ?? (u.t === "sol" ? 1 : 0) : 0);
 /** The balance of forces during the match: tier points of the living units per team. */
 export function points(b) {
   const p = [0, 0];
@@ -1238,8 +1241,10 @@ export function researchIncome(b, team) {
 // Classic Alternativ (research.spot, squad.js) pays 100 instead of 250, its research in the same proportion (140 instead of 350)
 export const extortPer = (b, team) => { const r = b.research?.[team]; return Math.round((r?.erpresserring ? 350 : EXT.rate) * (r?.spot ? EXT.alt : 1)); };
 export const baseIncome = (b, team) => (b.alt ? RT.altIncome[b.factions?.[team]] : undefined) ?? RT.income + (b.fac?.[team]?.income ?? 0);
-export const bossIncome = (b, team) => BOSS.income;
-export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (b.bonusOf[sideOf(team)] ? 1 + sitSquare(b, RT.bonus) : 1) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team) + boonCash(b, sideOf(team))); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const bossIncome = (b, team) => BOSS.income * bossGain(b, team);
+/** The share of income a side gets on top: the square, and in the new "Classic" more than half of the houses; both add up. */
+export const incomeMore = (b, side) => (b.bonusOf[side] ? sitSquare(b, RT.bonus) : 0) + (halfOf(b, side) ? RT.bonus : 0);
+export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (1 + incomeMore(b, sideOf(team))) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team) + boonCash(b, sideOf(team))); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -1390,14 +1395,14 @@ export function rtStep(b, ev = []) {
     ev.push({ k: "home", u }, { k: "through", team: u.team, pts: p, x: u.x, y: u.y });
   }
   if (koStep(b, ev)) return; // every house for 90 s: win by K.O. (ko.js)
-  // the first side to goalOf(b) points wins (both in the same tick: the higher); at the time limit the higher score wins; level: whose foremost ground unit is closer to the enemy end; level again: the higher combat strength, then team 0
+  // the first side to goalOf(b) points wins (both in the same tick: the higher); at the time limit (not in the new "Classic") the higher score wins; level: whose foremost ground unit is closer to the enemy end; level again: the higher combat strength, then team 0
   if (b.town[0] >= goalOf(b) || b.town[1] >= goalOf(b)) {
     b.winner = b.town[0] >= b.town[1] ? 0 : 1;
     b.over = true;
     ev.push({ k: "win", team: b.winner });
     return;
   }
-  if (b.tick >= RT.timeLimit && !b.sand) {
+  if (b.tick >= RT.timeLimit && !b.sand && !b.alt) { // the new "Classic" has no time limit (Bene 01.01.2027): points or K.O. end it
     if (b.town[0] !== b.town[1]) b.winner = b.town[0] > b.town[1] ? 0 : 1; // Bene 19.12.2026: the points (houses) alone crown the winner; strength is only looked at on a tie (and is calculated as before)
     else { const f = front(b), s = strength(b).total; b.winner = f[0] !== f[1] ? (f[0] > f[1] ? 0 : 1) : s[0] >= s[1] ? 0 : 1; }
     b.over = true;

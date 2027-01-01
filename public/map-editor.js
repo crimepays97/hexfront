@@ -23,7 +23,8 @@ import { createMapScene } from './map-view3d.js';
 import { GROUNDS, groundStroke } from './map-ground.js';
 import { groundThumb } from './ground-tex.js';
 import { AREA, cleanZone, areaRim, boxKnots, ringKnots } from './take-area.js';
-import { shapes, areaAt, turnPoint } from './map-town.js';
+import { shapes, pickable, areaAt, turnPoint } from './map-town.js';
+import { PICKS, NO_BOON, boonKey, boonRow } from './boons.js';
 import { POST } from './outpost.js';
 import { HOUSE } from './houses.js';
 import { PLACE, basesOf, cleanBases } from './base-place.js';
@@ -41,14 +42,14 @@ import { dressEditor } from './map-editor-look.js';
 const T = {
   de: { title: 'Map-Editor', map: 'Karte', close: 'Schließen', publish: 'Veröffentlichen', sending: 'Wird veröffentlicht …', published: 'Veröffentlicht: Die Karte steht jetzt unter „Community-Karten“.', pubLarge: 'Die Karte ist zu groß zum Veröffentlichen.', pubBad: 'Der Server nimmt diese Karte nicht an.', pubFail: 'Veröffentlichen ist fehlgeschlagen. Versuche es später noch einmal.', name: 'Name der Karte', w: 'Breite', h: 'Höhe', undo: 'Rückgängig (Strg+Z)', redo: 'Wiederholen (Strg+Y)', save: 'Speichern', load: 'Laden', fresh: 'Neu', grid: 'Raster (G)', area: 'Bereich', areaHint: 'Bereich: Fläche auf dem Boden ziehen, danach malt und löscht jeder Pinsel nur darin. Nochmal B oder Esc hebt ihn auf.', ruler: 'Lineal', rulerHint: 'Lineal: Punkt A anklicken, dann Punkt B', units: 'Einheiten', pick: 'Auswählen', erase: 'Radieren', size: 'Pinsel', edge: 'Kante', hard: 'Hart', soft: 'Weich', power: 'Deckkraft', wipeTex: 'Textur radieren', texTip: 'Textur wählen und auf die Karte malen. Tasten + und −: Pinselgröße · Rechtsklick: Textur wegnehmen. Texturen ändern nur das Aussehen.', floors: 'Stockwerke', team: 'Team', turn: 'Drehen (R)', other: 'Variante (V)', del: 'Löschen (Entf)',
     homeW: 'Basis: Breite', homeAt: 'Basis: Lage', homeStd: 'Volle Breite',
-    zone: 'Einnahmebereich', zStd: 'Standard', zRing: 'Kreis', zForm: 'Form', zRad: 'Radius', zTip: 'Knoten ziehen · Punkt auf einer Kante ziehen: neuer Knoten · Rechtsklick: Knoten entfernen',
+    boon: 'Bonus', boonStd: 'Standard', boonNo: 'Keiner', boons: { gHeal: 'Heilung', gCheap: 'Einheiten billiger', gVeh: 'Fahrzeuge billiger', gOil: 'Öl', gXp: 'XP', gCash: 'Geld' }, zone: 'Einnahmebereich', zStd: 'Standard', zRing: 'Kreis', zForm: 'Form', zRad: 'Radius', zTip: 'Knoten ziehen · Punkt auf einer Kante ziehen: neuer Knoten · Rechtsklick: Knoten entfernen',
     own: 'Eigene', ownPick: 'Bereich ziehen', ownName: 'Name der Gruppe', ownSave: 'Als Asset speichern', ownNone: 'Noch keine eigenen Assets.', ownNeed: 'Ziehe zuerst einen Bereich um die Gruppe.', ownUnnamed: 'Gib der Gruppe erst einen Namen.', ownEmpty: 'In diesem Bereich liegt nichts.', ownMany: `Höchstens ${STAMP.many} eigene Assets.`, ownSaved: 'Asset gespeichert', ownDel: 'Asset löschen', ownFull: 'Der Speicher des Browsers ist voll.',
     hLabel: 'Höhe', hUp: 'Heben', hDown: 'Senken', hSmooth: 'Glätten', hLevel: 'Ebnen', hRamp: 'Rampe', hShow: 'Steilheit zeigen',
     turnAt: 'Drehung', shape: 'Verlauf', cells: 'Raster', curve: 'Kurve', finish: 'Fertig', noRoom: 'Kein Platz.', allRes: 'Alle Forschungen', all: 'Alle', test: 'Testen', pause: 'Pause', go: 'Weiter', back: 'Zurück zum Bauen', speed: 'Tempo', tac: 'Taktik', tacHint: 'Karte wählen, dann auf das Ziel klicken.', saved: 'Gespeichert', unnamed: 'Gib der Karte erst einen Namen.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Vorlage', none: 'Noch keine Karten gespeichert.', export: 'Als Datei', import: 'Aus Datei', broken: 'Diese Datei ist keine Karte.', sure: 'Wirklich?', full: `Höchstens ${LIM.units} Einheiten und ${LIM.items} Objekte je Karte.`,
     need: 'Stelle zuerst für beide Teams Einheiten auf.', win: (n) => `Team ${n} gewinnt`, draw: 'Kein Sieger', after: (s) => `nach ${s} s`, unit: 'Einheit', alive: 'Überlebt', dmg: 'Schaden', kills: 'Abschüsse', quota: 'Der Speicher des Browsers ist voll. Sichere die Karte als Datei.', hint: 'Rechtsklick: löschen · Rechts ziehen: verschieben · Umschalt + rechts ziehen: drehen · Mausrad: Zoom · Umschalt: ohne Raster, beim Ziehen gerade Linie · Strg: bündig anheften', paused: 'angehalten' },
   en: { title: 'Map editor', map: 'Map', close: 'Close', publish: 'Publish', sending: 'Publishing …', published: 'Published: the map is now listed under “Community maps”.', pubLarge: 'The map is too large to publish.', pubBad: 'The server does not accept this map.', pubFail: 'Publishing failed. Try again later.', name: 'Name of the map', w: 'Width', h: 'Height', undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', save: 'Save', load: 'Load', fresh: 'New', grid: 'Grid (G)', area: 'Area', areaHint: 'Area: drag a rectangle on the ground, then every brush paints and erases only inside it. B again or Esc removes it.', ruler: 'Ruler', rulerHint: 'Ruler: click point A, then point B', units: 'Units', pick: 'Select', erase: 'Erase', size: 'Brush', edge: 'Edge', hard: 'Hard', soft: 'Soft', power: 'Strength', wipeTex: 'Erase texture', texTip: 'Pick a texture and paint it on the map. Keys + and −: brush size · Right click: take the texture away. Textures only change the look.', floors: 'Storeys', team: 'Team', turn: 'Turn (R)', other: 'Variant (V)', del: 'Delete (Del)',
     homeW: 'Base: width', homeAt: 'Base: position', homeStd: 'Full width',
-    zone: 'Capture area', zStd: 'Default', zRing: 'Circle', zForm: 'Shape', zRad: 'Radius', zTip: 'Drag a knot · drag a point on an edge: new knot · right click: remove a knot',
+    boon: 'Bonus', boonStd: 'Default', boonNo: 'None', boons: { gHeal: 'Healing', gCheap: 'Units cheaper', gVeh: 'Vehicles cheaper', gOil: 'Oil', gXp: 'XP', gCash: 'Money' }, zone: 'Capture area', zStd: 'Default', zRing: 'Circle', zForm: 'Shape', zRad: 'Radius', zTip: 'Drag a knot · drag a point on an edge: new knot · right click: remove a knot',
     own: 'Own', ownPick: 'Drag an area', ownName: 'Name of the group', ownSave: 'Save as asset', ownNone: 'No assets of your own yet.', ownNeed: 'Drag an area round the group first.', ownUnnamed: 'Give the group a name first.', ownEmpty: 'Nothing lies in this area.', ownMany: `At most ${STAMP.many} assets of your own.`, ownSaved: 'Asset saved', ownDel: 'Delete asset', ownFull: 'The storage of the browser is full.',
     hLabel: 'Height', hUp: 'Raise', hDown: 'Lower', hSmooth: 'Smooth', hLevel: 'Level', hRamp: 'Ramp', hShow: 'Show slopes',
     turnAt: 'Rotation', shape: 'Course', cells: 'Grid', curve: 'Curve', finish: 'Done', noRoom: 'No room.', allRes: 'All research', all: 'All', test: 'Test', pause: 'Pause', go: 'Resume', back: 'Back to building', speed: 'Speed', tac: 'Tactics', tacHint: 'Pick a card, then click the target.', saved: 'Saved', unnamed: 'Give the map a name first.', classic: 'Endless Spawn 20s', classicAlt: 'Classic', copy: 'Template', none: 'No maps saved yet.', export: 'To file', import: 'From file', broken: 'This file is not a map.', sure: 'Sure?', full: `At most ${LIM.units} units and ${LIM.items} objects per map.`,
@@ -146,6 +147,7 @@ export function openMapEditor(lang, done, test = false) {
       if (tool.t !== 'hgt' && (Object.values(LAYER_AT).includes(group) || tool.t === 'erase' || sel?.t === 'road')) h += sel?.t === 'road' || tool.t === 'curve' ? row(t.size, 'size', [1, 2, 3, 5].map((n) => [n, n * 100]), sel?.t === 'road' ? map.roads[sel.n].n : lanes()) : row(t.size, 'size', [1, 2, 3, 5, 10].map((n) => [n, n * 100]), opt.size); // a curved road has at most five lanes, a brush goes to 1000
       if (draft.length) h += `<div class="me-r">${btn('dropway', '✕', 'Esc')}</div>`;
       const tall = ASSETS[sel?.t === 'item' ? map.items[sel.n].a : tool.a]; if (tall?.floors) h += row(t.floors, 'fl', Array.from({ length: tall.floors - (tall.minFl ?? 1) + 1 }, (_, i) => (tall.minFl ?? 1) + i).map((n) => [n, n]), sel?.t === 'item' ? map.items[sel.n].fl : opt.fl);
+      const bi = zoneItem(); if (bi && pickable(ASSETS[bi.a])) { const std = usualBoon(bi), tip = (k) => boonRow(k, l).join(' '); h += row(t.boon, 'boon', [...(std ? [['std', t.boonStd, tip(std)]] : []), [NO_BOON, t.boonNo], ...PICKS.map((k) => [k, t.boons[k], tip(k)])], bi.boon ?? (std ? 'std' : NO_BOON)); } // what it gives its holder (boons.js)
       const zi = zoneItem(); if (zi) { const kind = zoneKind(zi); h += row(t.zone, 'zone', [['std', t.zStd], ['ring', t.zRing], ['form', t.zForm, t.zTip]], kind); if (kind === 'ring') h += `<div class="me-r me-sl"><span>${t.zRad}</span><input type="range" data-slide="zr" aria-label="${t.zRad}" min="${AREA.r[0]}" max="${AREA.r[1]}" step="10" value="${zi.zone.r}"><output>${metres(zi.zone.r, l)}</output></div>`; } // where the chosen building is taken (take-area.js)
       if (tool.t === 'stamp') h += `<div class="me-r">${btn('turn', t.turn)}${btn('dropstamp', t.ownDel)}</div>`;
       if (group === 'base') {
@@ -280,6 +282,8 @@ export function openMapEditor(lang, done, test = false) {
 
   // ---- the area in which a building is taken (Bene 31.12.2026, take-area.js): a circle or a shape with knots, for every building that is taken but no home ----
   const zoneItem = () => { const i = sel?.t === 'item' && !on ? map.items[sel.n] : null; return i && shapes(ASSETS[i.a]) ? i : null; };
+  /** The bonus a building gives when the map chooses none (hospital, bazaar, the buildings of the east). */
+  const usualBoon = (i) => boonKey(ASSETS[i.a]);
   const zoneKind = (i) => (i.zone?.p ? 'form' : i.zone ? 'ring' : 'std');
   /** The usual area of a building, as the shape its own one starts from. */
   const zoneStd = (i) => { const a = ASSETS[i.a]; return a.tower ? { r: POST.towerR } : { p: boxKnots(a.w / 2, a.h / 2, HOUSE.zone) }; };
@@ -381,7 +385,7 @@ export function openMapEditor(lang, done, test = false) {
   /** The map goes to the server, for everybody on the test system to play. */
   async function publish() {
     endWay(); const name = map.name.trim(); if (!name) { say(t.unnamed); $('.me-name').focus(); return; }
-    const b = $('[data-act=publish]'); let by = ''; try { by = (localStorage.getItem('wf_name') || '').trim().slice(0, 16); } catch { /* private */ }
+    const b = $('[data-act=publish]'); let by = ''; try { by = (localStorage.getItem('wf_name') || '').trim().slice(0, 20); } catch { /* private */ }
     b.disabled = true; say(t.sending);
     try {
       const r = await fetch('/api/maps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, by, map }) });
@@ -566,6 +570,10 @@ export function openMapEditor(lang, done, test = false) {
   const other = () => { if (!change((q) => { q.s = ASSETS[q.a].col === 'house' ? Math.floor(Math.random() * 1e6) : lookOf(q.a, q.s) + 1; })) variant++; if (last) hover(last); };
   const remove = () => { if (!sel || on) return; snap(); const list = { unit: 'units', item: 'items', road: 'roads' }[sel.t]; map[list].splice(sel.n, 1); const what = sel.t === 'road' ? 'land' : list; sel = null; after(what); mark(); options(); };
   function choose(name, v) {
+    if (name === 'boon') { // the bonus of the chosen building
+      const i = zoneItem(); if (!i) return; const want = v === 'std' || (v === NO_BOON && !usualBoon(i)) ? undefined : v; if (i.boon === want) return;
+      snap(); if (want) i.boon = want; else delete i.boon; after('units'); mark(); return options();
+    }
     if (name === 'zone') { // the area in which the chosen building is taken: its usual one, a circle, a shape
       const i = zoneItem(); if (!i || zoneKind(i) === v) return; snap(); const a = ASSETS[i.a];
       if (v === 'std') delete i.zone; else if (v === 'ring') i.zone = cleanZone({ r: a.tower ? POST.towerR : Math.round((Math.max(a.w, a.h) / 2 + HOUSE.zone) / 10) * 10 }); else i.zone = cleanZone({ p: i.zone?.r ? ringKnots(i.zone.r) : zoneStd(i).p ?? ringKnots(POST.towerR) });

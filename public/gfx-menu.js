@@ -4,11 +4,10 @@
 // game.js calls initGfxMenu(OPT, gfx, store) once from initOptions(); benchmark.js uses setLevel() to try the levels without storing them.
 import { PERF, HQ } from './perf.js';
 import { LEVELS } from './gfx-bench-logic.js';
-import { resetLayout, isMoved } from './winmgr.js';
 
 const TEXT = {
-  de: { title: 'Grafik', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Grafik-Stufe: Performance, Normal oder HQ (High Quality)', reset: 'UI zurücksetzen', resetTip: 'Alle Fenster und Leisten zurück an ihren Standardplatz und auf normale Größe' },
-  en: { title: 'Graphics', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Graphics level: Performance, Normal or HQ (high quality)', reset: 'Reset UI', resetTip: 'Put every window and bar back at its default place and size' },
+  de: { title: 'Grafik', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Grafik-Stufe: Performance, Normal oder HQ (High Quality)' },
+  en: { title: 'Graphics', perf: 'Performance', normal: 'Normal', hq: 'HQ', tip: 'Graphics level: Performance, Normal or HQ (high quality)' },
 };
 
 /** The language the same way start.js reads it (setLang() in game.js writes wf_lang before it sets <html lang>). */
@@ -18,7 +17,6 @@ export function gfxLang() {
 }
 export const gfxText = () => TEXT[gfxLang()];
 
-const RESET_IC = '<svg class="ui-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900 M4 4v5h5"/></svg>';
 /** Loads gfx-menu.css once (dropdown, benchmark button and the benchmark windows live in this one file). */
 export function loadGfxCss() {
   if (typeof document === 'undefined' || document.getElementById('gfxCss')) return;
@@ -57,17 +55,12 @@ export function initGfxMenu(OPT, gfx, store) {
   box.innerHTML = '<button id="gfxBtn" type="button" aria-haspopup="true" aria-expanded="false"></button><div id="gfxMenu" role="menu" hidden>' +
     LEVELS.map((k) => '<button type="button" role="menuitemradio" data-g="' + k + '"></button>').join('') + '</div>';
   host.appendChild(box);
-  const rb = document.createElement('button'); rb.id = 'uiResetBtn'; rb.type = 'button'; rb.onclick = () => resetLayout(); // next to the graphics menu (Ben 19.12.2026)
-  box.after(rb);
-  const mark = () => rb.classList.toggle('moved', isMoved()); // yellow as soon as something is not at its original place
-  addEventListener('hf-layout-change', mark); addEventListener('hf-layout-reset', mark); mark();
   const btn = box.querySelector('#gfxBtn'), menu = box.querySelector('#gfxMenu');
   const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   const paint = () => {
     const t = gfxText(), cur = currentLevel();
     btn.innerHTML = '<span class="gx-p">' + t.title + ': </span>' + t[cur];
     btn.title = t.tip;
-    const rb2 = document.getElementById('uiResetBtn'); if (rb2) { rb2.innerHTML = RESET_IC + t.reset; rb2.title = t.resetTip; rb2.setAttribute('aria-label', t.reset); }
     for (const b of menu.children) { const k = b.dataset.g; b.textContent = t[k]; const on = k === cur; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); }
   };
   btn.onclick = (e) => {

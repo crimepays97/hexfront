@@ -1,5 +1,7 @@
 # UI-Elemente in der Größe anpassen  (Datei: docs/features/ui-groesse.md)
 
+**Seit 01.01.2027 entfernt (Bene):** Die Griffe zum Verschieben und Vergrößern und der Knopf „UI zurücksetzen“ sind weg, früher gespeicherte Plätze und Größen gelten nicht mehr. Die Größe der Oberfläche stellt man in den Optionen ein (`public/ui-scale.js`). Gebäude- und Forschungsfenster lassen sich weiter an ihrer Titelzeile ziehen. Alles Folgende ist Geschichte.
+
 Wunsch, Bene (22.12.2026): „spieler erlauben, alle einzelnen UI-elemente im spiel durch click and drag größer oder kleiner zu machen und so auf seine bedürfnisse anzupassen“. Danach: „mach das ui-elemente ding bitte nochmal und beachte, dass ben neue regeln festgelegt hat“.
 
 ## Antworten

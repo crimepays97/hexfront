@@ -4,21 +4,15 @@ import { readFileSync } from 'node:fs';
 const src = (f: string) => readFileSync(`public/${f}`, 'utf8');
 
 describe('window manager (Ben 19.12.2026)', () => {
-  it('stores shifts per id under one key and offers a reset', () => {
+  it('remembers where a window was dragged to', () => {
     const w = src('winmgr.js');
     expect(w).toContain('hf-ui-layout-v1');
-    expect(w).toMatch(/export function resetLayout/);
     expect(w).toMatch(/export function draggable/);
   });
-  it('every movable panel is wired', () => {
+  it('only windows can be dragged; no grips for place and size, no reset button (Bene 01.01.2027)', () => {
     const g = src('game.js');
-    for (const id of ["'ywin'", "'rtree'", "id,'.hb-tick'"]) expect(g).toContain(id);
-    expect(src('console.js')).toContain("draggable(c, 'console'");
-  });
-  it('reset button sits next to the graphics menu', () => {
-    const m = src('gfx-menu.js');
-    expect(m).toContain('uiResetBtn');
-    expect(m).toContain('resetLayout');
+    for (const id of ["'ywin'", "'rtree'"]) expect(g).toContain(id);
+    for (const f of ['winmgr.js', 'game.js', 'console.js', 'minimap.js', 'tactic-bar.js', 'gfx-menu.js', 'ui2.css']) expect(src(f), f).not.toMatch(/sizable|ui-grip|uiGrip|uiResetBtn|--us\b/);
   });
   it('console is no longer tilted', () => {
     expect(src('console.css')).not.toContain('perspective(');

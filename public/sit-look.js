@@ -1,6 +1,6 @@
 // sit-look.js - reads the state of a match of the new "Classic" and says how much each situation card is worth to each side right now (Bene 27.12.2026). Pure rules, no random numbers.
 // situation.js draws with these weights: a card that could do nothing has weight 0 and never comes up; who is far behind gets a card of the group COMEBACK for sure.
-import { UNITS, armorOf } from "./sim.js";
+import { UNITS, WEAPONS, armorOf } from "./sim.js";
 import { cityBox } from "./city.js";
 import { cardPrice, TIER, tacOpen, TAC_KEYS } from "./rt-cards.js";
 
@@ -14,7 +14,7 @@ export const LOOK = {
   calm: 75, // seconds without a house changing hands: a stalemate
 };
 const clamp = (v, a, z) => Math.max(a, Math.min(z, v));
-export const foot = (u) => u.t === "sol" && u.w !== "bos";
+export const foot = (u) => u.t === "sol" && !WEAPONS[u.w]?.boss;
 export const wheels = (u) => { const d = UNITS[u.t]; return !!d.armor && !d.air && !d.bld && !d.immobile; };
 const alive = (u) => !u.dead && !u.home && !u.empty && !(u.cons > 0) && u.hp > 0;
 

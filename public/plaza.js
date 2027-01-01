@@ -1,6 +1,6 @@
 // plaza.js - Classic Alternativ (Bene 26.12.2026): the big square in the middle of the town, and the two houses that give a bonus. Pure rules.
 // The side that stands alone on the square takes it; more units take it faster. Units of both sides: contested, nothing moves. Taken, it is locked for a while;
-// its holder gets the income bonus (b.holder, b.bonusOf: instead of "who holds more houses"). Holding the hospital or the bazaar (like any house) gives that side a bonus.
+// its holder gets an income bonus (b.holder, b.bonusOf); more than half of the houses pays one too (halfOf in houses.js), both add up. Holding the hospital or the bazaar (like any house) gives that side a bonus.
 import { DT } from "./sim.js";
 import { taker } from "./houses.js";
 import { playersOf } from "./estate.js";

@@ -7,7 +7,6 @@ import * as INS from './instruments3d.js';
 import { drawLedInt } from './instruments.js';
 import { uiKey, onChange, ui } from './colors.js';
 import { skin } from './skin.js';
-import { draggable, sizable, sizeOf } from './winmgr.js';
 import { FACTIONS, logoSvg } from './factions.js';
 import { ui2Sync, ui2Active } from './ui2.js';
 import { uiIcon, uiIconImage } from './ui-icons.js';
@@ -26,7 +25,7 @@ let sig = new WeakMap();
 let GEO = 1, geoAt = 0, geoScreen = null;
 const WID = new WeakMap(), watched = new WeakSet();
 const RO = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { GEO++; }) : null;
-if (typeof addEventListener === 'function') for (const ev of ['resize', 'hf-layout-change']) addEventListener(ev, () => { GEO++; });
+if (typeof addEventListener === 'function') addEventListener('resize', () => { GEO++; });
 const watch = (e) => { if (RO && e && !watched.has(e)) { watched.add(e); RO.observe(e); } };
 function widthOf(cv) {
   if (!RO) return cv.offsetWidth;
@@ -54,7 +53,7 @@ export const hasFaces = () => typeof INS.drawMoneyFace === 'function';
 
 /** Draws onto a canvas whose CSS size is its layout size: backing store = CSS size * device pixel ratio * layout scale, logical size lw x lh. */
 function paint(canvas, lw, lh, fn) {
-  const r = Math.min(3, (window.devicePixelRatio || 1) * scale * Math.max(1, ui2Active() ? sizeOf('console') : 1)); // sharper when the player made it bigger
+  const r = Math.min(3, (window.devicePixelRatio || 1) * scale);
   const bw = Math.max(1, Math.round(canvas.offsetWidth * r)), bh = Math.max(1, Math.round(canvas.offsetHeight * r));
   if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
   const g = canvas.getContext('2d');
@@ -150,7 +149,6 @@ export function layout() {
 
 export function mount() {
   const c = document.getElementById('console');
-  if (!c.dataset.drag) { c.dataset.drag = '1'; draggable(c, 'console', '.c-head'); sizable(c, { hud: true, ox: 0, oy: 1 }); addEventListener('hf-layout-change', () => { sig = new WeakMap(); redraw(); }); } // the resources can be moved like the other panels (Ben 19.12.2026)
   c.innerHTML = '<div class="cpanel" id="cMain"><div class="hb-tick c-head"><span class="hb-tl">' + (document.documentElement.lang === 'en' ? 'Resources' : 'Ressourcen') + '</span></div><div id="cStat">' +
     '<div id="tick" data-mode="idle"><i id="wheel" aria-hidden="true"></i><div id="tickT"></div></div></div>' +
     '<div id="oilbox"><div class="rbox"><div class="cu-t" id="cuOil"><i></i><b></b></div><canvas id="oilCv" role="img"></canvas><div class="rinc" id="oilInc"></div><button type="button" class="rqs" id="oilQs" data-res="oil"></button></div><div class="rbox"><div class="cu-t" id="cuChip"><i></i><b></b></div><canvas id="chipCv" role="img"></canvas><div class="rinc" id="chipInc"></div><button type="button" class="rqs" id="chipQs" data-res="chip"></button></div><div class="rbox" id="shardBox" hidden><div class="cu-t" id="cuShard"><i></i><b></b></div><canvas id="shardCv" role="img"></canvas><div class="rinc" id="shardInc"></div></div></div>' +
@@ -168,7 +166,6 @@ export function mount() {
     '<div class="sc-houses" id="scHouses" hidden><b class="me" id="scHMe"></b><div class="sc-hbar"><i class="me" id="scHBMe"></i><i class="none" id="scHBNone"></i><i class="foe" id="scHBFoe"></i></div><b class="foe" id="scHFoe"></b></div>' +
     '<div class="sc-clock"><div id="scTick" role="timer" hidden><i id="scTickFill"></i></div><span id="scTickT"></span><div id="scTime" role="timer"></div></div><div id="koT" role="timer" hidden></div>'; // the 20 s ticker: the houses are paid at every tick
   (document.getElementById('hud') || document.body).append(score);
-  sizable(score, { ox: 0.5, oy: 0 }, 'u2:score'); // the player can make it bigger or smaller; it stays at the top centre, there is no move grip (Bene 23.12.2026)
   c.addEventListener('click', (e) => { const rb = ui2Active() && e.target.closest('.rbox'); if (rb && !e.target.closest('.rqs')) { const bt = rb.querySelector('.rqs'); if (bt && !bt.disabled && !bt.hidden) bt.click(); return; } const q = e.target.closest('.rqs'); if (q && !q.disabled) window.dispatchEvent(new CustomEvent('hf-quicksell', { detail: q.dataset.res })); });
   // oil and microchips sit in the same panel as the money (the row `#oilbox` above it), smaller
   window.addEventListener('resize', layout);
@@ -288,7 +285,7 @@ export function update(rt) {
     setText('scTickT', tk.secs + ' s'); tip(st, tk.text);
   }
   lastTickFrac = tk.frac;
-  const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', t.bonus); b.title = t.bonusTip;
+  const b = document.getElementById('incBonus'); b.hidden = !inc.bonus; setText('incBonus', inc.sign ?? t.bonus); b.title = inc.tip ?? t.bonusTip;
   const it = document.getElementById('incT'); it.hidden = inc.value === null;
   setText('incT', inc.value === null ? '' : (inc.value < 0 ? '− ' : '+ ') + Math.abs(inc.value).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE') + ' $/s'); it.classList.toggle('neg', inc.value < 0); it.title = t.incomeAria;  cuText(inc);
   const sa = (id, label, v) => { const e = document.getElementById(id); const a = label + ' ' + v; if (e && e.getAttribute('aria-label') !== a) e.setAttribute('aria-label', a); };

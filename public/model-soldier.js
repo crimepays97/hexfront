@@ -14,6 +14,8 @@ import { hasRole, roleOf, TF_HOLD, TF_GUNS, TF_EXTRA, TF_BACK, tfMesh, tfPelvis,
 import './model-krasny.js'; // adds the soldiers of Krasny Vektor to those parts
 import './model-cartel.js'; // and the men of La Familia
 import './model-worker.js'; // the workers of the yard
+import './model-vip.js'; // the VIPs of the other factions (vip.js)
+import { VIP_W } from './vip.js';
 import './model-freedom.js'; // and the fighters of Nunca Voltar
 
 const BLACK = '#17191a', DARK = '#2a2e30', STEEL = '#4a5257', OLIVE = '#4a5238', TAN = '#8a7a58', SKIN = '#c9a07e', GLASS = '#1d3a46', ORANGE = '#ff9b3d', RED = '#d32f2f';
@@ -1144,7 +1146,7 @@ export function buildSoldier({ g, mat, S, sh, armed, weapon, grip, general }) { 
   const fit = /#([a-z.]+)/.exec(weapon || '')?.[1] ?? ''; if (fit) weapon = weapon.replace(/#[a-z.]+/, ''); // '#long.heavy': the modules of the workshop (fits.js, model-fit.js)
   const lv = +(/~(\d)/.exec(weapon || '')?.[1] ?? 1); if (lv > 1) weapon = weapon.replace(/~\d/, ''); // '~2', '~3': a unit of level II or III (model-level.js)
   const rk = weapon && weapon.startsWith('rek') ? (+weapon.slice(3) || 0) % REKS.length : -1, rek = general || (rk >= 0 ? REKS[rk] : null); // 'rek0'..'rek3': a recruit of Krasny Vektor, the Hoodlum's weapon in another outfit
-  const key = rek ? (general ? 'uzi' : 'ak') : weapon && weapon !== 'tf' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
+  const key = rek ? (general ? 'uzi' : 'ak') : VIP_W.has(weapon) ? 'bos' /* every VIP moves and holds his pistol like the Cartel boss, dressed by his own role */ : weapon && weapon !== 'tf' ? Object.keys(GUNS).find((k) => weapon.startsWith(k)) || 'ak' : '';
   const tf = weapon === 'tf' ? 'crew' : rk >= 0 ? `rek${rk}` : weapon === 'uzi' && !general ? `uzi${hoodRoll()}` : !general && key && hasRole(weapon) ? weapon : !general && key && hasRole(key) ? key : null; // weapon itself first: a picture may dress its own variant ('sic19') // the detailed soldiers have their own parts (model-tf.js and the faction files), on the same joints
   const ride = key === 'gur', che = key === 'gue' || key === 'rsn' || key === 'rkt' || key === 'mol' || ride, dig = key === 'grb', eli = key === 'eli', smu = key === 'smu' ? 'smu' : key === 'erp' ? 'erp' : key === 'bos' ? 'bos' : key === 'sic' ? 'sic' : false, smuC = smu === 'sic' ? SIC_JACKET : smu === 'erp' ? ERP_JACKET : smu === 'bos' ? BOSS_SUIT : SMU_COAT, smuP = smu === 'sic' ? SIC_PANTS : smu === 'erp' ? ERP_PANTS : smu === 'bos' ? BOSS_PANTS : SMU_PANTS, agt = key === 'agt', ama = key === 'ama', gang = key === 'uzi' || dig || agt || smu, gun = armed && key ? GUNS[key] : null, H = gun ? (tf ? TF_HOLD[tf] : HOLD[key]) : null;
   const rig = new THREE.Group(); g.add(rig); // the whole jointed body in one group, so that it can be swapped for one baked mesh far from the camera

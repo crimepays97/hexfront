@@ -208,11 +208,8 @@ body:has(.mapload:not([hidden])) #countdown{z-index:130} /* the countdown of the
 @media (prefers-reduced-motion:reduce){.mapload i::after{animation-duration:3s}}
 @keyframes ldslide{0%{background-position:-60% 0}100%{background-position:160% 0}}
 
-/* ---- windows (Ben 19.12.2026): the four bars can be dragged by their header (winmgr.js); the tiers are always open and are plain rows ---- */
-#hotbar .hb-tick,#fortbar .hb-tick,#tacbar .hb-tick,#yardbar .hb-tick{cursor:grab;height:22px;padding-bottom:2px}
-#hotbar .hb-tick::before,#fortbar .hb-tick::before,#tacbar .hb-tick::before,#yardbar .hb-tick::before{content:'';flex:none;width:16px;height:10px;opacity:.55;background:radial-gradient(circle,currentColor 1.1px,transparent 1.5px) 0 0/5px 5px}
-#hotbar.dragging,#fortbar.dragging,#tacbar.dragging,#yardbar.dragging,#hotbar.dragging .hb-tick,#fortbar.dragging .hb-tick,#tacbar.dragging .hb-tick,#yardbar.dragging .hb-tick{cursor:grabbing}
-#hotbar.dragging,#fortbar.dragging,#tacbar.dragging,#yardbar.dragging,#console.dragging{z-index:34;box-shadow:0 12px 28px rgba(0,0,0,.55)}
+/* ---- windows (Ben 19.12.2026): the tiers are always open and are plain rows ---- */
+#hotbar .hb-tick,#fortbar .hb-tick,#tacbar .hb-tick,#yardbar .hb-tick{height:22px;padding-bottom:2px}
 #bars #hotbar .hb-cards{gap:0}
 #bars #hotbar .hb-tier{min-height:0;padding:4px 0;border-top:1px solid rgba(138,116,64,.38)}
 #bars #hotbar .hb-tier:first-child{border-top:0;padding-top:0}
@@ -242,8 +239,6 @@ body:has(.mapload:not([hidden])) #countdown{z-index:130} /* the countdown of the
 
 /* resources get the same head as the bars; the reset button turns yellow once anything has been moved */
 #console .c-head::before{content:'';flex:none;align-self:center;width:15px;height:10px;opacity:.55;color:var(--k-dim,#b9a67c);background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 0 0/5px 5px}
-#console.dragging .c-head{cursor:grabbing}
-html:root body #tools #uiResetBtn.moved{color:#1d1306 !important;background:linear-gradient(180deg,#ffd75a,#e0a91f) !important;border-color:#ffe9a8 !important}
 /* the dots sat about 2 px below the middle of the letters (the letters' middle lies above the middle of their line box): lift them */
 #hotbar .hb-tick::before,#fortbar .hb-tick::before,#tacbar .hb-tick::before,#yardbar .hb-tick::before,#console .c-head::before,
 #ywh .ywin .tw-head::before,#ywh .ywin .yw-head::before,#rtree .rv-head::before{position:relative;top:-2px}

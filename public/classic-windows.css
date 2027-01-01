@@ -44,9 +44,9 @@ html:root body.cu #optwin header{background:var(--cu-plate);border-bottom:1px so
 html:root body.cu #optwin :is(h2,h3,em){color:var(--cu-ink)}
 html:root body.cu #optwin .ow-tabs{gap:8px;padding:10px 14px;border-bottom:1px solid var(--cuw-line)}
 html:root body.cu #optwin .ow-body{background:var(--cu-plate);margin:12px 14px 14px;border:1px solid var(--cu-edge);border-radius:13px}
-html:root body.cu #optwin :is(.ow-x,.ow-tabs button,.ow-btn,#uiResetBtn,#optDev button,#colReset,#gfxMenu button,#langMenu button,.km-facs button,.km-trash,.km-cat){color:var(--cu-ink);background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow)}
+html:root body.cu #optwin :is(.ow-x,.ow-tabs button,.ow-btn,#optDev button,#colReset,#gfxMenu button,#langMenu button,.km-facs button,.km-trash,.km-cat){color:var(--cu-ink);background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:13px;box-shadow:var(--cu-shadow)}
 html:root body.cu #optwin :is(.ow-tabs button[aria-selected="true"],#gfxMenu button.sel,#langMenu button.sel,.km-facs button[aria-pressed="true"],.km-cat.on){background:var(--cu-head);color:var(--cu-head-ink);border-color:var(--cu-select);box-shadow:0 0 0 3px var(--cu-select)}
-html:root body.cu #optwin :is(.ow-x,.ow-btn,#uiResetBtn,#optDev button,#colReset,.ow-tabs button:not([aria-selected="true"]),.km-trash):hover{color:var(--cu-ink);background:var(--cu-plate);border-color:var(--cu-select)}
+html:root body.cu #optwin :is(.ow-x,.ow-btn,#optDev button,#colReset,.ow-tabs button:not([aria-selected="true"]),.km-trash):hover{color:var(--cu-ink);background:var(--cu-plate);border-color:var(--cu-select)}
 html:root body.cu #optwin :is(.ow-row,#colPop){border-color:var(--cuw-line)}
 html:root body.cu #optwin :is(input[type=range],input[type=checkbox]){accent-color:var(--cu-head)}
 html:root body.cu #optwin :is(select,.km-pre input){color:var(--cu-ink);background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:9px}
@@ -76,7 +76,8 @@ html:root body.cu #studydone :is(b,span){color:var(--cu-ink)}
 html:root body.cu #studydone small{color:var(--cuw-good)}
 html:root body.cu #studydone .res-art{background-color:#15140f;border-radius:9px}
 html:root body.cu #studydone .res-static{display:none}
-html:root body.cu #alerts .al{overflow:hidden}
+html:root body.cu #alerts#alerts .al{overflow:hidden;background:var(--cu-plate);color:var(--cu-ink);border-radius:13px;box-shadow:var(--cu-shadow)} /* #alerts twice: console.css does the same, without it the dark plate stayed under the dark letters */
+html:root body.cu #alerts#alerts .al:hover{filter:brightness(1.06)}
 html:root body.cu #alerts .al :is(b,span,small,em){color:var(--cu-ink);text-shadow:none}
 html:root body.cu .sitdock{color:var(--cu-ink)}
 html:root body.cu .sitdock .sd :is(b,span,small,em,div){color:var(--cu-ink);text-shadow:none}

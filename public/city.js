@@ -282,11 +282,12 @@ export function boxesOf(b, c) {
 
 /** A blast hurts every standing house it reaches; a house that runs out of HP falls (the picture reads `dieTick`). */
 /** wave: the blast wave of the atom bomb; the house then falls away from it (c.wv = the direction, looks only). */
-export function cityBlast(b, x, y, reach, dm, ev, wave) {
+/** spare: a Set of buildings this blast does not touch. */
+export function cityBlast(b, x, y, reach, dm, ev, wave, spare) {
   if (!b.city) return;
   let hit = null; // the boxes of a building already hurt by this blast: it has one health (V817)
   for (const c of b.city) {
-    if (c.dead || (c.part && hit?.includes(c))) continue;
+    if (c.dead || spare?.has(c) || (c.part && hit?.includes(c))) continue;
     const [dx, dy] = c.cs === undefined ? [Math.max(Math.abs(x - c.x) - c.hw, 0), Math.max(Math.abs(y - c.y) - c.hh, 0)] : gaps(c, x, y);
     if (dx * dx + dy * dy > reach * reach) continue;
     if (wave) c.wv = Math.atan2(c.y - y, c.x - x);

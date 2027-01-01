@@ -20,7 +20,7 @@ describe("the buildings in words", () => {
   });
   it("opens every building in the show room", () => { for (const k of SITE_KEYS) { expect(isSite(k)).toBe(true); expect(stageable(k)).toBe(true); } expect(isSite("kol")).toBe(false); });
   it("every building that can be taken has its model, its bonus and the time it takes, in both languages; every bonus house is among them", () => {
-    for (const k of Object.keys(BOONS)) expect(TOWN_SITES, k).toContain(k);
+    for (const k of Object.keys(BOONS)) if (!(BOONS as any)[k].pick) expect(TOWN_SITES, k).toContain(k); // (pick: what the map editor can give to any building)
     for (const k of TOWN_SITES) for (const l of ["de", "en"]) {
       const x = siteText(k, null, l, 1); expect(ASSETS[townAsset(k)], k).toBeTruthy(); expect(JSON.stringify(x), k).not.toMatch(/undefined|NaN/);
       expect(x.rows.length).toBe(2); expect(x.rows[1][1]).toMatch(/^\d+ s$/);

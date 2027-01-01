@@ -5,6 +5,7 @@ import { ALT_RES } from './squad.js';
 import { statIcon } from './stat-icons.js';
 import { yardText } from './yard.js';
 import { facMods } from './factions.js';
+import { VIP_W } from './vip.js';
 import { buildTip, cardTip, statRank, fortPrice, levelSwitch, unitLevels, levelMark, levelNote } from './card-tip.js';
 import { RT, TACTICS, workerPrice } from './rt.js';
 import { FORT_KINDS } from './sim.js';
@@ -28,7 +29,7 @@ function statsHtml(key, tip, t, lang, level, fac, fit = '') { // level: 1 to 3 f
      lab = (r) => r.querySelector('span').textContent, val = (r) => r.querySelector('b').textContent,
      bOf = (r) => { const q = r.querySelector('b'); return q.classList.contains('ct-up') ? `<b class="ct-up">${q.innerHTML.replace(/<i class="ct-base">(.*?)<\/i>/, '<em>$1</em>')}</b>` : `<b>${val(r)}</b>`; }; // a changed number yellow, what it was in brackets
   const up = level > 1 && !unit ? fortPrice(key, level) : null;
-  return (level ? levelSwitch(level, lang, unitLevels(key)) : '') + `<div class="sg-pr">${key === 'bos' ? `<b>${t.boss}</b>` : up ? `<b>+${n(up.up)} $</b><span>${t.total} ${n(up.total)} $</span>` : `<b>${n(unit ? unitPrice(key, homeOf(key, fac), { ...ALT_RES, ul: { [key]: level || 1 }, ...(fit ? { fit: { [key]: fit } } : {}) }) : priceIn(key, true))} $</b>${fit && unit ? `<em>(${n(unitPrice(key, homeOf(key, fac), { ...ALT_RES, ul: { [key]: level || 1 } }))} $)</em>` : ''}`}${chips ? `<span title="${t.chips}">${statIcon('chips', 18)}${n(chips)}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>${level > 1 && unit ? `<p class="lv-note">${levelNote(level, lang, key, homeOf(key, fac))}</p>` : ''}`
+  return (level ? levelSwitch(level, lang, unitLevels(key)) : '') + `<div class="sg-pr">${VIP_W.has(key) ? `<b>${t.boss}</b>` : up ? `<b>+${n(up.up)} $</b><span>${t.total} ${n(up.total)} $</span>` : `<b>${n(unit ? unitPrice(key, homeOf(key, fac), { ...ALT_RES, ul: { [key]: level || 1 }, ...(fit ? { fit: { [key]: fit } } : {}) }) : priceIn(key, true))} $</b>${fit && unit ? `<em>(${n(unitPrice(key, homeOf(key, fac), { ...ALT_RES, ul: { [key]: level || 1 } }))} $)</em>` : ''}`}${chips ? `<span title="${t.chips}">${statIcon('chips', 18)}${n(chips)}</span>` : ''}${scrap ? `<span>${statIcon('scrap', 18)}${n(scrap)} ${t.scrap}</span>` : ''}</div>${level > 1 && unit ? `<p class="lv-note">${levelNote(level, lang, key, homeOf(key, fac))}</p>` : ''}`
     + big.map((r, i) => `<div class="sg-r">${statIcon(r.dataset.i, 26)}<span>${lab(r)}</span>${bOf(r)}<i style="--v:${(statRank(key, r.dataset.s, level || 1, fit) * 100).toFixed(1)}%;--d:${fit ? 0 : i * 60}ms"></i></div>`).join('')
     + `<div class="sg-m">${rest.map((r) => `<div>${r.dataset.i ? statIcon(r.dataset.i, 17) : ''}<span>${lab(r)}</span>${bOf(r)}</div>`).join('')}</div><small>${t.best}</small>`;
 }

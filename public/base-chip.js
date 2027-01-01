@@ -1,6 +1,8 @@
 // base-chip.js - the chip factory of the base yard: a clean-room plant in the desert (docs/packages/welt-stilsprache.md).
 // Main hall with panelled walls and a glazed sawtooth roof, loading dock with roller gates, office annex with a glazed entrance,
 // roof fans and ducts, cooling towers with steam, exhaust stacks, a tank farm with a pipe bridge, a transformer cage, a fence.
+// Levels (Bene 01.01.2027, design by the AI), each on top of the one before: 2 a second clean-room wing on the road side, 3 that wing two
+// storeys taller with a dish and nitrogen columns, 4 a glazed wafer tower over the hall with a wafer disc on top.
 // Operation: a forklift shuttles crates from a stack to the dock, the roller gate opens and closes, a beacon turns above it.
 // Units: kit units of the site (x towards the barracks, y sideways, z up); the pad top is at Z. All heights below are relative to Z.
 import * as THREE from 'three';
@@ -79,6 +81,7 @@ export function buildChip({ P, g, A, tm, lv, S, mat, fx, machine }) {
   // ---------- sawtooth roof with glazed faces ----------
   const roofZ = Z + HH + 0.6;
   for (let i = 0; i < 4; i++) {
+    if (lv >= 4 && (i === 1 || i === 2)) continue; // the wafer tower stands there
     const x0 = -64 + i * 24;
     P.profile([[x0, roofZ], [x0 + 24, roofZ], [x0 + 24, roofZ + 15], [x0, roofZ + 3]], -38, 20, i % 2 ? K.ROOF : K.ROOF2);
     P.box(x0 + 24.4, -9, 0.8, 58, roofZ + 3, 12, K.GLASS_L);            // glazed face
@@ -98,6 +101,57 @@ export function buildChip({ P, g, A, tm, lv, S, mat, fx, machine }) {
   for (const x of [-56, -34, -10, 14, 36]) { bx(x, 27, 2, 6, 58.6, 4.8, K.STEEL_D); }
   tb([-62, 27, 65], [-62, 27, 71], 3.4, 3.4, K.STEEL, 6);                      // duct end cap, turned up
   bx(-60, 46, 8, 7, 58.6, 5, K.STEEL_D); bx(-60, 46, 6, 5, 63.6, 0.6, K.STEEL);
+
+  // ---------- level 2: a second clean-room wing on the road side; level 3: two storeys more on it ----------
+  if (lv >= 2) {
+    const wx = 75, wy = 22, wl = 54, ww = 60, top = lv >= 3 ? 82 : 40;
+    bx(wx, wy, wl + 3, ww + 3, 0, 4, K.CONC);
+    bv(wx, wy, wl, ww, 0, top, K.WALL, 1.2);
+    for (let z = 14; z < top - 10; z += 28) { // a window band round every storey, with mullions on the road face
+      bx(wx, wy, wl + 0.8, ww + 0.8, z, 12, K.GLASS_L);
+      for (let j = -2; j <= 2; j++) bx(wx + wl / 2 + 0.6, wy + j * 12, 0.8, 1.4, z, 12, K.STEEL_D);
+      bx(wx, wy, wl + 2, ww + 2, z + 12, 1.4, K.CONC_L);
+    }
+    band(wx, wy, wl, ww, top - 3, 6);
+    bx(wx, wy, wl - 2, ww - 2, top, 0.6, K.ROOF);
+    for (const y of [wy - 15, wy + 15]) { bv(wx - 8, y, 18, 18, top, 8, K.STEEL, 1); bx(wx - 8, y, 13, 13, top + 8, 0.8, K.STEEL_D); fx.rotor(wx - 8, y, Z + top + 9.5, 11, 16, 'cross'); }
+    tb([46, wy, 46], [48, wy, 30], 3, 3, K.STEEL, 8); // duct from the hall into the wing
+  }
+  if (lv >= 3) {
+    // a satellite dish on the wing and two tall nitrogen columns in front of it
+    tb([90, 22, 82], [90, 22, 96], 2, 2, K.STEEL_D, 8);
+    tb([90, 22, 96], [96, 22, 103], 3, 17, K.TANK2, 14);
+    tb([96, 22, 103], [102, 22, 109], 0.7, 0.7, K.DARK, 6);
+    for (const y of [56, 70]) {
+      dc(94, y, 0, 5, 8.5, K.CONC, 10);
+      tb([94, y, 5], [94, y, 96], 6.4, 6.4, '#e6e4dc', 12);
+      tb([94, y, 96], [94, y, 102], 6.4, 2, '#e6e4dc', 12);
+      for (const z of [30, 74]) tb([94, y, z], [94, y, z + 5], 6.8, 6.8, A, 12);
+      for (let z = 12; z < 92; z += 16) tb([94, y, z], [94, y, z + 1.4], 6.7, 6.7, K.STEEL, 12); // frost rings
+    }
+    tb([94, 56, 20], [94, 70, 20], 1.4, 1.4, K.PIPE, 8);
+    tb([94, 56, 20], [80, 50, 20], 1.4, 1.4, K.PIPE, 8);
+    fx.blink(94, 70, Z + 106, '#ff3b2a', 1.1);
+  }
+  // ---------- level 4: the wafer tower over the middle of the hall ----------
+  if (lv >= 4) {
+    const tx = -16, ty = -9, w = 46, base = HH + 0.6;
+    bv(tx, ty, w + 8, w + 14, base, 10, K.CONC, 1.4);
+    bv(tx, ty, w, w + 6, base + 10, 88, K.GLASS, 2);
+    for (let z = base + 22; z < base + 96; z += 14) bx(tx, ty, w + 1.6, w + 7.6, z, 1.6, K.STEEL);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) bx(tx + sx * w / 2, ty + sy * (w + 6) / 2, 4, 4, base + 10, 90, K.CONC_L);
+    for (const sy of [-1, 1]) bx(tx, ty + sy * ((w + 6) / 2 + 0.6), 7, 1, base + 14, 80, '#8fd8ee'); // a lit seam up each side face
+    band(tx, ty, w, w + 6, base + 95, 8);
+    bx(tx, ty, w - 4, w + 2, base + 103, 1, K.ROOF);
+    // the wafer: a wide silver disc with a gold die pattern, on a short column
+    dc(tx, ty, base + 104, 8, 7, K.STEEL_D, 10);
+    dc(tx, ty, base + 112, 4, 27, '#c6d3da', 28);
+    dc(tx, ty, base + 116, 0.6, 22, '#7c93a8', 28);
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.abs(i) + Math.abs(j) < 4) bx(tx + i * 7.4, ty + j * 7.4, 5.6, 5.6, base + 116.6, 0.8, (i + j) % 2 ? K.BRASS : K.AMBER);
+    tb([tx, ty, base + 117], [tx, ty, base + 140], 0.9, 0.5, K.STEEL, 6);
+    fx.blink(tx, ty, Z + base + 142, '#6fd6ff', 0.6);
+    for (const sy of [-1, 1]) fx.blink(tx + w / 2, ty + sy * (w + 6) / 2, Z + base + 106, '#ff3b2a', sy > 0 ? 0 : 1.6);
+  }
 
   // ---------- loading dock on the +y side ----------
   bv(-26, 65, 50, 14, 0, 9, K.CONC, 1);                                         // platform

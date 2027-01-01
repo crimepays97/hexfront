@@ -166,6 +166,9 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - Alle 20 s bringt ein gehaltenes kleines Haus 1 Punkt, ein großes (ab 3 Stockwerken, oder Innenstadt/Sondergebäude einer offiziellen Karte) 2, Industrie 3 (`houseValue`, `HOUSE.value` in `houses.js`).
 - Zielpunktzahl eines Matches: Werte aller Häuser auf dem Feld mal 40, auf 500 gerundet (`houseTarget`, `b.goal`, `goalOf`). `HOUSE.target`/`targetAlt`/`targetDuo` gelten nur noch für Matches ohne Häuser.
 - Der Häuser-Bonus (über 50 % / 80 %), der Einkommens-Bonus und das K.O. zählen weiter die Anzahl Häuser.
+- **Im neuen Classic gibt es den Häuser-Bonus auf Punkte nicht mehr (Bene 01.01.2027):** Häuser zahlen immer mit Faktor 1 (`h.mult` in `houses.js`), nur Lagekarten (`sitPay`) ändern ihn. Nicht wieder einbauen. Die anderen Modi behalten ihn.
+- **Einkommen im neuen Classic (Bene 01.01.2027):** über die Hälfte aller Häuser gibt +10 % Einkommen (`halfOf` in `houses.js`; vorher: mehr Häuser als der Gegner), auf Karten mit Stadtplatz dieser seine +10 % dazu; beide addieren sich (Addieren von der KI gewählt). Abfrage immer über `incomeMore` in `rt.js`, nicht `bonusOf`.
+- **Im neuen Classic kein Zeitlimit, die Uhr zählt hoch (Bene 01.01.2027):** `RT.timeLimit` beendet dort nichts mehr; Ende nur durch Punkteziel, K.O. oder Aufgabe. Wer `timeLimit` oder `timeLeft` liest, prüft `b.alt`. Die anderen Modi behalten 30 Minuten.
 
 ## Revanche gegen einen Menschen (seit 17.12.2026, VERSION 233)
 
@@ -413,6 +416,8 @@ Hexfront ist kein Rundenspiel mehr. Keine Runden, keine Aufstellungs- und Kampfp
 - **Je Fraktion vier Hintergründe** (`MOODS` in `tools/faction-scenes/backdrops.js`): Tier I ruhig, II farbiger Himmel und Rauchsäulen, III brennender Horizont, IV Weltuntergang. `cards.mjs` nimmt das Tier aus `tierIn(key, true)`, bei Stellungen die Stufe. **Wechselt eine Einheit das Tier, beide Bilder (Leiste und Wiki samt `-2`/`-3`) neu rendern.**
 - **Kein blauer Himmel in irgendeinem Actionbild:** `warm` in `hero.js` macht aus Blau in Himmel, Dunst und Licht warme Töne; nicht umgehen. Wiki-Kacheln und Banner danach mit `wiki-crops.mjs` neu schneiden.
 - La Familia bleibt am Strand. Motive und Farben von der KI gewählt.
+- **Einzige Ausnahme vom Himmel (Bene 01.01.2027): `aegis12`**, der Atomtest, hat nach Benes Farbfoto einen blauen Himmel (`window.__blue` in `hero.js`, nur diese Szene setzt es). `krasny12` bleibt schwarz-weiß. Beide, `cartel18`, `cartel29` (Maler) und `cartel30` (Würfelrunde) stehen in `hero-defs15.js`.
+- **Licht der Atombombe (Bene 01.01.2027):** Ablauf in `nuke-light.js` (fliederweißer Blitz, warmes Licht, kurz tiefes Orange, nach 5,5 s wieder Tag); ersetzt die rote Dämmerung. Zeiten und Töne von der KI nach Benes Video gewählt.
 
 ## Krankenhaus und Basarhalle (Bene 30.12.2026, V749)
 
@@ -1630,3 +1635,22 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - **Scheinwerfer (Bene 01.01.2027):** `headlights.js` legt jedem Bodenfahrzeug aus `BODY` morgens (bis etwa 7:50), ab der Dämmerung (ab etwa 18:25) und nachts einen Lichtkegel auf den Boden und lässt zwei Lampen glühen (`lampsAt`); ohne Tag-und-Nacht-Zyklus, im Performance-Modus, im Vorführraum und im Abspann aus. Keine echten Lichtquellen: ein instanziertes Mesh und eine Punktwolke, zwei Zeichnungen für alle. Die Kegel sind selbst Licht und werden bewusst nicht mit `DAY_AIR` multipliziert. Lampenplatz kommt aus den Rumpfmaßen, nicht aus dem Modell; ein neues Fahrzeug in `BODY` bekommt sie von selbst. Für Bilder: `__hf3d.lamps` (feste Stärke) und `__hf3d.hour` wirken auch im Editor. Test `test/headlights.test.ts`.
 - **Stellungen Stufe 2/3 in echten Proportionen (Bene 01.01.2027):** In `model-fort-howitzer.js` zeichnet `SLIM` (0,64) alles um die Rohrlinie dünner, als die Zahlen der Entwürfe sagen; neue Teile dort mit den alten Maßen schreiben, `T` rechnet um. In `model-fort-heavy.js` sind Rohr und Mündungsbremse der Krasny-Panzerabwehr und die Raketenrohre von La Familia verschlankt. Längen und Mündungen unverändert. Ansehen: `/model-view.html?k=mor:@krasny%20L3,pak:@cartel%20L2` (Stufe über `L2`/`L3` im Waffen-Text; der Editor zeigt nur Stufe 1).
 - **Noch offen aus Benes Auftrag:** Füße der Soldaten am Hang, Silhouetten einzelner Fahrzeuge (schräge Platten, Reifenprofil), Gesichter, Animationen, Bodenkontakt von Rädern und Füßen (Fahrzeuge neigen sich noch nicht mit dem Gelände), Tiefe des Bodens im Normal-Modus.
+
+## Bonus eines Gebäudes im Map-Editor wählen (Bene 01.01.2027)
+
+- **Regel von Bene:** Neue Boni hängen nicht mehr fest an einem Gebäude oder Platz. Jedes einnehmbare Gebäude außer Wohnhäusern hat im Editor die Reihe „Bonus“ (`pickable` in `map-town.js`); bestehende feste Boni bleiben.
+- Auswahl = Zeilen mit `pick` in `BOONS` (`boons.js`, Liste `PICKS`), dazu „Keiner“ (`NO_BOON`). Gespeichert als `boon` am Gegenstand der Karte, ohne Angabe gilt der übliche Bonus. Ein neuer Bonus: Zeile dort, Name in `boons` in beiden Sprachen in `map-editor.js`.
+- Die Abfrage läuft immer über `boonKey(c)`, nie über `c.model`. Ein gewählter Bonus hat kein Bild eines Gebäudes (`boonPic` gibt null).
+- Von der KI gewählt: sechs Boni mit den Werten der festen, Geld 100 $/s, Namen in der Partie (Lazarett, Markt, Werkstatt, Öllager, Akademie, Geldquelle), Preisnachlass zusammen höchstens 50 % (`MAX_OFF`), großer Funkturm ohne Auswahl. Test `test/map-boon.test.ts`.
+
+## Kartellboss: Bonus nach Standort (Bene 01.01.2027, neuer Classic)
+
+- Seine Boni zählen × 0,5 / 1 / 1,5 je nach Lage des Hauses (`BOSS.site`, `bossSite`/`bossGain` in `houses.js`; Drittel der **Häuser** der eigenen Hälfte, jenseits der Mitte wie vorn). Wer `BOSS.income` oder `BOSS.xp` im neuen Classic anzeigt oder rechnet, nimmt den Faktor dazu (`bossShare`, `bossBonusText`). Vom Gegner nur die Spanne zeigen, sonst verrät die Zahl sein Versteck.
+- Ein toter Boss bleibt tot (Wort von Bene). Die Druckwelle der Atombombe verschont deshalb Versteck und Haus (`bossHomes`), der direkte Treffer nicht.
+- Blatt: `docs/features/vip-einheiten.md`. Zahlen von der KI gewählt. Test `test/boss-site.test.ts`.
+
+## Ein VIP je Fraktion (Bene 01.01.2027, neuer Classic, Prototyp)
+
+- Alle vier Fraktionen starten mit einem VIP, der genau wie der Kartellboss funktioniert und dieselben Boni bringt; die anderen Modi kennen nur den Kartellboss. Tabelle `public/vip.js` (Waffe, Wachen, Namen). **Ob ein Mann ein VIP ist, sagt nur `WEAPONS[u.w]?.boss`**, nie `u.w === "bos"`; Auto und Versteck tragen die Fraktion in `u.vf`.
+- Der VIP von Terra Magnum ist der Präsident vom Wahlkampfplakat (Bene, Rolle `prs`): Anzug, silberne Tolle, grüne Krawatte. Das Menübild `aegis21` nimmt dasselbe Modell; wer ihn ändert, rendert es neu.
+- Modelle: Figuren `model-vip.js`, Verstecke `model-hideouts.js`, Autos `model-vip-cars.js` (Terra Magnum weißes Cabriolet von 1961 mit Flaggen, Krasny Panzer-SUV, Nunca Voltar das Schrägheck aus Vostokgorod; La Familia bleibt bei `model-suv.js`). Keine Marken und Abzeichen. Ansicht `/model-view.html?k=bsv:@aegis`, `k=bun:@aegis`. Test `test/vip-fraktionen.test.ts`.

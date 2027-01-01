@@ -11,7 +11,7 @@
 import { PERF } from './perf.js';
 import { Q } from './sim.js';
 import { laneSide } from './estate.js';
-import { MORE, bossGate } from './base-front-more.js'; // five more compounds, eleven small scenes and the boss's gate per faction
+import { MORE, CHECK_HALF, bossGate, checkGate } from './base-front-more.js'; // five more compounds, eleven small scenes and the boss's gate per faction
 
 function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 export const pick = (r, a) => a[Math.floor(r() * a.length)];
@@ -376,6 +376,9 @@ const SETS = {
 const FRONT = [4, 8, -4, 12, 2, 10, 6, -2, 8, -6, 12, 0, 6, 10];
 export const FRONT_FACTIONS = Object.keys(SETS); // the rebels keep the army camp (Bene 22.12.2026)
 
+/** Where the road of the VIP crosses the front row (kit units, `o` as below). */
+export const gateAt = (o) => (laneSide(o.pl ?? 0, -502, o.duo) - (o.mid ?? 0)) / Q;
+
 /** The front of a base for a faction; same arguments as desertBarracks(k, w, d, h, A, gap, fx). `o`: { pl, duo, mid } - the player, two against
  *  two, and where the middle of this stretch lies across the field (field units, own view). Aegis, Krasny and the Cartel never show a building twice
  *  (Bene 23.12.2026): compounds and small scenes take turns; the Cartel keeps the boss's gate free where his country road leaves the base. */
@@ -405,8 +408,8 @@ export function factionFront(fac, k, w, d, h, A, gap, fx, o = {}) {
   const all = [...S.list, ...extra.list], seq = [], WC = 230, WI = 143; // the old and the new compounds take turns
   for (let i = 0; i < Math.max(S.list.length, extra.list.length); i++) { if (i < S.list.length) seq.push(i); if (i < extra.list.length) seq.push(S.list.length + i); }
   // where the boss drives through: the country road crosses this stretch near `v` (estate.js ESTATE_ROAD, 80 behind the own end line)
-  const gateY = fac === 'cartel' ? (laneSide(o.pl ?? 0, -502, o.duo) - (o.mid ?? 0)) / Q : null;
-  const slot = gateY === null || Math.abs(gateY) > d / 2 - 40 ? null : [gateY - 144, gateY + 144];
+  const gateY = gateAt(o), half = fac === 'cartel' ? 144 : CHECK_HALF;
+  const slot = Math.abs(gateY) > d / 2 - 40 ? null : [gateY - half, gateY + half];
   const free = d - (slot ? slot[1] - slot[0] : 0), nc = free > 3000 ? seq.length : Math.max(3, Math.round((free + WI) / (WC + WI))), first = o.duo && (o.pl ?? 0) >= 2 ? 6 : 0;
   const row = [];
   for (let j = 0; j < nc; j++) {
@@ -424,5 +427,5 @@ export function factionFront(fac, k, w, d, h, A, gap, fx, o = {}) {
   if (cut) fill(row.slice(0, cut), -d / 2, slot[0], 0);
   if (cut < row.length && d / 2 - slot[1] > 150) fill(row.slice(cut), slot[1], d / 2, cut);
   k.box(0, gateY, w + 10, slot[1] - slot[0] - 4, 2, 0.6, S.ground[1]);
-  bossGate(k, { B: -w / 2 - 6, w, h, A, fx, f: w / 2 + 4 }, gateY);
+  (fac === 'cartel' ? bossGate : checkGate)(k, { B: -w / 2 - 6, w, h, A, fx, f: w / 2 + 4 }, gateY, fac);
 }

@@ -21,7 +21,7 @@ export function gateUpdate(m) {
   const t = T[m.lang] || T.de;
   gateEl = document.createElement('div');
   gateEl.id = 'wgate'; gateEl.className = 'wx'; gateEl.setAttribute('role', 'dialog'); gateEl.setAttribute('aria-modal', 'true');
-  gateEl.innerHTML = `<div class="wx-b"><div class="wx-t">${t.gateT}</div><div class="wx-s">${t.gateS}</div><input id="wgName" maxlength="24" autocomplete="nickname" placeholder="${t.name}" aria-label="${t.name}"><button type="button" id="wgGo" class="wx-bt wx-pr">${t.go}</button><button type="button" id="wgMenu" class="wx-bt wx-q">${t.menu}</button></div>`;
+  gateEl.innerHTML = `<div class="wx-b"><div class="wx-t">${t.gateT}</div><div class="wx-s">${t.gateS}</div><input id="wgName" maxlength="20" autocomplete="nickname" placeholder="${t.name}" aria-label="${t.name}"><button type="button" id="wgGo" class="wx-bt wx-pr">${t.go}</button><button type="button" id="wgMenu" class="wx-bt wx-q">${t.menu}</button></div>`;
   document.body.appendChild(gateEl);
   const inp = gateEl.querySelector('#wgName');
   const done = () => { const n = inp.value.trim().slice(0, 24); if (!n) { inp.focus(); return; } m.onDone(n); };

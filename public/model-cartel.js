@@ -14,16 +14,16 @@ const LEATHER = pattern('blotch', '#26262c', '#1d1d22', '#313138', '#151519'); /
 
 const DARKLENS = '#0d1013';
 /** A thick chain round the neck with whatever hangs from it. */
-function chain(b, z = 11.8, x = 2.0, r = 0.14) {
+export function chain(b, z = 11.8, x = 2.0, r = 0.14) {
   b.tube([[1.05, -1.05, 14.75, r], [x - 0.25, -0.85, 13.6, r], [x, 0, z, r], [x - 0.25, 0.85, 13.6, r], [1.05, 1.05, 14.75, r]], GOLD, 7);
 }
 /** Lapels of an open jacket: the shirt shows between them. */
-function lapels(b, R, c, shirt, low = 10.3) {
+export function lapels(b, R, c, shirt, low = 10.3) {
   b.hull([[1.45, -0.95, 14.0], [1.45, 0.95, 14.0], [1.5, -0.25, low], [1.5, 0.25, low], [1.2, -0.95, 14.0], [1.2, 0.95, 14.0], [1.25, -0.25, low], [1.25, 0.25, low]], shirt, 20);
   for (const s of [-1, 1]) b.hull([[1.1, s * 0.75, 14.8], [1.62, s * 0.9, 13.7], [1.66, s * 0.25, low], [1.5, s * 1.55, 13.2], [1.45, s * 1.5, 14.2], [1.35, s * 0.6, 12.0]], c, 15);
 }
 /** The tails of a long coat hanging from the hips, open in front. */
-function tails(b, c, low) {
+export function tails(b, c, low) {
   for (const s of [-1, 1]) b.hull([[1.25, s * 0.6, 10.3], [1.0, s * 2.2, 10.3], [-1.35, s * 2.1, 10.3], [-1.55, s * 0.2, 10.3], [1.5, s * 0.9, low], [1.1, s * 2.6, low], [-1.75, s * 2.45, low], [-1.95, s * 0.2, low]], c, 30);
 }
 

@@ -1,10 +1,10 @@
 // Houses as the objective (Ben 17.12.2026, docs/packages/haeuser-flaggen.md). Pure rules, shared by server, browsers and tests.
 // Every house (not the market stalls) has an area round it (HOUSE.zone from the wall). A side that stands alone in it for HOUSE.secs seconds takes the house;
 // its flag turns to the team colour. A house that has fallen in stays an objective (the flag then stands on the heap). Each house held pays HOUSE.pts per second times its value (small 1, large 2, industry 3);
-// more than 50 % of the houses: +10 % points, more than 80 %: +20 %. The side with more houses gets the income bonus.
+// more than 50 % of the houses: +10 % points, more than 80 %: +20 % (not in the new "Classic", b.alt: always factor 1). The side with more houses gets the income bonus.
 // Fog: who holds a house is known to a side only while it sees the house (or after it was last seen); `kn` keeps what each side last saw.
 import { BOSS, DT, UNITS, WEAPONS, hurt, simUnit, revealRadius, seesAll, statsFor, sightOf, dcos, dsin, datan2 } from "./sim.js";
-import { fogReach, houseTop } from "./city.js";
+import { boxesOf, fogReach, houseTop } from "./city.js";
 import { gaps, nearest, houseDist } from "./tilt.js";
 import { postEyes } from "./outpost.js";
 import { TIER } from "./rt-cards.js";
@@ -150,14 +150,17 @@ export function houseStep(b, ev) {
     }
     h.n = [0, 0]; h.v = [0, 0]; // houses held, and what they are worth
     for (let k = 0; k < n; k++) if (h.own[k] >= 0) { h.n[h.own[k]]++; h.v[h.own[k]] += h.val?.[k] ?? 1; }
-    h.mult = [0, 1].map((t) => { const s = h.n[t] / n; for (const [th, m] of HOUSE.bonus) if (s > th) return m; return 1; });
+    h.mult = b.alt ? [1, 1] /* the new "Classic": no extra points for holding many houses (Bene 01.01.2027) */ : [0, 1].map((t) => { const s = h.n[t] / n; for (const [th, m] of HOUSE.bonus) if (s > th) return m; return 1; });
     if (!b.plaza) { // Classic Alternativ: the square decides the income bonus instead (plaza.js)
     b.holder = h.n[0] > h.n[1] ? 0 : h.n[1] > h.n[0] ? 1 : null;
-    b.bonusOf = [b.holder === 0, b.holder === 1];
+    b.bonusOf = b.alt ? [false, false] : [b.holder === 0, b.holder === 1]; // the new "Classic" asks halfOf instead
     }
   }
   if (b.tick > 0 && b.tick % Math.round(HOUSE.every / DT) === 0) for (const t of [0, 1]) b.town[t] += (h.v ?? h.n)[t] * HOUSE.pts * HOUSE.every * h.mult[t] * pointsMult(b, b.tick - 1) * sitPay(b) /* the 20 s that end now */; // the ticker pays: 2 points a house at 0.1 per second
 }
+
+/** The new "Classic": does this side hold more than half of all houses? Then it gets the income bonus RT.bonus, on top of what the square gives (Bene 01.01.2027; incomeMore in rt.js). */
+export const halfOf = (b, side) => !!b.alt && (b.hz?.n?.[side] ?? 0) > (b.hz?.ids.length ?? 0) / 2;
 
 /** What each side knows of the owners of the houses: updated while it sees the house (its own half of the field is always seen; a GNSS licence shows everything). */
 export function houseKnow(b) {
@@ -242,6 +245,29 @@ export function extortPay(b, dt, rate, ev) {
 }
 /** Is the Cartel boss of this team moved in (alive, in his house, the house still his)? Income and rate of fire read this. */
 export const bossIn = (b, team) => !!b.hz?.boss?.[team];
+/** The buildings that carry a boss's hideout (with their wings), or null. */
+export function bossHomes(b) {
+  let out = null;
+  for (const s of b.hz?.inside ?? []) if (s) for (const i of b.hz.mem[s.k]) for (const c of boxesOf(b, b.city[i])) (out ??= new Set()).add(c);
+  return out;
+}
+const SITE = new WeakMap(); // the lines of bossSite, by the list of the complexes' boxes: it never changes in a match
+/** What the boss's bonuses count in house k for this side (new Classic, Bene 01.01.2027): BOSS.site by thirds of the houses in the own half, counted from the own end; beyond the middle as at the front.
+ *  Thirds of the houses, not of the ground: the towns begin at a different depth on every map. */
+export function bossSite(b, side, k) {
+  const h = b.hz, bb = h?.bb?.[k];
+  if (!b.alt || !bb) return 1;
+  const depth = (q, s) => (s === 0 ? (q[0] + q[1]) / 2 : b.w - (q[0] + q[1]) / 2);
+  let l = SITE.get(h.bb);
+  if (!l) {
+    l = [0, 1].map((s) => { const d = h.bb.map((q) => depth(q, s)).filter((v) => v <= b.w / 2).sort((a, z) => a - z); return [d[Math.ceil(d.length / 3)] ?? 0, d[Math.ceil((2 * d.length) / 3)] ?? 0]; });
+    SITE.set(h.bb, l);
+  }
+  const d = depth(bb, side), [mid, front] = l[side];
+  return BOSS.site[d >= front ? 2 : d >= mid ? 1 : 0];
+}
+/** What the bonuses of a player's boss count where he sits now. */
+export const bossGain = (b, team) => bossSite(b, team & 1, b.hz?.boss?.[team]?.k);
 /** The boss's hideout (Bene 19.12.2026): from the moment he steps into his house he is no longer a unit on the field; the house carries the hideout `bun` (2000 HP) in his place.
  *  He lives while the hideout stands and dies with it (or when the house falls); his guards and his SUV have nothing to do with it. */
 export function enterBoss(b, u, k) {
@@ -251,6 +277,7 @@ export function enterBoss(b, u, k) {
   b.units = b.units.filter((o) => o !== u);
   const sh = simUnit(b, { id: b.nid++, t: "bun", team, own: u.own, x: (bb[0] + bb[1]) / 2, y: (bb[2] + bb[3]) / 2, a: team === 0 ? 0 : Math.PI }, 0);
   sh.rz = top;
+  if (u.w !== "bos") sh.vf = b.factions[pl]; // whose look it has (vip.js)
   if (h.mem[k].some((i) => b.city[i]?.up?.pool)) sh.pool = 1; // the pool belongs to the house: a hideout that moves in here later has it too
   b.units.push(sh);
   u.x = sh.x; u.y = sh.y; u.bk = k; u.bin = 1;
@@ -289,7 +316,7 @@ function bossMove(b, team, k) { // team: the player
     x = (old[0] + old[1]) / 2 + (side === 0 ? -1 : 1) * ((old[1] - old[0]) / 2 + 70); y = (old[2] + old[3]) / 2;
   }
   let car = b.units.find((o) => o.t === "bsv" && own(o) === team && o.bid === boss.id && !o.dead && o.hp > 0 && !o.cargo);
-  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team: side, own: boss.own, x: x ?? boss.x, y: y ?? boss.y, a: side === 0 ? 0 : Math.PI }, 0); b.units.push(car); }
+  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team: side, own: boss.own, x: x ?? boss.x, y: y ?? boss.y, a: side === 0 ? 0 : Math.PI }, 0); if (boss.w !== "bos") car.vf = b.factions[team]; b.units.push(car); }
   if (waiting) { delete boss.wait; delete car.haz; car.est = 1; } // out of the courtyard, through the gate and along the country road (estate.js), the same way he once drove out of the barracks
   else { car.x = x; car.y = y; car.a = side === 0 ? 0 : Math.PI; }
   const guards = b.units.filter((o) => own(o) === team && o.esc === boss.id && !o.dead && !o.home && o.hp > 0).slice(0, BOSS.guards);
@@ -300,7 +327,9 @@ function bossMove(b, team, k) { // team: the player
 }
 /** The boss's bonuses as one line of text for the notices. */
 /** `alt`: the new Classic, where he brings commander XP instead of a higher rate of fire (Bene 29.12.2026). */
-export const bossBonusText = (lang, alt) => { const p = (v) => Math.round(v * 100); return lang === 'de' ? `+${p(BOSS.income)} % Einkommen · ${alt ? `+${p(BOSS.xp)} % Commander-XP` : `+${p(BOSS.fire)} % Feuerrate`}` : `+${p(BOSS.income)}% income · ${alt ? `+${p(BOSS.xp)}% commander XP` : `+${p(BOSS.fire)}% rate of fire`}`; };
+/** f: what they count at his place (bossSite), or 'any' for the span of all places. */
+export const bossShare = (v, lang, f = 1) => { const n = (x) => (Math.round(x * 1000) / 10).toLocaleString(lang === 'de' ? 'de' : 'en'); return f === 'any' ? `${n(v * BOSS.site[0])} ${lang === 'de' ? 'bis' : 'to'} ${n(v * BOSS.site.at(-1))}` : n(v * f); };
+export const bossBonusText = (lang, alt, f = 1) => { const p = (v) => bossShare(v, lang, f); return lang === 'de' ? `+${p(BOSS.income)} % Einkommen · ${alt ? `+${p(BOSS.xp)} % Commander-XP` : `+${p(BOSS.fire)} % Feuerrate`}` : `+${p(BOSS.income)}% income · ${alt ? `+${p(BOSS.xp)}% commander XP` : `+${p(BOSS.fire)}% rate of fire`}`; };
 /** The boss's goal: the nearest house his side holds. He stands at its wall; `bossStep` counts the 10 s. */
 export function bossGoal(b, u) {
   const h = b.hz;

@@ -96,23 +96,11 @@ html:root body.ui2 #oilbox .rbox{flex:0 0 calc(50% - 4px)!important;width:auto!i
 html:root body.ui2 #oilbox canvas{width:100%!important}
 html:root body.ui2 #oilbox .rinc{font-size:12px!important;line-height:14px!important}
 
-/* ---- size and place chosen by the player (winmgr.js sets --us, --ux, --uy; Bene 22.12.2026, V589) ---- */
-html:root body.ui2 :is(#console,#tmbar,#mini){translate:var(--ux,0px) var(--uy,0px)!important;scale:var(--us,1)!important;transform-origin:0 100%!important}
-html:root body.ui2 #bars{zoom:var(--us,1)!important;left:calc((248px + var(--ux,0px)) / var(--us,1))!important;right:calc(8px / var(--us,1))!important;bottom:calc(8px / var(--us,1))!important}
-.ui-grip{position:fixed;z-index:70;width:17px;height:17px;box-sizing:border-box;border:1px solid #ffe9a8;border-radius:3px;background:rgba(43,33,18,.94);box-shadow:0 2px 6px rgba(0,0,0,.6);touch-action:none;pointer-events:auto}
-.ui-grip[hidden]{display:none}
-.ui-grip:hover,.ui-grip.on{background:#8a6a1f}
-.ui-grip::before{content:'';position:absolute;inset:3px}
-#uiGripSize[data-dir=nesw]{cursor:nesw-resize}#uiGripSize[data-dir=nwse]{cursor:nwse-resize}
-#uiGripSize::before{background:linear-gradient(#ffe9a8,#ffe9a8) center/1.5px 100% no-repeat;transform:rotate(45deg)}
-#uiGripSize[data-dir=nwse]::before{transform:rotate(-45deg)}
-#uiGripSize::after{content:'';position:absolute;inset:2px;border:solid #ffe9a8;border-width:2px 2px 0 0;clip-path:polygon(50% 0,100% 0,100% 50%,100% 100%,50% 50%);}
-#uiGripMove{cursor:move}
-#uiGripMove::before{background:radial-gradient(circle,#ffe9a8 1px,transparent 1.4px) 0 0/4.5px 4.5px}
-#uiGripSize[data-pct]::after{content:attr(data-pct);inset:auto;clip-path:none;left:50%;bottom:21px;transform:translateX(-50%);padding:2px 6px;border:1px solid #8a6a35;background:#2a2010;color:#ffe9a8;font:700 13px/1.2 ShareTechMono,monospace;white-space:nowrap}
+html:root body.ui2 :is(#console,#tmbar,#mini){translate:none!important;scale:1!important;transform-origin:0 100%!important}
+html:root body.ui2 #bars{zoom:1!important;left:248px!important;right:8px!important;bottom:8px!important}
 
 /* ---- the look of the main menu bar in a match too (Bene 22.12.2026): see-through dark glass with gold hairlines instead of the brown plates.
-   Only paint: place and size stay with the rules above and with winmgr.js. */
+   Only paint: place and size stay with the rules above. */
 html:root body.ui2{--u2-line:rgba(227,190,110,.4) !important;--u2-glass:linear-gradient(180deg,rgba(24,19,11,.76),rgba(20,16,9,.62))}
 html:root body.ui2 #topbar{background:var(--u2-glass) !important;border-bottom:1px solid var(--u2-line) !important;box-shadow:0 2px 14px rgba(0,0,0,.35) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
 html:root body.ui2 #scorebox{background:linear-gradient(180deg,rgba(24,19,11,.8),rgba(20,16,9,.66)) !important;border:1px solid var(--u2-line) !important;border-top:0 !important;box-shadow:0 6px 18px rgba(0,0,0,.35) !important;backdrop-filter:blur(8px) !important;-webkit-backdrop-filter:blur(8px) !important}
@@ -146,7 +134,7 @@ html:root body.ui2 #tmbar#tmbar .tb-b.tb-on{color:#17181a!important;background:#
 html:root body.ui2 #mini#mini .mapw{border-color:rgba(255,255,255,.18)!important;border-radius:0!important;background:#0f1011!important}
 html:root body.ui2 #mini#mini #ministrip :is(#viewbtn,.cambtn){font-family:Bahnschrift,'Segoe UI',system-ui,sans-serif!important;color:#f2f3f4!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}
 html:root body.ui2 #mini#mini #ministrip :is(#viewbtn,.cambtn).on{color:#17181a!important;background:#e9eaec!important;border-color:#e9eaec!important}
-/* the score box can be resized (winmgr.js): with the origin at its left top corner translateX(-50%) keeps it centred at every size */
+/* with the origin at its left top corner translateX(-50%) keeps the score box centred */
 html:root body.ui2 #scorebox#scorebox{transform-origin:0 0!important}
 
 /* the way out (top left) shows a door, no word (Bene 23.12.2026) */
@@ -167,7 +155,7 @@ html:root body #console[data-screen="over"]{visibility:hidden}
 html:root body #unitbox#unitbox{position:fixed!important;left:248px!important;bottom:8px!important;top:auto!important;width:408px!important;max-width:calc(100vw - 256px)!important;max-height:calc(100vh - 96px)!important;box-sizing:border-box!important;display:flex;flex-direction:column;gap:0;padding:0!important;pointer-events:auto!important;overflow:hidden!important;
   background:rgba(19,20,22,.92)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:0!important;box-shadow:0 4px 16px rgba(0,0,0,.4)!important;color:#f2f3f4!important;font:13px/1.3 Bahnschrift,'Segoe UI',system-ui,sans-serif!important;text-shadow:none!important;backdrop-filter:blur(8px)}
 html:root body #unitbox#unitbox[hidden]{display:none!important}
-html:root body.ui2.ub-open #bars{left:calc((664px + var(--ux,0px)) / var(--us,1))!important}
+html:root body.ui2.ub-open #bars{left:664px!important}
 #unitbox#unitbox .ub-head{flex:none;padding:6px 10px;border-bottom:1px solid rgba(227,190,110,.55);background:rgba(255,255,255,.05)}
 #unitbox#unitbox .ub-name{margin:0;font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 #unitbox#unitbox .ub-main{flex:none;display:flex;align-items:stretch}
@@ -209,14 +197,14 @@ html:root body.laycl #unitbox#unitbox .ub-model canvas{margin-left:-8px}
 html:root body.laycl #unitbox#unitbox .ub-stats .ub-rows div{line-height:17px}
 html:root body.laycl #unitbox#unitbox .ub-boosts ul{max-height:none}
 html:root body.laycl #unitbox#unitbox .ub-actions{margin-top:auto}
-html:root body.ui2.laycl #bars,html:root body.ui2.laycl.ub-open #bars{left:calc((var(--ubw,372px) + 16px + var(--ux,0px)) / var(--us,1))!important}
+html:root body.ui2.laycl #bars,html:root body.ui2.laycl.ub-open #bars{left:calc(var(--ubw,372px) + 16px)!important}
 html:root body.ui2.laycl #console{left:8px!important;bottom:calc(var(--ubh,330px) + 16px)!important}
 html:root body.ui2.laycl #mini{left:auto!important;right:8px!important;bottom:calc(var(--barh,180px) + 16px)!important}
 html:root body.ui2.laycl #tmbar{left:auto!important;right:8px!important;bottom:calc(var(--barh,180px) + 22px + 158px * var(--lay,1))!important}
-html:root body.ui2.laycl :is(#console,#tmbar,#mini){scale:calc(var(--us,1) * var(--lay,1))!important}
+html:root body.ui2.laycl :is(#console,#tmbar,#mini){scale:var(--lay,1)!important}
 html:root body.ui2.laycl :is(#tmbar,#mini){transform-origin:100% 100%!important}
 html:root body.ui2.laycl #ywh .ywin:not(.above){right:calc(16px + 232px * var(--lay,1))}
-html:root body.ui2.laycl #console{scale:calc(var(--us,1) * var(--layc,1))!important}
+html:root body.ui2.laycl #console{scale:var(--layc,1)!important}
 html:root body.ui2.laycl #ywh .ywin:not(.above){bottom:calc(var(--barh,180px) + 16px)}
 /* researches under way stand at the right end of the row with the waves (they were cut off behind the tabs) */
 html:root body.ui2.laycl #bars #study{flex-direction:row;gap:6px;top:5px!important;left:auto!important;right:8px!important;width:auto;max-height:44px}

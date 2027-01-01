@@ -48,7 +48,7 @@ export function lightAt(h) {
 
 // ---------- the sky: uniforms of the dome (world-desert.js) ----------
 const SUN0 = new THREE.Vector3(-13, 11, -6).normalize(); // without the cycle the sun stands where the light of the desert look comes from (render3d.js)
-export const SKYU = { uTint: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3() }, uSunD: { value: SUN0.clone() }, uSunC: { value: new THREE.Vector3(1, 0.984, 0.914) }, uSunK: { value: 1 }, uMoon: { value: 0 }, uNight: { value: 0 }, uGlare: { value: 0 }, uTime: { value: 0 }, uClouds: { value: null } };
+export const SKYU = { uTint: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3() }, uSunD: { value: SUN0.clone() }, uSunC: { value: new THREE.Vector3(1, 0.984, 0.914) }, uSunK: { value: 1 }, uMoon: { value: 0 }, uNight: { value: 0 }, uGlare: { value: 0 }, uFlash: { value: 0 }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTime: { value: 0 }, uClouds: { value: null } };
 /** How bright the air is, 0..1 as a colour (1 = the look without the cycle): for things that are drawn without light (fog of war, mirror pictures). */
 export const DAY_AIR = { value: new THREE.Vector3(1, 1, 1) };
 
@@ -70,7 +70,7 @@ export function litSky(m) {
     SKYU.uClouds.value ??= cloudNoise();
     Object.assign(sh.uniforms, SKYU);
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vSky;\nvoid main() { vSky = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vSky; uniform vec3 uTint, uGlow, uSunD, uSunC; uniform float uSunK, uMoon, uNight, uGlare, uTime; uniform sampler2D uClouds;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vSky; uniform vec3 uTint, uGlow, uSunD, uSunC; uniform float uSunK, uMoon, uNight, uGlare, uFlash, uTime; uniform vec3 uFlashC; uniform sampler2D uClouds;
 float skyHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main() {`).replace('#include <map_fragment>', `#include <map_fragment>
   { vec3 d = normalize(vSky), c = pow(max(diffuseColor.rgb, 0.0), vec3(1.0 / 2.2)); float el = degrees(asin(clamp(d.y, -1.0, 1.0))), a = degrees(acos(clamp(dot(d, uSunD), -1.0, 1.0)));
@@ -106,7 +106,8 @@ void main() {`).replace('#include <map_fragment>', `#include <map_fragment>
       cl = mix(cl, c, exp(-el / 1.3) * 0.5); // far clouds sink into the haze
       c = mix(c, cl, thick * 0.94 * smoothstep(0.25, 1.3, el) * (1.0 - smoothstep(14.0, 30.0, el))); }
     c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0 * smoothstep(0.0, 1.0, el); // no steps in the soft colours
-    c = mix(c, c * vec3(0.34, 0.10, 0.07) + vec3(0.42, 0.06, 0.02) * exp(-max(el, 0.0) / 14.0), uGlare * 0.92); // the atom bomb: the sky turns black and red
+    c = mix(c, c * vec3(0.30, 0.17, 0.10) + vec3(0.40, 0.15, 0.02) * exp(-max(el, 0.0) / 14.0), uGlare * 0.92); // the atom bomb: the sky goes dark over an orange horizon
+    c = mix(c, uFlashC, uFlash * 0.94); // ... and at first the flash outshines it
     diffuseColor.rgb = pow(clamp(c, 0.0, 1.0), vec3(2.2)); }`);
   };
   return m;

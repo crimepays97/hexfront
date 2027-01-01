@@ -3,12 +3,15 @@
 // pots, a satellite dish, cameras, pallets of cash and gold, the black banner with the gold crown; the team colour is in the awning, the lamps and the cloth on the wall.
 // The unit stands on the roof (`u.rz` = the height of the house top). Units: field units, x forward, y sideways, z height. Design by the AI.
 import { collector } from './model-tank.js';
+import { buildHideout } from './model-hideouts.js';
 
 const TILE_A = '#c4754f', TILE_B = '#b0603f', WALL = '#f1e7d2', CAP = '#a84b32', PINK = '#eeb49a', TRIM = '#fbf3e2', ROOF = '#b5533a', ROOF_D = '#973f2b';
 const DARK = '#241a16', GLASS = '#ffd58a', WOOD = '#6a4328', IRON = '#23272b', STEEL = '#cfd4d6', GOLD = '#dcae3c', BLACK = '#15171a', RED = '#c2271c';
 const PALM = '#3f7d3b', PALM_L = '#5a9a45', TRUNK = '#8a6a45', CASH = '#6f9e5c', BAND = '#f2eedd', BAG = '#a39373', BAG_D = '#8c7f61';
 
-export function buildShelter({ g, mat, S, sh, pool = false }) {
+/** look: the faction whose VIP lives here (vip.js); the Cartel boss and the old modes have none. */
+export function buildShelter({ g, mat, S, sh, pool = false, look }) {
+  if (look && buildHideout(look, { g, mat, S, sh, pool })) return {};
   const h = collector(S);
   const R = 46, F = 1.6; // half the deck, the top of its floor
   const team = sh?.C ?? GOLD;

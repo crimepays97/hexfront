@@ -11,6 +11,7 @@ import { CARD_ICON, cardName } from './rt-cards.js';
 import { icon } from './tablet-icons.js';
 import { statIcon } from './stat-icons.js';
 import { sceneArt } from './hotbar.js';
+import { vipText } from './vip.js';
 
 export const CUP = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5.500a4 4 0 0 1-8 0zM8 6H4.500c0 3 1.500 4.600 3.800 4.900M16 6h3.500c0 3-1.500 4.600-3.800 4.900M12 13.500v3.500M8.500 20h7M10 20l.500-3h3l.500 3"/></svg>';
 const C = SIT.cards, loc = (l) => (l === 'de' ? 'de-DE' : 'en-US');
@@ -215,10 +216,10 @@ const HOUSE_OF = Object.fromEntries(Object.entries(HOUSE_BOONS).map(([k, q]) => 
 export const boonHouseKey = (k) => HOUSE_OF[k] ?? null;
 const BOONS = {
   ...Object.fromEntries(Object.entries(HOUSE_OF).map(([k, key]) => [k, [HOUSE_BOONS[key].icon, '', `${boonTitle(key, 'de')}: ${boonRow(key, 'de').join(' ')}`, `${boonTitle(key, 'en')}: ${boonRow(key, 'en').join(' ')}`]])),
-  boss: ['<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z"/>', '', 'Der Kartellboss sitzt in einem Haus: mehr Einkommen und Commander-XP', 'The cartel boss sits in a house: more income and commander XP'], // the hideout of La Familia (Bene 27.12.2026)
+  boss: ['<path d="M4 8l4 4 4-7 4 7 4-4-2 11H6z"/>', '', 'sitzt in einem Haus: mehr Einkommen und Commander-XP', 'sits in a house: more income and commander XP'], // the VIP of the side in his hideout (Bene 27.12.2026; who: vip.js)
   square: ['<path d="M6 2h2v2h11l-3 4 3 4H8v10H6z"/>', '+10 %', 'Der Platz gehört dieser Seite: mehr Einkommen', 'This side holds the square: more income'], // the big square itself, with its picture (Bene 27.12.2026)
 };
-export const boonName = (k, l) => HOUSE_OF[k] ? boonTitle(HOUSE_OF[k], l) : ({ square: ['Stadtplatz', 'Town square'], boss: ['Kartellboss', 'Cartel boss'] })[k][l === 'de' ? 0 : 1];
+export const boonName = (k, l, fac) => k === 'boss' ? vipText(fac, l).who : HOUSE_OF[k] ? boonTitle(HOUSE_OF[k], l) : ({ square: ['Stadtplatz', 'Town square'], })[k][l === 'de' ? 0 : 1];
 /** The card or bonus under the mouse, for the info window (sit-info.js): { key, owner (side, or null: to choose from), own (the side's own third card) } or null. */
 export function sitHover(b, me) {
   const e = b?.sit ? document.querySelector('.sitdock .sd:hover,#sitpick.sk-in .sk:hover') : null; if (!e) return null;
@@ -244,10 +245,10 @@ function running(b, s, ctx, l, t, m) {
       let e = have.get(k);
       if (BOONS[k]) { // a house of Classic Alternativ that the side holds (plaza.js)
         const [icon, , de, en] = BOONS[k], bar = k === 'square' || k === 'boss';
-        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; if (HOUSE_OF[k] && !b.plaza) e.style.backgroundImage = `url(${boonPic(HOUSE_OF[k], true)})`; e.innerHTML = `<i class="sd-i"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>${bar ? '<u></u>' : ''}`; box.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE }); }
+        if (!e) { e = document.createElement('div'); e.className = 'sd sd-boon'; e.dataset.k = k; if (HOUSE_OF[k] && !b.plaza && boonPic(HOUSE_OF[k], true)) e.style.backgroundImage = `url(${boonPic(HOUSE_OF[k], true)})`; e.innerHTML = `<i class="sd-i"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></i>${bar ? '<u></u>' : ''}`; box.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE }); }
         if (k === 'square') { e.lastChild.style.transform = `scaleX(${lockLeft(b)})`; }
         if (k === 'boss') { e.lastChild.style.transform = `scaleX(${b.hz.boss?.[p] ? 0 : bossWait(b, p)})`; }
-        const say = l === 'de' ? de : en; if (e.getAttribute('aria-label') !== say) e.setAttribute('aria-label', say); // the info window says it (sit-info.js)
+        const say = (k === 'boss' ? `${boonName(k, l, b.factions?.[p])} ` : '') + (l === 'de' ? de : en); if (e.getAttribute('aria-label') !== say) e.setAttribute('aria-label', say); // the info window says it (sit-info.js)
         continue;
       }
       const h = b.alt ? sitIcon(k) : face(b, k, p, l), say = `${NAME[l][k]}: ${sitSay(k, l, m, s.third[p] ?? 'strike', b.factions?.[p])}`;

@@ -87,6 +87,8 @@ function eastBox(i, a, n) {
 export const wingsOf = (i) => { const a = ASSETS[i.a]; return a.east ? a.east.parts.slice(1).map((p, n) => eastBox(i, a, n + 1)) : []; };
 /** May a map shape the area in which this building is taken (take-area.js)? Every building that is taken, but no home (the group 'house'). */
 export const shapes = (a) => !!a && ((a.col === 'house' && a.g !== 'house' && !a.home) || !!a.tower);
+/** May a map choose the bonus of this building (boons.js PICKS, Bene 01.01.2027)? Every building that is taken, but no home; the great radio tower keeps its sight. */
+export const pickable = (a) => shapes(a) && !a.tower;
 /** The area of an item on the field as its map shapes it ({ x, y, r } or { p }), or null: it keeps its usual one. The knots of a shape turn with the item. */
 export function areaAt(i) {
   const z = shapes(ASSETS[i.a]) ? cleanZone(i.zone) : null; if (!z) return null;
@@ -106,7 +108,7 @@ export function mapCity(map, { relief = true } = {}) { // relief: false: the rul
     const a = ASSETS[i.a];
     for (const p of partsOf(i)) { const kind = ASSETS[p.a].col; if (kind) city.deco.push({ kind, x: p.x, y: p.y, r: ASSETS[p.a].rad ?? KINDS[kind][1], solid: !!KINDS[kind][0], item, part: p.part }); }
     if (!a.col) return;
-    if (a.col === 'house') { const area = areaAt(i); for (const c of [houseOf(i), ...wingsOf(i)]) city.push({ ...c, comp: item, item, ...(area ? { area } : {}) }); } // area: the map shapes where it is taken (houses.js)
+    if (a.col === 'house') { const area = areaAt(i), boon = pickable(a) && i.boon; for (const c of [houseOf(i), ...wingsOf(i)]) city.push({ ...c, comp: item, item, ...(area ? { area } : {}), ...(boon ? { boon } : {}) }); } // area: the map shapes where it is taken (houses.js); boon: the bonus the map chose for it
     else if (a.col === 'block') { const [hw, hh] = footOf(a, quarterOf(i.r)[0]); city.push(tiltBy({ ...fix, x: i.x, y: i.y, hw: hw - 10, hh: hh - 10, mh: Infinity, hp: Infinity, item }, i.r)); }
     else if (a.col === 'low' || a.col === 'wall') for (const b of a.boxes ?? [[0, 0, a.w, a.h]]) city.push(tiltBy({ ...fix, ...(a.col === 'low' ? { low: 1, mh: a.hp, hp: a.hp } : { mh: Infinity, hp: Infinity }), ...(a.open ? { open: 1 } : {}), ...partBox(i, b), item }, i.r));
     else city.deco.push({ kind: a.col, x: i.x, y: i.y, r: a.rad ?? KINDS[a.col][1], solid: !!KINDS[a.col][0], item });

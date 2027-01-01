@@ -17,7 +17,7 @@ import { WALL, isWall, wallIndex, wallSlot, outOfArc, leaveWall } from "./wall.j
 import { TUN } from "./tunnel.js";
 import { garrisonPlace, garrisonPlan, UP as HUP } from "./house-up.js";
 import { estateGoal, laneSide, own } from "./estate.js";
-import { bossCarGoal, bossGoal, escortGoal, escortFar, bossIn, extortGoal, houseGap, houseGoal, houseHunt } from "./houses.js";
+import { bossCarGoal, bossGoal, bossHomes, escortGoal, escortFar, bossIn, extortGoal, houseGap, houseGoal, houseHunt } from "./houses.js";
 import { dropGoal } from "./probe.js";
 import { atGoal, targetOf } from "./conquer.js";
 import { areaBox } from "./take-area.js";
@@ -265,6 +265,8 @@ export const WEAPONS = {
   // within `blast` of it. Weak against emplacements (`soft`) and armor (`ap`), cannot reach aircraft.
   flame: { c: 40000, make: 33000, d: 5, r: 700, cd: 0.1, s: 60, hp: 200, flame: 1, blast: 60, splash: 0.5, noAir: 1, burn: 0.5 }, // burn: oil per second, only while he shoots
 };
+// the VIPs of the other factions in the new "Classic" (vip.js, Bene 01.01.2027): exactly the Cartel boss, a row of their own only for name, figure and weapon
+for (const w of ["prs", "oba", "com"]) WEAPONS[w] = { ...WEAPONS.bos };
 /** Upgrades that can be ordered for factory weapons; c is added to the production cost of each one. */
 export const MODS = { scope: { c: 5000 }, rapid: { c: 5000 }, ap: { c: 10000 } };
 
@@ -319,7 +321,7 @@ export function gunShells(team, gun, x, y, tick) {
 }
 /** The atom bomb: `delay` s from the order to the blast, `dmg` to everything within `r` (both sides, houses too); the ground stays
  *  contaminated for `secs` s and takes `hurt` of a unit's full health per second from whoever stands on it. */
-export const BOSS = { queue: 10, secs: 10, income: 0.2, fire: 0.15, xp: 0.15, guards: 5 }; // moving in takes 10 s; +20 % income; +15 % rate of fire for every unit, in the new Classic +15 % commander XP instead (Bene 29.12.2026)
+export const BOSS = { queue: 10, secs: 10, income: 0.2, fire: 0.15, xp: 0.15, guards: 5, site: [0.5, 1, 1.5] }; // site (new Classic, Bene 01.01.2027): what his bonuses count in the rear, middle and front third of the own half's houses (houses.js bossSite; values chosen by the AI) // moving in takes 10 s; +20 % income; +15 % rate of fire for every unit, in the new Classic +15 % commander XP instead (Bene 29.12.2026)
 export const EXT = { rate: 250, alt: 0.8 }; // alt: the part of it in the new Classic, 200 $/s (Bene 30.12.2026, before 100) // $/s per racketeer standing at a house of his side (Bene 19.12.2026: 250, so +1.000 every 4 s; was 200, 500, 600, 250)
 export const FALLOUT = { secs: 12, hurt: 0.07 }; // the nuclear warhead of the K2-Volga (research 'warhead'): the ground within the splash radius stays contaminated for secs, as under the atom bomb
 function falloutStep(b) {
@@ -339,12 +341,14 @@ function nukeWave(b, s, since, ev) {
   const W = NUKE.wave, f = nukeFront(since * DT), last = f - W.speed * DT;
   if (last > W.r) return;
   const front = Math.min(f, W.r);
-  if (since % 6 === 0 || f >= W.r) cityBlast(b, s.x, s.y, front, Infinity, ev, true);
+  const safe = b.alt ? bossHomes(b) : null; // new Classic (Bene 01.01.2027): the Cartel boss dies for good, so only the bomb itself reaches his hideout, never the wave
+  if (since % 6 === 0 || f >= W.r) cityBlast(b, s.x, s.y, front, Infinity, ev, true, safe);
   for (const o of b.units) {
     if (o.dead || o.home || o.nw === s.tick * 4 + s.team) continue; // once per bomb: the bands of two ticks overlap
     const d = len(o.x - s.x, o.y - s.y);
     if (d > front || d < last - 10) continue; // 10: whoever runs towards the front must not slip through between two ticks
     o.nw = s.tick * 4 + s.team;
+    if (safe && o.t === "bun") continue;
     damage(b, o, W.dmg, "nuke" + s.team, true);
     if (o.hp <= 0) o.blown = { x: s.x, y: s.y, nuke: 1 };
   }
@@ -436,7 +440,7 @@ export const RANGE_ALT = {
   uzi: 25, erp: 25, smu: 25, bik: 10, sic: 35, bos: 25, apc: 50, shm: 50, hal: 50, btr: 50, zar: 55, bab: 120, vos: 50, lob: 60, vol: 200,
   gue: 30, grb: 20, mol: 25, gur: 35, rkt: 35, rpg: 35, pkr: 50, plz: 50, dhe: 50, mor: 120, mg: 50, pak: 60, flak: 60,
 };
-const cardOf = (u) => (u.card === "rek" ? "rek" : WEAPONS[u.w] ? u.w : u.t), gunOf = (k) => (k in REKS ? REKS[k] : WEAPONS[k] ?? UNITS[k]), REKS = { rek: REKGUN };
+const cardOf = (u) => (u.card === "rek" ? "rek" : WEAPONS[u.w] ? (WEAPONS[u.w].boss ? "bos" : u.w) : u.t), gunOf = (k) => (k in REKS ? REKS[k] : WEAPONS[k] ?? UNITS[k]), REKS = { rek: REKGUN };
 /** How much farther this unit reaches in the new Classic than its base number says. */
 export const rangeUp = (u) => { const k = cardOf(u), m = RANGE_ALT[k]; return m ? m * 34 - gunOf(k).r : 0; };
 /** Speeds only in the new Classic: every unit moves at a whole number of km/h (Bene 01.01.2027), rounded from UNITS / WEAPONS; 1 km/h = 34 / 3.6 units per second. A research that adds a fixed speed adds 1 km/h; what adds per cent (research, level, strategy) still counts exactly, on top of the whole number. */

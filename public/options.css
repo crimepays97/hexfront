@@ -21,8 +21,8 @@
 @media not ((hover:hover) and (pointer:fine) and (min-height:521px)){#optUiSizeRow{display:none!important}} /* a phone keeps its own sizes (touch.css) */
 #optwin input[type=checkbox]{width:22px;height:22px;accent-color:#e3be6e}
 #optwin select{padding:8px 12px;font:inherit;color:#f3ead2;background:rgba(0,0,0,.45);border:1px solid rgba(227,190,110,.55)}
-#optwin .ow-btn,#optwin #uiResetBtn,#optwin #optDev button,#optwin #colReset{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;font:700 14px/1 Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#f3ead2;background:none;border:1px solid rgba(227,190,110,.55);box-shadow:none;text-shadow:none}
-#optwin .ow-btn:hover,#optwin #uiResetBtn:hover,#optwin #optDev button:hover,#optwin #colReset:hover{color:#1a1206;background:#d9a64e}
+#optwin .ow-btn,#optwin #optDev button,#optwin #colReset{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;font:700 14px/1 Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#f3ead2;background:none;border:1px solid rgba(227,190,110,.55);box-shadow:none;text-shadow:none}
+#optwin .ow-btn:hover,#optwin #optDev button:hover,#optwin #colReset:hover{color:#1a1206;background:#d9a64e}
 #optwin :is(#optGfx,#gfxBox,#langBox){display:flex;align-items:center;gap:10px}
 #optwin #gfxBtn{display:none}
 #optwin :is(#gfxMenu,#gfxMenu[hidden],#langMenu,#langMenu[hidden]){position:static;display:flex!important;flex-direction:row;gap:0;min-width:0;margin:0;background:none;border:0;box-shadow:none}
@@ -35,7 +35,7 @@
 #optwin #optDev{display:flex;gap:10px}
 #optwin #optDev:not(:empty){padding:12px 0}
 /* the main menu keeps only the radio button top right: options sit bottom left (help inside them) */
-html:root body:has(#start) :is(#tools #optBox,#tools #gfxBox,#tools #langBox,#tools #uiResetBtn,#helpBtn){display:none!important}
+html:root body:has(#start) :is(#tools #optBox,#tools #gfxBox,#tools #langBox,#helpBtn){display:none!important}
 #radio .rd-note{margin:0;padding-top:10px;max-width:260px;font:400 12px/1.45 Bahnschrift,'Segoe UI',system-ui,sans-serif;letter-spacing:.01em;text-transform:none;color:#f3ead2;opacity:.6;border-top:1px solid rgba(227,190,110,.22)}
 @media (max-width:640px){#optwin .ow-tabs button{font-size:12px;letter-spacing:.03em}#optwin input[type=range]{width:160px}#optwin .ow-row{flex-wrap:wrap}}
 /* the key mapper (hotkeys.js): a picture of the bars at the bottom of a match */

@@ -226,8 +226,6 @@ html:root body #scorebox#scorebox #scTime{position:absolute;left:50%;top:50%;tra
 /* too narrow for one row (phones held upright): the points take their own row under the names */
 @media (max-width:700px){#scorebox#scorebox .sc-top{grid-template-columns:1fr 1fr;row-gap:5px}#scorebox#scorebox .sc-nm.me{grid-area:1/1}#scorebox#scorebox .sc-nm.foe{grid-area:1/2}#scorebox#scorebox #scTown{grid-area:2/1/3/3;justify-self:center}}
 body:has(#scorebox:not([hidden])) #wspect{top:125px}
-#console .c-head{cursor:grab}
-#console.dragging{cursor:grabbing}
 
 /* quick sell under oil / microchips (Ben 19.12.2026): small flat button in the look of the bar buttons */
 #oilbox .rqs{display:block;width:100%;margin-top:4px;padding:3px 2px;font:700 9.5px/1.2 inherit;font-family:inherit;white-space:nowrap;overflow:hidden;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;color:#f1dfb4;background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border:1px solid #75623a;border-radius:0}
@@ -453,6 +451,15 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 #plazamark[data-s=both] .pm-take .pm-r{stroke:#ffd21f}
 #plazamark[data-s=both] .pm-s{border-color:#ffd21f}
 #plazamark[data-s=halt] .pm-take{opacity:.65}
+
+/* the exclamation mark over a VIP found by a radar scan (vip-scan.js, Bene 01.01.2027) */
+#vipmarks [hidden]{display:none}
+.vm{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
+.vm i{position:absolute;left:-17px;bottom:0;width:34px;height:46px;display:grid;place-items:center;font:normal 900 46px/46px Bahnschrift,"Arial Black",system-ui,sans-serif;color:#ffc933;-webkit-text-stroke:5px #17120a;paint-order:stroke fill;animation:vm-bob .7s ease-in-out infinite alternate}
+.vm-own i{color:#ff5240}
+@keyframes vm-bob{from{transform:translateY(-9px) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.vm i{animation:none}}
+#alerts#alerts .al-seen{border-color:#ff5240}
 
 /* the badges over the filling stations and radio masts in front of the town (post-mark.js, Bene 27.12.2026) */
 #postmarks[hidden],#postmarks [hidden]{display:none}

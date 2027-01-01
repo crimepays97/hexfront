@@ -398,7 +398,6 @@ body:has(#tug) #optwin :is([data-p="gfx"] .ow-row:has(#gfxScenery,#gfxDof),#optB
 /* the options of the game stay in reach in this mode (options.css and game.js hide the button while the main menu lies under it) */
 html:root body:has(#tug) #tools #optBox{display:block!important;visibility:visible!important}
 html:root body:has(#tug) #tools #optBox *{visibility:visible!important}
-body:has(#tug) #uiResetBtn{display:none!important}
 body:has(#tug) #optwin #gfxBtn{position:relative}
 body:has(#tug) #optwin #gfxBtn[data-tip][aria-expanded="false"]:is(:hover,:focus-visible)::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:5;width:max-content;max-width:300px;padding:6px 10px;background:rgba(18,15,10,.97);border:2px solid rgba(227,190,110,.55);border-radius:5px;color:#f1e9d4;font-size:12px;font-weight:400;line-height:1.35;letter-spacing:0;text-transform:none;text-align:left;white-space:normal;pointer-events:none}
 #optwin #optKeys kbd{text-transform:none}

@@ -156,6 +156,8 @@ export const REGISTRY = [
   U('cash', 'Verkaufen / Kasse', 'Sell / cash'),
   U('sitcall', 'Lagekarten liegen bereit', 'Situation cards to choose'),
   U('mastwon', 'Funkturm erobert', 'Radio mast taken'),
+  U('vipfound', 'Radaraufklärung: gegnerischer VIP entdeckt', 'Radar scan: enemy VIP found'),
+  U('vipseen', 'Radaraufklärung: eigener VIP aufgedeckt', 'Radar scan: own VIP spotted'),
   U('mastlost', 'Funkturm verloren (SOS)', 'Radio mast lost (SOS)'),
   U('sitshow', 'Lagekarten werden aufgedeckt', 'Situation cards are turned over'),
   U('sitlock', 'Lagekarte festgelegt', 'Situation card locked'),

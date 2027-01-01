@@ -3,6 +3,7 @@
 import { metres } from './metres.js';
 import { POST } from './outpost.js';
 import { takeSecs } from './houses.js';
+import { houseTop } from './city.js';
 import { BOONS, boonLine, boonPic, boonTitle } from './boons.js';
 
 const ICON = {
@@ -63,7 +64,7 @@ const HT = {
   en: { say: { m: ['Take it back.', 'Take it from them.'], f: ['Take it back.', 'Take it from them.'], n: ['Take it back.', 'Take it from them.'] }, hit: (n) => `${n} under attack`, lost: (n) => `${n} lost`, foe: (n) => `Enemy captured: ${n}`, won: (n) => `${n} captured`, back: (n) => `${n} recaptured` },
 };
 /** The bonus houses in the shape of a post, for the wheel: { kind, k, x, y, own, take, p, both, hp, dead }. */
-export const bonusMarks = (b) => (b?.hz?.bon ?? []).flatMap((kind, k) => { if (!kind) return []; const h = b.hz, c = b.city[h.ids[k]]; return [{ kind, k, x: c.x, y: c.y, own: h.own[k], take: h.ct[k], p: h.cs[k] / takeSecs(b, k), both: !!h.cm?.[k], hp: c.hp, dead: !!c.dead, ...(c.boon ? { ost: 1 } : {}) }]; });
+export const bonusMarks = (b) => (b?.hz?.bon ?? []).flatMap((kind, k) => { if (!kind) return []; const h = b.hz, c = b.city[h.ids[k]]; return [{ kind, k, x: c.x, y: c.y, own: h.own[k], take: h.ct[k], p: h.cs[k] / takeSecs(b, k), both: !!h.cm?.[k], hp: c.hp, dead: !!c.dead, top: houseTop(c), ...(c.boon && !BOONS[kind].pick ? { ost: 1 } : {}) }]; });
 /** What changed at them since the last look: what = hit (ours is shot at or being taken), lost, foe (the enemy took a free one), won, back (ours again). own: bad news. */
 export function bonusNews(mem, b, me, again) {
   const now = bonusMarks(b), was = mem.bon, out = []; mem.bonHit ??= {}; mem.bonHad ??= {};

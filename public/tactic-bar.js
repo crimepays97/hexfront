@@ -5,7 +5,6 @@ import { ATTACK_SPEED, GUARD_RANGE, stratsOf, tacOk, tacOf, TAC } from './tactic
 import { metres } from './metres.js';
 import { TAC_PATHS, TAC_COLORS } from './tactic-icons.js';
 import { uiStance } from './ui-icons.js';
-import { sizable } from './winmgr.js';
 import { goalName } from './goal-pick.js';
 import { RT } from './rt.js';
 
@@ -121,7 +120,6 @@ export function createTacBar({ lang = 'de', onPick }) {
   const tip = document.createElement('div');
   tip.id = 'tmTip'; tip.hidden = true;
   document.body.append(el, tip);
-  sizable(el, { hud: true, ox: 0, oy: 1 }, 'u2:tmbar'); // size and place chosen by the player
   let sig = '', L = lang === 'de' ? 'de' : 'en', pos = '', hov = null, last = null;
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (b && !b.classList.contains('tb-off')) onPick(+b.dataset.tm); });
   const showTip = (b) => {

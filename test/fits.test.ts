@@ -19,8 +19,8 @@ const match = (fits?: any, facs = ["aegis", "krasny"]) => {
 };
 const buy = (b: any, key: string, p = 0) => {
   expect(rtApply(b, p, { type: "deploy", units: { [key]: 1 } }), key).toBeNull();
-  for (let i = 0; i < 600 && !b.units.some((u: any) => u.card === key && (u.own ?? u.team) === p); i++) rtStep(b, []);
-  const u = b.units.find((x: any) => x.card === key && (x.own ?? x.team) === p);
+  for (let i = 0; i < 600 && !b.units.some((u: any) => u.card === key && u.esc === undefined && (u.own ?? u.team) === p); i++) rtStep(b, []);
+  const u = b.units.find((x: any) => x.card === key && x.esc === undefined && (x.own ?? x.team) === p);
   expect(u, key).toBeTruthy();
   return u;
 };

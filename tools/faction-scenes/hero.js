@@ -100,6 +100,7 @@ function prune(root, out) {
 /* ---------- environment pieces ---------- */
 /** No blue sky in any action picture (Bene 30.12.2026): a blue of the sky, the haze or the light becomes a warm tone of the same brightness, sand by day, umber by night. Everything else stays. */
 function warm(col) {
+  if (window.__blue) return col; // the one exception, set and reset by its scene: aegis12 takes the blue of the colour photograph Bene sent (01.01.2027)
   const c = new THREE.Color(col), h = c.getHSL({}, THREE.SRGBColorSpace), deg = h.h * 360; if (deg < 160 || deg > 268 || h.s < 0.06) return col;
   const dark = h.l < 0.3; return '#' + new THREE.Color().setHSL((dark ? 14 : 24 + 14 * Math.min(1, (h.l - 0.3) / 0.4)) / 360, Math.min(dark ? 0.42 : 0.6, h.s), h.l, THREE.SRGBColorSpace).getHexString();
 }
@@ -217,7 +218,7 @@ function desertCity(scene, { at = 2500, k = 5.25, dir = 1 } = {}) {
 window.SCENES = SCENES; window.__api = { stage, pic, raise, prune, UNITS, BASES, wreckOf, desertCity, THREE, place, smoke, fire, boom, flash, tracer, trail, sprite, glowTex, puffTex, ground, rock, ridge, turbine, derrick, palm, box, base, camera, finish, renderer, V, R, current, lam, bas, get W() { return W; }, get H() { return H; } };
 await import('./_hero-defs.js?'+Date.now());
 await import('./_hero-defs2.js?'+Date.now());
-await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now()); await import('./_hero-defs6.js?'+Date.now()); await import('./_hero-defs7.js?'+Date.now()); await import('./_hero-defs8.js?'+Date.now()); await import('./_hero-defs9.js?'+Date.now()); await import('./_hero-defs10.js?'+Date.now()); await import('./_hero-defs11.js?'+Date.now()); await import('./_hero-defs12.js?'+Date.now()); await import('./_hero-defs13.js?'+Date.now()); await import('./_hero-defs14.js?'+Date.now());
+await import('./_hero-defs3.js?'+Date.now()); await import('./_hero-defs4.js?'+Date.now()); await import('./_hero-defs5.js?'+Date.now()); await import('./_hero-defs6.js?'+Date.now()); await import('./_hero-defs7.js?'+Date.now()); await import('./_hero-defs8.js?'+Date.now()); await import('./_hero-defs9.js?'+Date.now()); await import('./_hero-defs10.js?'+Date.now()); await import('./_hero-defs11.js?'+Date.now()); await import('./_hero-defs12.js?'+Date.now()); await import('./_hero-defs13.js?'+Date.now()); await import('./_hero-defs14.js?'+Date.now()); await import('./_hero-defs15.js?'+Date.now());
 
 window.renderScene = async (n, w, h, qual = 0.88) => {
   men = 0;

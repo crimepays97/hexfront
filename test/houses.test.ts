@@ -1,7 +1,13 @@
 // Houses as the objective (docs/packages/haeuser-flaggen.md): taking, points, bonuses, ruins, fog knowledge, breakthrough, target.
 import { describe, expect, it, onTestFinished } from "vitest";
 // @ts-ignore rt.js has no type file
-import { createRt, rtAdvance, rtApply, RT, strength } from "../public/rt.js";
+import { createRt, rtAdvance, rtApply, rtStep, rate, RT, strength } from "../public/rt.js";
+// @ts-ignore
+import { incomeParts } from "../public/money-info.js";
+// @ts-ignore
+import { scoreInfo } from "../public/match-info.js";
+// @ts-ignore
+import { scoreModel } from "../public/console-view.js";
 // @ts-ignore
 import { HOUSE, goalOf, houseGoal, houseReach, houseValue } from "../public/houses.js";
 
@@ -86,6 +92,30 @@ describe("houses", () => {
     expect(b.bonusOf).toEqual([true, false]);
     b.hz.own.fill(-1); run(b, 1);
     expect(b.holder).toBeNull();
+  });
+  it("the new Classic pays no extra points for many houses, and says so nowhere (Bene 01.01.2027)", () => {
+    for (const share of [0.45, 0.6, 1]) {
+      const b = createRt(5, { factions: ["aegis", "krasny"], probe: true, alt: true }) as any, n = b.hz.ids.length, own = Math.floor(n * share);
+      b.hz.own.fill(-1); for (let k = 0; k < own; k++) b.hz.own[k] = 0;
+      for (let i = 0; i < HOUSE.every * 60 + 1; i++) rtStep(b, []);
+      expect(b.hz.mult).toEqual([1, 1]);
+      expect(b.town[0]).toBeCloseTo(b.hz.v[0], 5); // one payout: the plain value of the houses
+      for (const lang of ["de", "en"]) expect(JSON.stringify(scoreInfo(b, 0, lang))).not.toMatch(/80 %/);
+    }
+    for (const lang of ["de", "en"]) { const tip = (alt: boolean) => (scoreModel({ lang, me: 0, alive: [0, 0], alt } as any) as any).townTip; expect(tip(true)).not.toMatch(/80 %|\(\)/); expect(tip(false)).toMatch(/80 %/); }
+  });
+  it("the new Classic: more than half of the houses pays +10 % income, added to the +10 % of the square", () => {
+    const b = createRt(5, { factions: ["aegis", "krasny"], probe: true, alt: true }) as any, n = b.hz.ids.length, base = rate(b, 0);
+    const hold = (k: number) => { b.hz.own.fill(-1); for (let i = 0; i < k; i++) b.hz.own[i] = 0; for (let i = 0; i < 6; i++) rtStep(b, []); return rate(b, 0) / base; };
+    expect(hold(Math.floor(n / 2))).toBeCloseTo(1, 6); // exactly half (or just under): nothing
+    expect(hold(Math.floor(n / 2) + 1)).toBeCloseTo(1.1, 6);
+    expect(hold(n)).toBeCloseTo(1.1, 6);
+    b.hz.own.fill(1); for (let i = 0; i < n * 0.4; i++) b.hz.own[i] = i < n * 0.25 ? 0 : -1; for (let i = 0; i < 6; i++) rtStep(b, []); expect(rate(b, 0) / base).toBeCloseTo(1, 6);
+    expect(b.plaza).toBeUndefined(); b.plaza = { x0: -9, x1: -9, y0: -9, y1: -9, own: 0, take: -1, p: 0, lock: 0, both: false }; // the maps of today have no square, older ones and those of the community do
+    expect(hold(0)).toBeCloseTo(1.1, 6); expect(hold(n)).toBeCloseTo(1.2, 6);
+    expect(incomeParts(b, 0).reduce((a: number, x: any) => a + x.v, 0)).toBeCloseTo(rate(b, 0), 6);
+    expect(incomeParts(b, 0).map((x: any) => x.k)).toEqual(expect.arrayContaining(["bonus", "half"]));
+    b.plaza.own = 1; hold(n); expect(b.bonusOf).toEqual([false, true]); expect(rate(b, 0) / base).toBeCloseTo(1.1, 6);
   });
   it("a small house is worth 1, a large one 2, industry 3; the target is all of them times 40", () => {
     const at = (c: any) => houseValue([c], c);
