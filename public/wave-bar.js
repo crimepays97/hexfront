@@ -93,7 +93,8 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode, onAgain }) 
     menu.innerHTML = `<i class="wm-h">${T.menu}</i>` + stratsOf(alt).filter((m) => m !== TAC.POST).map((m) => `<button type="button" role="menuitem" class="wm-b${w.mode === m ? ' wm-on' : ''}" data-wm="${m}">${uiStance(m, 16)}<span>${T.modes[m]}</span><kbd>${stratsOf(alt).indexOf(m) + 1}</kbd></button>`).join('');
     document.body.appendChild(menu);
     const r = b.getBoundingClientRect();
-    menu.style.left = `${Math.round(r.right + 4)}px`; menu.style.top = `${Math.round(Math.min(r.top, innerHeight - menu.offsetHeight - 6))}px`;
+    const z = +getComputedStyle(menu).zoom || 1;
+    menu.style.left = `${Math.round(r.right + 4) / z}px`; menu.style.top = `${Math.round(Math.min(r.top, innerHeight - menu.offsetHeight * z - 6)) / z}px`;
     menu.addEventListener('click', (ev) => { const mb = ev.target.closest('[data-wm]'); if (mb && menuWave) { onMode(menuWave, +mb.dataset.wm); closeMenu(); } });
     menu.addEventListener('contextmenu', (ev) => ev.preventDefault());
   });

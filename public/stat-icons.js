@@ -98,15 +98,15 @@ function hintShow(a) {
   hintEl.firstChild.textContent = a.dataset.siN;
   if (d) hintEl.lastChild.textContent = d;
   hintEl.hidden = false;
-  const r = a.getBoundingClientRect(), w = hintEl.offsetWidth, h = hintEl.offsetHeight;
+  const r = a.getBoundingClientRect(), z = +getComputedStyle(hintEl).zoom || 1, w = hintEl.offsetWidth * z, h = hintEl.offsetHeight * z;
   // Sideways first (right of the symbol, in the unit window right of the whole window; else left), so the hint never covers a heading or the numbers; above/below only when neither side fits.
   const rb = (a.closest('#unitbox') || a).getBoundingClientRect(), gap = 8, vy = (y) => Math.max(6, Math.min(innerHeight - h - 6, y));
   let x, y = vy(r.top + r.height / 2 - h / 2);
   if (rb.right + gap + w <= innerWidth - 6) x = rb.right + gap;
   else if (rb.left - gap - w >= 6) x = rb.left - gap - w;
   else { x = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)); y = r.top - h - gap < 6 ? Math.min(innerHeight - h - 6, r.bottom + gap) : r.top - h - gap; }
-  hintEl.style.left = x + 'px';
-  hintEl.style.top = y + 'px';
+  hintEl.style.left = x / z + 'px';
+  hintEl.style.top = y / z + 'px';
   requestAnimationFrame(hintWatch);
 }
 
