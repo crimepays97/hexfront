@@ -228,3 +228,82 @@ html:root:root body:has(#start.st-pc) #fdz :is(.fz-cv canvas,.fz-pc){margin:0 au
 html:root:root body:has(#start.st-pc) #fdz :is(.fz-hint,.fz-note){text-align:center}
 /* music and sound would lie over its right column */
 html:root body:has(#start):has(#fdz) #tools{display:none!important}
+
+
+/* ---------- statistics page (account menu) ---------- */
+html:root:root body:has(#start.st-pc) #svPage{font-family:Bahnschrift,'Arial Narrow',sans-serif!important;color:#f1f0e9!important}
+html:root:root body:has(#start.st-pc) #svPage{background:linear-gradient(90deg,rgba(10,11,12,.55),rgba(12,13,14,.9) 16%,rgba(12,13,14,.9) 84%,rgba(10,11,12,.55))!important;backdrop-filter:blur(14px)!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-wrap{max-width:1240px!important;width:1240px!important;padding:26px 0!important;margin:0 auto!important;background:none!important;border:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-wrap header{display:flex!important;flex-direction:row-reverse;justify-content:space-between;align-items:center;margin:0 0 6px!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-wrap h1{font-size:34px!important;margin:0!important;color:#f1f0e9!important;letter-spacing:.05em;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #svPage .sv-x{background:none!important;border:0!important;border-bottom:2px solid #f59a12!important;border-radius:0!important;padding:0 0 4px!important;font-size:16px!important;color:#f1f0e9!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-warn{background:none!important;border:0!important;border-left:3px solid #d8503a!important;border-radius:0!important;padding:2px 0 2px 12px!important;margin:0 0 12px!important;font-size:12px!important;font-weight:600!important;color:#d9b3ab!important;text-transform:none}
+html:root:root body:has(#start.st-pc) #svPage .sv-rankline{display:flex;gap:28px;font-size:14px;margin:0 0 10px!important;color:#f9a32b}
+html:root:root body:has(#start.st-pc) #svPage .sv-filters{background:none!important;border:0!important;border-radius:0!important;border-top:1px solid rgba(255,255,255,.14)!important;border-bottom:1px solid rgba(255,255,255,.14)!important;padding:8px 0!important;display:flex!important;flex-wrap:nowrap!important;gap:14px!important;margin:0!important;align-items:end}
+html:root:root body:has(#start.st-pc) #svPage .sv-f{min-width:0!important;flex:1 1 0;margin:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-f span{font-size:10px!important;color:#8f9089!important;white-space:nowrap}
+html:root:root body:has(#start.st-pc) #svPage .sv-f select,html:root:root body:has(#start.st-pc) #svPage .sv-f input{width:100%!important;min-width:0!important;background:transparent!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.25)!important;border-radius:0!important;color:#f1f0e9!important;font:600 14px Bahnschrift!important;padding:2px 0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-filters .sv-b{background:none!important;border:0!important;color:#f9a32b!important;font-size:13px!important;padding:2px 0!important;white-space:nowrap}
+html:root:root body:has(#start.st-pc) #svPage .sv-count{margin:8px 0 0!important;font-size:12px!important;color:#8f9089!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-hero{margin:8px 0 6px!important;display:flex;align-items:baseline;gap:16px}
+html:root:root body:has(#start.st-pc) #svPage .sv-hero>div{display:flex;align-items:baseline;gap:16px}
+html:root:root body:has(#start.st-pc) #svPage .sv-name{font-size:30px!important}.sv-sub{font-size:14px!important;color:#b9b8b0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-cols{gap:44px!important;margin:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-s{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:10px 0 4px!important;margin:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-s h2{font-size:13px!important;letter-spacing:.14em;color:#f9a32b!important;border-bottom:1px solid rgba(255,255,255,.14)!important;padding:0 0 6px!important;margin:0 0 4px!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-s:not(.sv-fun) .sv-grid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;column-gap:28px!important;row-gap:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-k{background:none!important;border:0!important;border-radius:0!important;border-bottom:1px solid rgba(255,255,255,.1)!important;padding:6px 2px!important;display:flex!important;flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:10px;min-height:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-k b{font-size:21px!important;margin:0!important}.sv-k span{font-size:13px!important;color:#c3c2ba!important;margin:0!important;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #svPage .sv-split{font-size:13px!important;margin:8px 0 0!important;color:#b9b8b0}
+html:root:root body:has(#start.st-pc) #svPage .sv-s h3{font-size:12px!important;color:#8f9089!important;margin:6px 0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-bars li{padding:3px 0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-bb{height:4px!important;background:rgba(255,255,255,.1)!important;border:0!important;border-radius:0!important}
+html:root:root body:has(#start.st-pc) #svPage .sv-bb i{background:#f59a12!important;border-radius:0!important}
+
+/* ---------- duel simulator ---------- */
+html:root:root body:has(#start.st-pc) #duel{font-family:Bahnschrift,'Arial Narrow',sans-serif!important}
+html:root:root body:has(#start.st-pc) #duel{color:#f1f0e9}
+html:root:root body:has(#start.st-pc) #duel .du-top{background:linear-gradient(180deg,rgba(10,11,12,.92),transparent)!important;border:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-top h2{color:#f1f0e9!important;font-size:30px!important;letter-spacing:.05em;text-transform:uppercase}
+html:root:root body:has(#start.st-pc) #duel .du-x{background:none!important;border:0!important;border-bottom:2px solid #f59a12!important;border-radius:0!important;color:#f1f0e9!important}
+html:root:root body:has(#start.st-pc) #duel .du-p{background:linear-gradient(90deg,rgba(11,12,13,.94) 78%,rgba(11,12,13,.7))!important;backdrop-filter:blur(12px);border:0!important;border-radius:0!important;box-shadow:none!important;width:352px!important;top:56px!important;bottom:76px!important}
+html:root:root body:has(#start.st-pc) #duel .du-p[data-side="0"]{left:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-p[data-side="1"]{right:0!important;background:linear-gradient(270deg,rgba(11,12,13,.94) 78%,rgba(11,12,13,.7))!important}
+html:root:root body:has(#start.st-pc) #duel .du-p header{background:none!important;border:0!important;border-bottom:2px solid var(--c0)!important}
+html:root:root body:has(#start.st-pc) #duel .du-p[data-side="1"] header{border-color:var(--c1)!important}
+html:root:root body:has(#start.st-pc) #duel .du-p button[data-do=clear],html:root:root body:has(#start.st-pc) #duel .du-f button{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#c3c2ba!important}
+html:root:root body:has(#start.st-pc) #duel .du-f button[aria-pressed=true]{box-shadow:inset 0 -3px 0 #f59a12!important;color:#fff!important}
+html:root:root body:has(#start.st-pc) #duel .du-c{color:#f9a32b!important;font-size:15px}
+html:root:root body:has(#start.st-pc) #duel .du-s h3{font-size:11px!important;letter-spacing:.14em;color:#f9a32b!important;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:4px}
+html:root:root body:has(#start.st-pc) #duel .du-un{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 10px!important}
+html:root:root body:has(#start.st-pc) #duel .du-k{display:flex!important;align-items:center!important;gap:6px;height:38px!important;min-height:0!important;aspect-ratio:auto!important;padding:0 2px!important;background:none!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important;border-radius:0!important;box-shadow:none!important;position:relative;overflow:hidden}
+html:root:root body:has(#start.st-pc) #duel .du-k i{position:static!important;width:34px!important;height:34px!important;flex:none!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;margin:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k>span{position:static!important;flex:1;min-width:0;background:none!important;text-align:left!important;font-size:11px!important;line-height:1.15!important;padding:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k small{display:block;color:#b9b8b0!important;font-size:10px!important;text-align:left!important}
+html:root:root body:has(#start.st-pc) #duel .du-k em{display:none!important}
+html:root:root body:has(#start.st-pc) #duel .du-k b{position:static!important;flex:none;font-size:17px!important;color:#f9a32b!important;background:none!important;padding:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k.on{box-shadow:inset 3px 0 0 #f59a12!important;background:linear-gradient(90deg,rgba(245,154,18,.24),transparent)!important}
+html:root:root body:has(#start.st-pc) #duel .du-k .du-m{position:static!important;flex:none;background:none!important;border:0!important;color:#c3c2ba!important;font-size:16px;width:14px;padding:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-k:not(.on) .du-m,html:root:root body:has(#start.st-pc) #duel .du-k:not(.on) b{display:none!important}
+html:root:root body:has(#start.st-pc) #duel .du-r button{background:none!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important;border-radius:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-res{background:rgba(11,12,13,.72)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html:root:root body:has(#start.st-pc) #duel .du-hint{color:#d5d4cc!important;text-shadow:0 1px 3px #000}
+html:root:root body:has(#start.st-pc) #duel .du-bar{background:rgba(11,12,13,.94)!important;border:0!important;box-shadow:none!important;gap:22px!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar button{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#d5d4cc!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar button[aria-pressed=true]{color:#fff!important;box-shadow:inset 0 -3px 0 #f59a12!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar button.du-go{background:#46512a!important;box-shadow:inset 0 0 0 2px #f59a12!important;color:#fff!important;padding:10px 40px!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar label{background:none!important;border:0!important}
+html:root:root body:has(#start.st-pc) #duel .du-bar input{accent-color:#f59a12}
+html:root:root body:has(#start.st-pc) #duel .du-k i{width:40px!important;height:36px!important;background-size:230% auto!important;background-position:center 38%!important}
+html:root:root body:has(#start.st-pc) #duel .du-top{top:0!important}
+/* the account and music buttons would lie over the close button; the duel is left with it or Esc */
+html:root:root body:has(#start.st-pc):has(#duel) #start .mb{display:none!important}
+html:root:root body:has(#duel) #start.st-pc::before{display:none!important}
+html:root:root body:has(#start.st-pc) #duel{top:0}
+html:root:root body:has(#start.st-pc) #duel .du-res{width:min(620px,calc(100vw - 728px))}
+/* three tactics in a row: the names stay whole (they may use the gap), count and minus sit on the picture */
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k{overflow:visible}
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k>span{min-width:max-content}
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k b{position:absolute!important;left:6px;top:1px;font-size:14px!important}
+html:root:root body:has(#start.st-pc) #duel .du-ta .du-k .du-m{position:absolute!important;left:6px;right:auto;top:auto;bottom:0;height:16px;line-height:1}
+html:root:root body:has(#start.st-pc) #duel .du-k>span{overflow-wrap:anywhere}
