@@ -1,7 +1,36 @@
 {
-  "updated": "2027-01-01T17:00:00Z",
+  "updated": "2027-01-01T16:20:56Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "classic-groesse-823",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 823,
+   "created": "2027-01-01T16:20:56Z",
+   "updated": "2027-01-01T16:20:56Z",
+   "theme": "Oberfläche",
+   "icon": "🖥️",
+   "title": "Classic am PC: kleinere Anzeige, helles Blech",
+   "what": "Die Anzeige im Classic-Match steht am PC 20 % kleiner. Am Tag ist das Blech hellgrau statt sandfarben.",
+   "try": "Auf der Testseite am PC ein Classic-Match starten, Leiste, Fenster und Minikarte ansehen und auf die Minikarte klicken.",
+   "why": "Die Anzeige nahm zu viel Platz ein, und der Sandton sollte weg.",
+   "details": [
+    "Nur Classic am PC; Handy und Map-Editor behalten ihre Größe.",
+    "Fenster am Zeiger und Klicks auf die Minikarte rechnen die neue Größe mit.",
+    "Nur Darstellung, keine Spielwerte geändert."
+   ],
+   "commits": [
+    {
+     "sha": "d73947aa",
+     "text": "Classic-Anzeige am PC 20 % kleiner, am Tag hellgraues Blech"
+    },
+    {
+     "sha": "82adb561",
+     "text": "Minikarte: die Zeigerposition rechnet die neue Größe mit"
+    }
+   ]
+  },
   {
    "id": "menues-pc-822",
    "status": "test",

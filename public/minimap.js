@@ -15,8 +15,10 @@ let goals = null, onGoal = null, goalOver = null;
 export const minimapGoal = () => (goals ? goalOver : null); // while the player chooses a goal (goal-pick.js): the goals, and who is told
 /** The goal at a point of the map (in its own units), or null: the nearest one within reach of a finger. */
 export function goalOn(list, ux, uy) { let best = null, bd = 14; for (const g of list ?? []) { const dx = Math.max(0, mapX(g.x0) - ux, ux - mapX(g.x1)), dy = Math.max(0, mapY(g.y0) - uy, uy - mapY(g.y1)), d = Math.hypot(dx, dy) + Math.hypot(ux - mapX(g.x), uy - mapY(g.y)) / 100; if (d < bd) { bd = d; best = g; } } return best; }
-const goalHere = (e) => goalOn(goals, (e.offsetX / cv.clientWidth) * W, (e.offsetY / cv.clientHeight) * H);
-const fieldY = (e) => ((e.offsetY / cv.clientHeight) * H - 4) / (H - 8) * FH;
+/** Where in the map the pointer is (0..1). offsetX counts the CSS zoom of the surface around the map, clientWidth does not. */
+const atX = (e) => e.offsetX / (cv.currentCSSZoom || 1) / cv.clientWidth, atY = (e) => e.offsetY / (cv.currentCSSZoom || 1) / cv.clientHeight;
+const goalHere = (e) => goalOn(goals, atX(e) * W, atY(e) * H);
+const fieldY = (e) => (atY(e) * H - 4) / (H - 8) * FH;
 const GRIP_IN = 7; // the line stands a little further in than the field has it, so it is not stuck to the frame (Bene 26.12.2026)
 const lineMapX = (x) => mapX(x) + (x < FW / 2 ? GRIP_IN : -GRIP_IN);
 export const mapX = (x) => (x / FW) * (W - 8) + 4, mapY = (y) => (y / FH) * (H - 8) + 4;
@@ -28,7 +30,7 @@ export function linePart(ux, uy, ln) {
   if (uy > b - end) return uy < b + 7 ? 2 : 3;
   return 3;
 }
-const partAt = (e) => linePart((e.offsetX / cv.clientWidth) * W, (e.offsetY / cv.clientHeight) * H, line);
+const partAt = (e) => linePart(atX(e) * W, atY(e) * H, line);
 const cursorOf = (k) => (k === 3 ? (held ? 'grabbing' : 'grab') : k ? 'ns-resize' : '');
 function grab() {
   cv.addEventListener('pointerdown', (e) => {

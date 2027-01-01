@@ -20,9 +20,9 @@ export function queueScale(o) {
     if (s || !at?.card.isConnected) return;
     const r = at.card.getBoundingClientRect();
     s = { key: at.key, n: 0, top: 0, y, carry: 0 }; el.hidden = false; set(0); o.shown?.();
-    const w = el.offsetWidth, h = el.offsetHeight;
-    el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    el.style.top = Math.max(8, r.top - h - 8) + 'px';
+    const z = +getComputedStyle(el).zoom || 1, w = el.offsetWidth * z, h = el.offsetHeight * z;
+    el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) / z + 'px';
+    el.style.top = Math.max(8, r.top - h - 8) / z + 'px';
   };
   const close = () => { s = null; el.hidden = true; };
   const commit = () => { if (!s) return false; const { key, n } = s; close(); if (n) o.add(key, n); return n > 0; };

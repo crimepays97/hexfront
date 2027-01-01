@@ -45,7 +45,8 @@ export function createChat(opts, doc = document) {
     const end = !!doc.getElementById('svEnd'), rect = (e) => { const r = e?.getBoundingClientRect(); return r && r.width > 0 && r.height > 0 ? r : null; };
     el.classList.toggle('ch-end', end);
     const p = end ? null : chatSpot(rect(doc.getElementById('cMain')), rect(doc.querySelector('.sitdock.sd-me')), innerWidth, innerHeight);
-    el.style.left = p ? `${p.left}px` : ''; el.style.bottom = p ? `${p.bottom}px` : ''; log.style.maxHeight = p ? `${p.log}px` : '';
+    const z = +getComputedStyle(el).zoom || 1;
+    el.style.left = p ? `${p.left / z}px` : ''; el.style.bottom = p ? `${p.bottom / z}px` : ''; log.style.maxHeight = p ? `${Math.min(150, p.log / z)}px` : '';
   }
   setInterval(place, 400); addEventListener('resize', place);
   function update() {
