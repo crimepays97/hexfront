@@ -1,0 +1,93 @@
+/* match-path.css - the way into a match on a PC (waiting, opponent found, faction and strike choice, loading, building windows, chat, small notices):
+   the look of the windows before a match (start-pre.css) - soft dark ground, slim rows, orange edge on the chosen one, olive button with orange rim. Looks only. */
+@media (hover:hover) and (pointer:fine) and (min-height:521px){
+html:root{--mp-ink:#f1f0e9;--mp-soft:#d6d5cd;--mp-mute:#8f8e88;--mp-acc:#f9a32b;--mp-sel:#f59a12;--mp-olive:#46522a;--mp-line:rgba(255,255,255,.14);--mp-ground:rgba(12,13,14,.82);--mp-font:Bahnschrift,'Arial Narrow',sans-serif;--mp-row:linear-gradient(90deg,rgba(245,154,18,.17),rgba(245,154,18,.09) 60%,rgba(245,154,18,.03))}
+html:root body :is(#wwait,#wgate,#vs,#ended,#pick,#tacpick,#wspect,#replayhud,#promo,#chat,#markbar,#koT,#spinload,#loadscreen,#ywh .ywin.trade){font-family:var(--mp-font);color:var(--mp-ink)}
+/* screens: the soft dark ground */
+html:root[data-skin] body :is(.wx#wwait,.wx#wgate,#vs,#ended,#pick,#tacpick){background:linear-gradient(90deg,rgba(12,13,14,.6),var(--mp-ground) 22%,rgba(12,13,14,.74) 78%,rgba(12,13,14,.6));color:var(--mp-ink)}
+html:root[data-skin] body .wx#wwait.map{background:linear-gradient(90deg,rgba(12,13,14,.45),var(--mp-ground) 30%,rgba(12,13,14,.74) 70%,rgba(12,13,14,.45)),var(--wx-pic,none) center/cover no-repeat #0c0d0e}
+html:root[data-skin] body .wx#wgate{background:#0c0d0e}
+/* waiting and name: no box */
+html:root[data-skin] body .wx:is(#wwait,#wgate) .wx-b{align-items:stretch;width:min(560px,100%);padding:0;gap:14px;background:none;border:0;box-shadow:none}
+html:root[data-skin] body .wx:is(#wwait,#wgate) :is(.wx-h,.wx-t){margin:0 0 4px;font:700 30px/normal var(--mp-font);letter-spacing:.75px;text-transform:uppercase;text-align:left;color:var(--mp-ink);opacity:1;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+html:root[data-skin] body .wx:is(#wwait,#wgate) :is(.wx-s,.wx-on){margin:0;font:600 14px/1.35 var(--mp-font);text-align:left;color:var(--mp-soft);opacity:1;text-transform:none;letter-spacing:.28px}
+html:root[data-skin] body .wx#wwait .wx-row{flex-direction:column;gap:0}
+html:root[data-skin] body .wx#wwait .wx-s2{flex:none;flex-direction:row;gap:18px;min-height:64px;padding:8px 18px;background:none;border:0;border-bottom:1px solid var(--mp-line)}
+html:root[data-skin] body .wx#wwait .wx-s2.me{background:var(--mp-row);box-shadow:inset 4px 0 0 var(--mp-sel);border-color:var(--mp-line)}
+html:root[data-skin] body .wx#wwait .wx-av{width:44px;font-size:20px;border:1px solid #55585a;border-radius:3px;background-color:var(--mp-olive)}
+html:root[data-skin] body .wx#wwait .wx-n{font-size:20px;text-transform:uppercase;letter-spacing:.75px}
+html:root[data-skin] body .wx#wwait .wx-st{margin-left:auto;color:var(--mp-mute)}
+html:root[data-skin] body .wx#wwait .wx-vs{display:none}
+html:root[data-skin] body .wx:is(#wwait,#wgate) .wx-l{color:var(--mp-mute);opacity:1}
+html:root[data-skin] body .wx:is(#wwait,#wgate) input{font:600 16px var(--mp-font);color:var(--mp-ink);background:rgba(12,13,14,.6);border:0;border-bottom:1px solid var(--mp-line);border-radius:0}
+/* buttons: the olive one leads, the quiet one is the underlined way back */
+html:root[data-skin][data-skin] body :is(.wx#wwait,.wx#wgate,#vs,#ended,#tacpick) :is(.wx-bt,.vs-go,.en-bt,.tp-ok){min-height:42px;padding:0 22px;font:700 17px var(--mp-font);letter-spacing:.75px;text-transform:uppercase;color:#f4f3e8;background:var(--mp-olive);border:2px solid var(--mp-sel);border-radius:2px;box-shadow:none;text-shadow:none;filter:none}
+html:root[data-skin][data-skin] body :is(.wx#wwait,.wx#wgate,#vs,#ended,#tacpick) :is(.wx-bt,.vs-go,.en-bt,.tp-ok):hover:not(:disabled){background:#536131}
+html:root[data-skin][data-skin] body :is(.wx#wwait,.wx#wgate,#ended) :is(.wx-q,#enMenu){align-self:flex-start;min-height:0;padding:0 0 4px;background:none;border:0;border-bottom:2px solid var(--mp-sel);border-radius:0;font-size:18px;color:var(--mp-ink)}
+html:root[data-skin][data-skin] body :is(.wx#wwait,.wx#wgate,#ended) :is(.wx-q,#enMenu):hover{background:none}
+html:root[data-skin] body :is(#vs,#tacpick) :is(.vs-go,.tp-ok):disabled{opacity:.5}
+/* opponent found */
+html:root[data-skin] body #vs{--ac:var(--mp-acc);--ln:var(--mp-line);--gold:var(--mp-acc)}
+html:root[data-skin] body #vs .vs-h{font:700 30px var(--mp-font);color:var(--mp-ink)}
+html:root[data-skin] body #vs .vs-s{background:none;border:0;border-bottom:1px solid var(--mp-line);box-shadow:none}
+html:root[data-skin] body #vs .vs-s.rdy{background:var(--mp-row);box-shadow:inset 4px 0 0 var(--mp-sel)}
+html:root[data-skin] body #vs .vs-n{text-transform:uppercase;letter-spacing:.75px}
+html:root[data-skin] body #vs .vs-s .vs-st{color:var(--mp-soft)}
+/* game already over */
+html:root[data-skin] body #ended .en-b{align-items:flex-start;text-align:left;width:min(560px,100%);padding:0;background:none;border:0;box-shadow:none}
+html:root[data-skin] body #ended .en-t{font-size:30px;text-transform:uppercase;letter-spacing:.75px}
+html:root[data-skin][data-skin] body :is(#wwait,#wgate,#vs,#ended,#tacpick) :is(.wx-bt,.vs-go,.en-bt,.tp-ok):focus-visible{outline:1px solid #ffe9a8;outline-offset:2px}
+/* spectator and replay bar, mark bar, K.O. countdown: a dark plate with the orange edge */
+html:root[data-skin] body :is(#wspect,#replayhud),html:root body #markbar{font:700 14px var(--mp-font)!important;letter-spacing:.75px!important;text-transform:uppercase;color:var(--mp-ink)!important;background:var(--mp-ground)!important;border:0!important;border-radius:0!important;box-shadow:inset 4px 0 0 var(--mp-sel);padding:6px 14px 6px 18px!important}
+html:root[data-skin] body :is(#wspect,#replayhud) button{font:inherit;color:var(--mp-ink);background:none;border:0;border-bottom:2px solid var(--mp-sel);border-radius:0;box-shadow:none;padding:2px 0;text-transform:uppercase}
+html:root body.ui2 #koT{font-family:var(--mp-font);background:var(--mp-ground);border:0;box-shadow:inset 4px 0 0 var(--mp-sel);color:var(--mp-acc)}
+html:root body.ui2 #koT.foe{box-shadow:inset 4px 0 0 #c8453b;color:#ff8f88}
+/* the map name stands left like its heading */
+html:root[data-skin] body .wx#wwait .wx-h[data-map]::after{text-align:left}
+/* new Classic: the mark bar stands above the bottom windows (174 px high), not across their tabs */
+html:root body.laycl #markbar{bottom:190px!important}
+/* the replay bar stands below the score box, like the spectator bar */
+html:root body:has(#scorebox:not([hidden])) #replayhud{top:132px}
+/* the picture of the map stands alone: order bars and minimap do not lie over it */
+html:root body:has(:is(#loadscreen,#spinload).mapload:not([hidden])) :is(#bars,#mini,#console){opacity:0;pointer-events:none}
+/* promotion */
+html:root body #promo{background:linear-gradient(90deg,var(--mp-ground) 78%,rgba(12,13,14,0));box-shadow:inset 4px 0 0 var(--mp-sel)}
+html:root body #promo .pr-face b{background:var(--mp-sel)}
+html:root body #promo .pr-ring{border-color:var(--mp-sel)}
+html:root body #promo .pr-pts{color:var(--mp-acc)}
+/* faction and strike choice: cards stay, ground, type and the orange edge change */
+html:root[data-skin] body :is(#pick .fc-h b,#tacpick .tp-h b){font:700 30px var(--mp-font);letter-spacing:.75px;color:var(--mp-ink)}
+html:root[data-skin] body :is(#pick .fc-h span,#tacpick .tp-h span,#pick .pk-w,#tacpick .tp-w){letter-spacing:.75px;color:var(--mp-soft)}
+html:root[data-skin] body :is(#pick .pk-bar i,#tacpick .tp-bar i){background:var(--mp-sel)}
+html:root body #pick .fc-b{border-width:0 0 1px;border-top:0;border-color:var(--mp-line);border-radius:0;transform:none}
+html:root body #pick .fc-b .fc-go{border:0;border-bottom:1px solid var(--mp-line);font-weight:700}
+html:root body #pick .fc-b:not(:disabled):is(:hover,:focus-visible),html:root body #pick .fc-b[aria-checked="true"]{box-shadow:inset 0 4px 0 var(--mp-sel);transform:none}
+html:root body #pick .fc-b:not(:disabled):is(:hover,:focus-visible) .fc-go,html:root body #pick .fc-b[aria-checked="true"] .fc-go{background:var(--mp-olive);color:#f4f3e8;box-shadow:inset 0 0 0 2px var(--mp-sel)}
+html:root body #pick .pk-bf{border:0;border-bottom:1px solid var(--mp-line);border-radius:0;background:none}
+html:root body #pick .pk-bf[aria-checked=true]{background:var(--mp-row);box-shadow:inset 4px 0 0 var(--mp-sel)}
+html:root body #tacpick .tp-c{border:0;border-bottom:1px solid var(--mp-line);border-radius:0;transform:none}
+html:root body #tacpick .tp-c:not(:disabled):hover,html:root body #tacpick .tp-c[aria-checked="true"]{box-shadow:inset 0 4px 0 var(--mp-sel);transform:none}
+html:root body #tacpick :is(.tp-n,.tp-i){color:var(--mp-ink)}
+html:root body #tacpick .tp-c[aria-checked="true"] :is(.tp-n,.tp-i){color:var(--mp-acc)}
+/* loading: the spinning ring and the running line in orange */
+html:root body :is(#spinload,#loadscreen):not(.mapload){background:var(--mp-ground)}
+html:root body :is(#spinload,#loadscreen) b{color:var(--mp-ink);text-transform:uppercase}
+html:root body :is(#spinload,#loadscreen):not(.mapload) i{border-color:var(--mp-line);border-top-color:var(--mp-sel);border-right-color:var(--mp-sel)}
+html:root body :is(#spinload,#loadscreen).mapload i{background:var(--mp-line)}
+html:root body .mapload i::after{background:var(--mp-sel)}
+/* oil tower and chip factory */
+html:root[data-skin] body #ywh .ywin.trade{background:var(--mp-ground);border:0;border-radius:0;box-shadow:0 8px 30px rgba(0,0,0,.45);color:var(--mp-ink)}
+html:root[data-skin] body #ywh .ywin.trade .tw-zone{background:none;border:0;border-bottom:1px solid var(--mp-line)}
+html:root[data-skin] body #ywh .ywin.trade :is(.tw-title,.tw-zone h4){color:var(--mp-ink);opacity:1}
+html:root[data-skin] body #ywh .ywin.trade .tw-head{border-color:var(--mp-line)}
+html:root[data-skin] body #ywh .ywin.trade :is(.tw-tile,.tw-calc){background:rgba(255,255,255,.05);border:0}
+html:root[data-skin] body #ywh .ywin.trade .tw-call{background:var(--mp-row);border-color:var(--mp-sel)}
+html:root body #ywh .ywin.trade .tw-pips i.on,html:root body #ywh .ywin.trade .tw-bar u{background:var(--mp-sel);border-color:var(--mp-sel)}
+html:root[data-skin][data-skin] body #ywh .ywin.trade :is(.tw-seg button,.tw-go,.tw-up){font-family:var(--mp-font);color:var(--mp-ink);background:none;border:0;border-bottom:1px solid var(--mp-line);border-radius:0;box-shadow:none;text-shadow:none}
+html:root[data-skin][data-skin] body #ywh .ywin.trade .tw-seg button.on{background:var(--mp-row);box-shadow:inset 4px 0 0 var(--mp-sel);color:var(--mp-ink)}
+html:root[data-skin][data-skin] body #ywh .ywin.trade :is(.tw-go,.tw-up):not(:disabled){background:var(--mp-olive);border:2px solid var(--mp-sel);border-radius:2px;color:#f4f3e8}
+/* chat */
+html:root body #chat input{border:0;border-bottom:1px solid var(--mp-line);font-family:var(--mp-font)}
+html:root body #chat.ch-open input{background:var(--mp-ground);border-color:var(--mp-line);box-shadow:inset 4px 0 0 var(--mp-sel)}
+html:root body #chat.ch-open .ch-log{background:var(--mp-ground)}
+}
