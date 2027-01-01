@@ -201,8 +201,8 @@ html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='7']{--tm:url("data:image/svg+x
 html:root body.cu.ui2.laycl #tmbar .tb-b[data-tm='1']{--tm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 3l7 3c0 6-3 10-7 13-4-3-7-7-7-13z'/%3E%3C/svg%3E")}
 
 /* ---- buttons at the top and under the minimap: slim plates like the rest (the desert skin paints them with more weight, so the ids stand three times) ---- */
-html:root body.cu.ui2 #menubtn#menubtn#menubtn,html:root body.cu.ui2 #optBtn#optBtn#optBtn,html:root body.cu.ui2 #spd#spd#spd,html:root body.cu.ui2 #sn#sn#sn{background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;corner-shape:squircle;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important}
-html:root body.cu.ui2 #menubtn#menubtn#menubtn:hover,html:root body.cu.ui2 #optBtn#optBtn#optBtn:hover,html:root body.cu.ui2 #spd#spd#spd:hover,html:root body.cu.ui2 #sn#sn#sn:hover{box-shadow:0 0 0 2px var(--cu-select) !important}
+html:root body.cu.ui2 #menubtn#menubtn#menubtn,html:root body.cu.ui2 #optBtn#optBtn#optBtn,html:root body.cu.ui2 #spd#spd#spd,html:root body.cu.ui2 #sn#sn#sn,html:root body.cu-tug :is(#menubtn#menubtn,#sn#sn,#optBtn#optBtn){background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:9px !important;corner-shape:squircle;box-shadow:var(--cu-shadow) !important;color:var(--cu-ink) !important}
+html:root body.cu.ui2 #menubtn#menubtn#menubtn:hover,html:root body.cu.ui2 #optBtn#optBtn#optBtn:hover,html:root body.cu.ui2 #spd#spd#spd:hover,html:root body.cu.ui2 #sn#sn#sn:hover,html:root body.cu-tug :is(#menubtn#menubtn,#sn#sn,#optBtn#optBtn):hover{box-shadow:0 0 0 2px var(--cu-select) !important}
 html:root body.cu.ui2.laycl #mini#mini#mini{border-radius:14px !important;corner-shape:squircle}
 html:root body.cu.ui2.laycl #mini#mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn):not(.on){background:var(--cu-plate) !important;border:1px solid var(--cu-edge) !important;border-radius:7px !important;box-shadow:var(--cu-shadow) !important}
 html:root body.cu.ui2.laycl #mini#mini#mini #ministrip#ministrip :is(.cambtn,#viewbtn).on{border-radius:7px !important}
@@ -326,3 +326,53 @@ html:root body.cu.ui2 #spd#spd#spd[data-k="2/1"]::after,html:root body.cu.ui2 #s
 html:root body.cu.ui2 #spd#spd#spd[data-k="1/2"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="2/2"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="3/2"]::after{content:'2×'}
 html:root body.cu.ui2 #spd#spd#spd[data-k="1/3"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="2/3"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="3/3"]::after{content:'3×'}
 html:root body.cu.ui2 #spd#spd#spd[data-k="1/2"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="1/3"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="2/1"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="2/3"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="3/1"]::after,html:root body.cu.ui2 #spd#spd#spd[data-k="3/2"]::after{opacity:.45}
+
+/* ---- the lower band without the tier row: the tiers stand upright left of their cards (192 -> 151) ---- */
+html:root body.cu.ui2 #bars,html:root body.cu.ui2.laycl #bars,html:root body.cu.ui2.laycl.ub-open #bars{height:151px !important;grid-template-rows:30px minmax(0,1fr);row-gap:6px !important;padding:7px 166px 6px 436px !important}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-cards{height:101px;gap:3px !important}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tier{flex-direction:row !important;align-items:stretch !important;gap:2px !important;max-width:calc(var(--n,1) * 95px - 3px + 22px)}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tb{flex:0 0 20px !important;width:20px !important;min-width:20px !important;height:101px !important;flex-direction:column !important;justify-content:center;gap:4px;padding:6px 0 !important;border-radius:6px !important}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tb>span.hb-cu{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;letter-spacing:.06em}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tb .hb-cu-lock{flex:none;width:9px;height:11px}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tb .hb-cu-n{min-width:14px;padding:0;font-size:11px;line-height:14px}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tier.hb-fold .hb-tb{flex-basis:24px !important;width:24px !important}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tier.hb-fold{max-width:24px}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-workers{padding:0 2px 0 0 !important;max-width:95px !important}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-tup{top:35px !important}
+html:root body.cu.ui2 #bars#bars :is(#hotbar,#fortbar,#tacbar,#yardbar) .hb-card.hb-u{height:101px !important}
+/* one line as a rule; a long name takes a second one, and only where that gets tight the picture gives up a few pixels */
+html:root body.cu.ui2 #bars#bars .hb-card.hb-u .hb-cu-name{flex:0 0 auto;min-height:14px;line-height:12px;-webkit-line-clamp:2}
+html:root body.cu.ui2 #bars#bars #hotbar .hb-card.hb-u .hb-art{flex:0 1 54px;min-height:0}
+/* money: oil and chips side by side, unit window and SPAWN as high as the band allows */
+html:root body.cu.ui2.laycl #console{height:138px !important;bottom:6px !important}
+html:root body.cu.ui2.laycl #console #oilbox{flex-direction:row;gap:0}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox .rbox{margin:0 !important;padding:3px 7px !important;min-width:0}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox .rbox:first-child{margin-left:4px !important}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox .rbox+.rbox{border-left:1px solid rgba(128,128,128,.4) !important}
+/* unit window */
+html:root body.cu.ui2.laycl #unitbox#unitbox{height:138px !important;bottom:6px !important;width:289px !important;grid-template-columns:82px minmax(0,1fr)}
+html:root body.cu #unitbox#unitbox .ub-view,html:root body.cu #unitbox#unitbox.card .ub-view{width:82px !important;height:128px !important}
+html:root body.cu #unitbox#unitbox .ub-head{height:22px}
+html:root body.cu #unitbox#unitbox .ub-name{font-size:14px;line-height:18px}
+html:root body.cu #unitbox#unitbox .ub-stats{font-size:11px;padding-top:2px !important}
+html:root body.cu #unitbox#unitbox .ub-stats .ub-rows div{line-height:14px}
+/* spawn */
+html:root body.cu.ui2.laycl #bars::after{bottom:6px;height:138px}
+html:root body.cu.ui2.laycl #spawnpop,html:root body.cu.ui2.laycl #spawnbtn{height:138px}
+html:root body.cu.ui2.laycl #spawnpop{bottom:6px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar,html:root body.cu.ui2.laycl #mini#mini#mini{bottom:159px !important}
+/* ---- the top box: wider, larger names, the clock small in a field of its own ---- */
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt{width:600px !important;height:118px !important}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt::before{height:52px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt::after{top:64px;height:47px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm{width:134px;top:11px;height:42px;font:700 18px/22px Bahnschrift,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-nm::after{font:400 15px/18px Bahnschrift,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTown{left:199px;width:202px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scTime{top:19px;font:700 19px/24px Bahnschrift,sans-serif;width:68px;text-align:center;border:1px solid var(--cu-edge) !important;border-radius:7px;background:rgba(128,128,128,.22) !important;box-shadow:inset 0 1px 3px rgba(0,0,0,.25) !important;font-variant-numeric:tabular-nums}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #scHouses{top:68px;height:19px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-houses>b,html:root body.cu.ui2 #scorebox#scorebox.sc-alt .sc-hbar::after{font:700 17px/19px Bahnschrift,sans-serif}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #dropCard#dropCard#dropCard{top:89px;height:18px;font:400 17px/18px Bahnschrift,sans-serif}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox .rbox{padding:3px 3px !important;flex:1 1 auto !important}
+html:root body.cu.ui2.laycl #console#console #cMain#cMain #oilbox .rbox:first-child{margin-left:3px !important}
+html:root body.cu.ui2.laycl #bars#bars #cuHelp{right:166px;top:7px}
+html:root body.cu.ui2 #scorebox#scorebox.sc-alt #koT{top:120px}

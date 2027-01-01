@@ -1,7 +1,47 @@
 {
-  "updated": "2027-01-01T16:20:56Z",
+  "updated": "2027-01-01T16:56:53Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
+  {
+   "id": "tauziehen-stil-824",
+   "status": "test",
+   "stufe": "mittel",
+   "version": 824,
+   "created": "2027-01-01T16:41:36Z",
+   "updated": "2027-01-01T16:41:36Z",
+   "theme": "Tauziehen",
+   "icon": "🖥️",
+   "title": "Tauziehen am PC im neuen Stil",
+   "what": "Match, Kartenwahl, Draft, Statistikseite und die Fenster im Tauziehen haben am PC den neuen Stil.",
+   "try": "Auf der Testseite am PC Tauziehen gegen den Bot starten: Kartenwahl, Rahmen oben, Band unten, Übersicht unten rechts, Ergebnis und Statistik ansehen.",
+   "why": "Tauziehen soll zur neuen Oberfläche passen.",
+   "details": [
+    "Nur PC; Handy bleibt unverändert.",
+    "Nur Bedienung und Darstellung, keine Spielwerte geändert."
+   ],
+   "commits": [
+    {
+     "sha": "9dcca0f3",
+     "text": "Kartenwahl, Draft und Statistikseite im neuen Stil"
+    },
+    {
+     "sha": "aeceb4fa",
+     "text": "Netzfenster, Ergebnis, Hinweise, Tutorialkasten und Geisterliste im neuen Stil"
+    },
+    {
+     "sha": "869aa055",
+     "text": "Match im Classic-Look: Rahmen oben, Band unten, Übersicht unten rechts"
+    },
+    {
+     "sha": "35b22268",
+     "text": "Größere Feldschilder, die den Hinweis frei lassen; dunkler Lautsprecher"
+    },
+    {
+     "sha": "8806b1ed",
+     "text": "Abstände der Stufen-Reiter wie gezeichnet"
+    }
+   ]
+  },
   {
    "id": "classic-groesse-823",
    "status": "test",
@@ -35,7 +75,7 @@
    "id": "menues-pc-822",
    "status": "test",
    "stufe": "mittel",
-   "version": 822,
+   "version": 824,
    "created": "2027-01-01T17:00:00Z",
    "updated": "2027-01-01T17:00:00Z",
    "theme": "Oberfläche",
@@ -112,6 +152,37 @@
     {
      "sha": "16b1bee8",
      "text": "Statistics page and duel simulator on PC in the new style"
+    },
+    {
+     "sha": "8aa82ea5",
+     "text": "Fraktion öffnet ein großes Fenster mit Stufen und Aktionskarten"
+    },
+    {
+     "sha": "9f902ff8",
+     "text": "Kartenbild bleibt scharf, während die Zahlen daneben stehen"
+    }
+   ],
+   "history": [
+    {
+     "theme": "Oberfläche",
+     "version": 824,
+     "icon": "🖥️",
+     "title": "Kommandozentrale: großes Fraktionsfenster",
+     "what": "In der Kommandozentrale öffnet eine Fraktion am PC ein fast bildschirmfüllendes Fenster mit Stufen und großen Aktionskarten.",
+     "try": "Kommandozentrale öffnen, eine Fraktion wählen und bei einer Karte die Zahlen einblenden.",
+     "details": [
+      "Nur PC; nur Darstellung, keine Spielwerte geändert."
+     ],
+     "commits": [
+      {
+       "sha": "8aa82ea5",
+       "text": "Fraktion öffnet ein großes Fenster mit Stufen und Aktionskarten"
+      },
+      {
+       "sha": "9f902ff8",
+       "text": "Kartenbild bleibt scharf, während die Zahlen daneben stehen"
+      }
+     ]
     }
    ]
   },
@@ -119,9 +190,9 @@
    "id": "classic-oberflaeche-819",
    "status": "test",
    "stufe": "mittel",
-   "version": 820,
+   "version": 825,
    "created": "2027-01-01T13:49:02Z",
-   "updated": "2027-01-01T16:30:00Z",
+   "updated": "2027-01-01T16:56:53Z",
    "theme": "Oberfläche",
    "icon": "🖥️",
    "title": "Classic am PC: neue Oberfläche",
@@ -129,7 +200,7 @@
    "try": "Auf der Testseite am PC Classic gegen den Bot spielen: bestellen, eine Stufe freischalten, per Abzeichen ein- und ausklappen, Fenster öffnen, unter Optionen, Grafik den UI-Style umstellen.",
    "why": "Die neue Oberfläche soll im laufenden Spiel angesehen werden.",
    "details": [
-    "Nur Classic am PC; Tauziehen und Handy behalten die bisherige Oberfläche.",
+    "Diese Karte betrifft Classic am PC; Handy behält die bisherige Oberfläche.",
     "Nur Bedienung und Darstellung, keine Spielwerte geändert.",
     "Noch offen: seltene Fenster sind nicht angesehen."
    ],
@@ -181,6 +252,14 @@
     {
      "sha": "2f0ae998",
      "text": "Beförderung ohne eigenen Kampf wirft keinen Fehler mehr."
+    },
+    {
+     "sha": "b35a63dc",
+     "text": "Hell/Dunkel in den Optionen, außerhalb des Matches ohne Wahl dunkel"
+    },
+    {
+     "sha": "f6168d14",
+     "text": "Stufen hochkant neben den Karten, untere Leiste flacher, Anzeige oben breiter"
     }
    ],
    "history": [
@@ -196,6 +275,40 @@
       "Neue Zeichen auf den Knöpfen oben; Rückfrage „Match verlassen?“ passt ins Feld.",
       "Kein Fehler mehr bei einer Beförderung ohne eigenen Kampf.",
       "Freischalten deckt keine Namen mehr."
+     ]
+    },
+    {
+     "theme": "Oberfläche",
+     "version": 824,
+     "icon": "🌓",
+     "title": "Schalter Hell/Dunkel",
+     "what": "Die Einstellung heißt Hell/Dunkel. Ohne Wahl ist alles außerhalb eines Matches dunkel, auch der Map-Editor.",
+     "try": "Optionen, Grafik, Hell/Dunkel umstellen und Menü, Match und Map-Editor ansehen.",
+     "details": [
+      "Ohne Wahl folgt das Match weiter der Tageszeit der Karte."
+     ],
+     "commits": [
+      {
+       "sha": "b35a63dc",
+       "text": "Hell/Dunkel in den Optionen, außerhalb des Matches ohne Wahl dunkel"
+      }
+     ]
+    },
+    {
+     "theme": "Oberfläche",
+     "version": 825,
+     "icon": "🖥️",
+     "title": "Classic am PC: flachere untere Leiste",
+     "what": "Die Stufen stehen hochkant links neben ihren Karten, die untere Leiste ist 41 Pixel niedriger. Die Anzeige oben ist breiter, die Uhr hat ein eigenes Feld.",
+     "try": "Am PC Classic gegen den Bot starten: untere Leiste und Anzeige oben ansehen, Stufen ein- und ausklappen.",
+     "details": [
+      "Nur Classic am PC; nur Darstellung, keine Spielwerte geändert."
+     ],
+     "commits": [
+      {
+       "sha": "f6168d14",
+       "text": "Stufen hochkant neben den Karten, untere Leiste flacher, Anzeige oben breiter"
+      }
      ]
     }
    ]
