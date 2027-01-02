@@ -6,8 +6,8 @@ import { zoomStyle } from './avatars.js';
 
 export const FACE = { aegis: 'ak', krasny: 'snk', cartel: 'bos', freedom: 'gue' }; // without a profile picture: a fighter of the faction
 const T = {
-  de: { me: 'Dein Commander', foe: 'Gegnerischer Commander', lv: 'Stufe', max: 'höchste Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}: Pfeil auf einer Einheitenkarte` },
-  en: { me: 'Your commander', foe: 'Enemy commander', lv: 'level', max: 'highest level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}: use the arrow on a unit card` },
+  de: { me: 'Dein Commander', foe: 'Gegnerischer Commander', lv: 'Stufe', max: 'höchste Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}: für Einheitenkarten (Pfeil) oder den Forschungsstern` },
+  en: { me: 'Your commander', foe: 'Enemy commander', lv: 'level', max: 'highest level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}: for unit cards (arrow) or the research star` },
 };
 /** The picture fills the box beside the score as it is, without a frame of its own (Bene 27.12.2026). */
 const badge = (w) => `<div class="cm-b ${w}" role="img"><i class="cm-pts" hidden></i><img class="cm-p" alt="" draggable="false"><u class="cm-x"><s></s></u><b></b></div>`;
