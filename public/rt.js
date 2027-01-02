@@ -633,7 +633,7 @@ function applyOne(b, team, a) {
     b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
     return null;
   }
-  if (a?.type === "basegun") { // artillery for the own base: never hurt, never counted as an emplacement (Bene 02.01.2027, docs/features/basis-artillerie.md)
+  if (a?.type === "basegun") { // artillery for the own base: never hurt, never counted as an emplacement (Bene 02.01.2027, docs/features/basis-artillerie-844.md)
     if (!b.alt) return "bad";
     const n = baseGuns(b, team).length;
     if (n >= BASE_GUN.max) return "kind";

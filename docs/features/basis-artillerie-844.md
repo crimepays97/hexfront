@@ -1,4 +1,4 @@
-# Basis-Artillerie  (Datei: docs/features/basis-artillerie.md)
+# Basis-Artillerie  (Datei: docs/features/basis-artillerie-844.md)
 
 ## Zweck
 Die eigene Basis lässt sich mit bis zu drei Geschützen sichern, die nie verloren gehen. Nur neuer Classic.
