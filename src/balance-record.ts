@@ -5,6 +5,8 @@ import { fortCards, UNIT_CARDS } from "../public/rt-cards.js";
 // @ts-ignore plain JS module
 import { nodeOf, RESEARCH_KEYS } from "../public/research-tree.js";
 // @ts-ignore plain JS module
+import { STAR, STAR_KEYS } from "../public/research-star.js";
+// @ts-ignore plain JS module
 import { isWall } from "../public/wall.js";
 import { canon, type Flat } from "../public/match-stats.js";
 // @ts-ignore plain JS module
@@ -24,6 +26,8 @@ export interface SeatRecord {
   /** card -> [number that appeared (or was placed), second of the first order]; null when there are no trustworthy numbers. */
   units: Record<string, [number, number | null]> | null;
   research: Record<string, number> | null;
+  /** The new "Classic" only: strand of the research star -> [stage reached, second of the first stage]. Such a seat has `research` null. */
+  star?: Record<string, [number, number]> | null;
   build: Record<string, number> | null;
   powers: Record<string, number> | null;
   /** The report said what this player really built: only then do walls and the buildings of PLACED_BUILDINGS count. */
@@ -130,6 +134,8 @@ export function seatRecord(x: {
   seat: number; fac: string | null; loadout: unknown; tactics: string[] | null; flat: Flat | null; log: LogEntry[]; detail: string | null | undefined; dur: number;
   /** Two against two: the seat of the partner. The unit numbers are those of the side, so a seat gets only the cards it ordered itself. */
   partner?: number;
+  /** The new "Classic": it has the research star, not the faction research. */
+  alt?: boolean;
 }): SeatRecord {
   const sec = (v: number) => Math.max(0, Math.min(x.dur, Math.round(v)));
   let units: SeatRecord["units"] = null;
@@ -144,7 +150,7 @@ export function seatRecord(x: {
       units[m[1]] = [Math.min(MAX_COUNT, (units[m[1]]?.[0] ?? 0) + Math.round(other?.has(m[1]) ? v / 2 : v)), at === undefined ? null : sec(at)]; // count halved when both partners ordered the card
     }
   }
-  let research: SeatRecord["research"] = null, build: SeatRecord["build"] = null, powers: SeatRecord["powers"] = null;
+  let research: SeatRecord["research"] = null, build: SeatRecord["build"] = null, powers: SeatRecord["powers"] = null, star: SeatRecord["star"] = null;
   let events: { t?: unknown; team?: unknown; own?: unknown; k?: unknown; key?: unknown }[] | null = null;
   let placed: Record<string, unknown> | null = null;
   try {
@@ -154,11 +160,15 @@ export function seatRecord(x: {
     placed = p && typeof p === "object" && !Array.isArray(p) ? (p as Record<string, unknown>) : null;
   } catch { events = null; }
   if (events) {
-    research = {}; build = {}; powers = {};
+    build = {}; powers = {};
+    if (x.alt) star = {}; else research = {};
     for (const e of events) {
       if (!e || (e.own ?? e.team) !== x.seat || /* two against two: `own` is the player, `team` the side */ typeof e.k !== "string" || typeof e.t !== "number" || !Number.isFinite(e.t)) continue;
       const key = typeof e.key === "string" ? e.key : null, at = sec(e.t / 60);
-      if (e.k === "research" && key && RESEARCH.has(key)) research[key] ??= at;
+      if (e.k === "research") { if (research && key && RESEARCH.has(key)) research[key] ??= at; }
+      else if (e.k === "star") { // one event per stage bought
+        if (star && key && (STAR_KEYS as string[]).includes(key)) star[key] = [Math.min(STAR.list[0].values.length, (star[key]?.[0] ?? 0) + 1), Math.min(at, star[key]?.[1] ?? at)];
+      }
       else if (e.k === "build" || e.k === "upgrade" || e.k === "oil") { const b = e.k === "oil" ? "oil" : key; if (b && BUILDINGS.has(b)) build[b] ??= at; }
       else if (POWERS.has(e.k)) powers[e.k] = Math.min(MAX_COUNT, (powers[e.k] ?? 0) + 1);
     }
@@ -173,5 +183,5 @@ export function seatRecord(x: {
     }
   }
   const fac = x.fac && FACTIONS.has(x.fac) ? x.fac : null, tactics = x.tactics ? x.tactics.filter((k) => POWERS.has(k)).slice(0, 2) : null;
-  return { fac, loadout: cleanLoadout(x.loadout), tactics, units, research, build, powers, ...(placed ? { placed: true as const } : {}) };
+  return { fac, loadout: cleanLoadout(x.loadout), tactics, units, research, build, powers, ...(x.alt ? { star } : {}), ...(placed ? { placed: true as const } : {}) };
 }

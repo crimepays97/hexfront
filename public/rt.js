@@ -580,7 +580,7 @@ export function rtApply(b, team, a) { // team: the player (one against one the s
   return err;
 }
 /** Orders that show up as marks on the time axis of the statistics page. */
-const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", para: "para", recon: "recon", drive: "drive", mines: "mines", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss" };
+const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", para: "para", recon: "recon", drive: "drive", mines: "mines", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss", star: "star" };
 function applyOne(b, team, a) {
   if (b.over) return "over";
   if (b.tug) return tugApply(b, team, a);
