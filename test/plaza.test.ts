@@ -59,9 +59,9 @@ describe("the big square of Classic Alternativ", () => {
     expect([extortPer(match(), 1), extortPer({ research: [{ erpresserring: true, spot: SQUAD.price }] }, 0)]).toEqual([200, 280]);
     expect([extortPer({ research: [{}] }, 0), extortPer({ research: [{ erpresserring: true }] }, 0)]).toEqual([250, 350]);
   });
-  it("base income per faction here, the old one elsewhere", () => {
+  it("the same base income for every faction here (Bene 02.01.2027), the old one elsewhere", () => {
     const base = (f: string, alt: boolean) => baseIncome(createRt(3, { factions: [f, "aegis"], probe: true, alt }), 0);
-    expect(["aegis", "krasny", "freedom", "cartel"].map((f) => base(f, true))).toEqual([1000, 1000, 500, 500]);
+    expect(["aegis", "krasny", "freedom", "cartel"].map((f) => base(f, true))).toEqual([1000, 1000, 1000, 1000]);
     expect(["aegis", "krasny", "freedom", "cartel"].map((f) => base(f, false))).toEqual([1500, 1500, 1500, 3500]);
   });
   it("a worker of Terra Magnum and Nunca Voltar brings 200 $/s here, 400 elsewhere and for Krasny Vektor", () => {

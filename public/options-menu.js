@@ -19,7 +19,6 @@ export function showTab(tab) {
 export function closeOptions() {
   const w = $('optwin'); if (!w || w.hidden) return;
   w.hidden = true; removeEventListener('keydown', onKey, true);
-  const p = $('colPop'); if (p) p.hidden = true;
   back?.focus?.(); back = null;
 }
 

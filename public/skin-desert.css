@@ -126,9 +126,6 @@ html:root[data-skin="desert"] :is(#langMenu,#help.panel,#radio){background:repea
 html:root[data-skin="desert"] #langMenu button{color:#f1dfb4}
 html:root[data-skin="desert"] #langMenu button:hover{background:rgba(255,238,190,.12)}
 html:root[data-skin="desert"] #langMenu button.sel{color:#ffe9a8;background:rgba(255,178,26,.16);box-shadow:inset 3px 0 0 #ffb21a;outline:0}
-html:root[data-skin="desert"] #colPop{border-top-color:rgba(217,194,138,.4)}
-html:root[data-skin="desert"] #colReset{background:linear-gradient(180deg,#4c4028,#392f1d 52%,#2d2517);border-color:#75623a;color:#f1dfb4;box-shadow:inset 0 1px 0 rgba(255,238,190,.24),inset 0 -2px 0 rgba(0,0,0,.38),0 1px 0 #120d06}
-html:root[data-skin="desert"] #colReset:hover{background:linear-gradient(180deg,#5f5032,#483b24 52%,#372d1b);border-color:#e3cd94}
 /* ---- Fourth pass (15.12.2026, round 2): the three weakest places of the first passes.
    1 the head line of a bar was plain text on the plate: now an engraved band; the tier labels sit in a sunk strip; icons are embossed.
    2 the score box had depth only in its bars: the clock now sits in a sunk display window like the money.

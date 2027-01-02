@@ -12,12 +12,12 @@ const T = {
 /** Where the new "Classic" (room with `alt`) counts differently: these economy lines replace the ones above (test/pick-texts.test.ts). */
 export const ALT_ECO = {
   krasny: {
-    de: ['Ölverkaufspreis: 400 %, Grundeinkommen 1.000 $/s', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Gazprom-Aktien: Einkommen je Bohrturmstufe'],
-    en: ['Oil selling price: 400%, base income 1,000 $/s', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'],
+    de: ['Ölverkaufspreis: 400 %', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Gazprom-Aktien: Einkommen je Bohrturmstufe'],
+    en: ['Oil selling price: 400%', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'],
   },
   cartel: {
-    de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 200 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +10 bis 30 % Einkommen', 'Exklusiv: Drogenlabor'],
-    en: ['No workers, base income 500 $/s', 'Extortioners collect 200 $/s in held houses', 'Cartel boss in a house: +10 to 30% income', 'Exclusive: drug lab'],
+    de: ['Keine Arbeiter', 'Erpresser kassieren 200 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +10 bis 30 % Einkommen', 'Exklusiv: Drogenlabor'],
+    en: ['No workers', 'Extortioners collect 200 $/s in held houses', 'Cartel boss in a house: +10 to 30% income', 'Exclusive: drug lab'],
   },
 };
 /** In the new "Classic" every faction has a VIP (vip.js); La Familia names hers among the economy lines above. */

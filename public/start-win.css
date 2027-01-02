@@ -19,11 +19,10 @@ body:has(#start.st-pc) #optwin .ow-row{min-height:56px;padding:0 14px;border-bot
 body:has(#start.st-pc) #optwin .ow-row:hover{background:var(--sw-hot);box-shadow:inset 4px 0 0 var(--sw-sel)}
 body:has(#start.st-pc) #optwin input:is([type=range],[type=checkbox]){accent-color:var(--sw-sel)}
 body:has(#start.st-pc) #optwin :is(select,input[type=text],.km-pre input){background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;color:var(--sw-ink)}
-html:root:root body:has(#start.st-pc) #optwin :is(.ow-btn,#optDev button,#colReset,#gfxMenu button,#langMenu button){min-height:38px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink);font:700 14px/1 var(--sw-font);letter-spacing:.75px;text-shadow:none}
-html:root:root body:has(#start.st-pc) #optwin :is(.ow-btn,#optDev button,#colReset,#gfxMenu button,#langMenu button):hover{background:#3a3024;color:var(--sw-ink)}
+html:root:root body:has(#start.st-pc) #optwin :is(.ow-btn,#optDev button,#gfxMenu button,#langMenu button){min-height:38px;background:var(--sw-plate);border:1px solid var(--sw-edge);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--sw-ink);font:700 14px/1 var(--sw-font);letter-spacing:.75px;text-shadow:none}
+html:root:root body:has(#start.st-pc) #optwin :is(.ow-btn,#optDev button,#gfxMenu button,#langMenu button):hover{background:#3a3024;color:var(--sw-ink)}
 html:root:root body:has(#start.st-pc) #optwin :is(#gfxMenu,#langMenu) button.sel{background:var(--sw-olive);color:var(--sw-on-olive);border:2px solid var(--sw-sel)}
 body:has(#start.st-pc) #optwin :is(#gfxMenu,#langMenu){gap:4px}
-body:has(#start.st-pc) #optwin .sw.on{outline-color:var(--sw-sel)}
 body:has(#start.st-pc) #optwin :is(button,input,select):focus-visible{outline:2px solid #ffe9a8;outline-offset:-2px}
 /* key mapper */
 html:root:root body:has(#start.st-pc) #optwin :is(.km-facs button,.km-card){border:1px solid var(--sw-edge);border-radius:3px}

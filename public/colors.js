@@ -1,12 +1,13 @@
-// colors.js - the three player colours: UI (theme), own team, enemy team. Defaults are the look the game always had.
+// colors.js - the team colours: the own one (chosen before the match, pick.js) and the one the opponent chose. Defaults are the look the game always had.
+// The player cannot choose the colour of the interface or of the enemy any more (Bene 02.01.2027); light/dark: classic-daynight.js.
 // UI: the theme is cyan. Every cyan literal in the CSS reads --ui-dh (hue shift in degrees) and --ui-sat (saturation factor),
-// so one hue/saturation choice recolours the whole tablet, console, banner and start screen. Pure maths at the top (tested),
+// so one hue and saturation recolours the whole tablet, console, banner and start screen. Pure maths at the top (tested),
 // DOM and storage below.
-// The desert skin (skin.js) replaces the chosen UI colour by a fixed sand gold, so the same shift recolours the whole interface.
+// The desert skin (skin.js) sets a fixed sand gold, so the same shift recolours the whole interface.
 import { skin, onSkin } from './skin.js';
 
 export const DEFAULTS = { ui: '#2cc4e6', own: '#2f78ff', enemy: '#ff3b3b' };
-export const KEYS = { ui: 'wf_col_ui', own: 'wf_col_own', enemy: 'wf_col_enemy' };
+export const KEY = 'wf_col_own';
 // The shades of the default team colours as they were drawn before the colours became free (kept exactly).
 const SHADES = { '#2f78ff': { T: '#4f6f96', D: '#34506f' }, '#ff3b3b': { T: '#93483d', D: '#6a2f28' } };
 
@@ -32,20 +33,6 @@ export function toHsl(hex) {
 export function fromHsl(h, s, l) {
   h = ((h % 360) + 360) % 360;
   const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return hexOf((r + m) * 255, (g + m) * 255, (b + m) * 255);
-}
-/** hex -> {h: 0..360, s: 0..1, v: 0..1} (the colour wheel works in HSV: angle = hue, radius = saturation, slider = brightness) */
-export function toHsv(hex) {
-  const [r, g, b] = rgbOf(hex).map((v) => v / 255);
-  const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;
-  let h = 0;
-  if (d) h = 60 * (M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4);
-  return { h, s: M ? d / M : 0, v: M };
-}
-export function fromHsv(h, s, v) {
-  h = ((h % 360) + 360) % 360;
-  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
   const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
   return hexOf((r + m) * 255, (g + m) * 255, (b + m) * 255);
 }
@@ -100,7 +87,7 @@ const listeners = new Set();
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 export const DESERT_UI = '#d9b26a';
-/** The UI colour in force: the chosen one, or the sand gold of the desert skin. */
+/** The UI colour in force: the default, or the sand gold of the desert skin. */
 export const effUi = () => (skin() === 'desert' ? DESERT_UI : current.ui);
 function applyUi() {
   if (typeof document === 'undefined') return; // tests without a page
@@ -119,20 +106,16 @@ function applyTeams() {
   }
 }
 // ---------- the enemy colour ----------
-// By default the opponent is shown in the colour he chose for his own side. A colour picked in the menu holds for this match only,
-// unless "always use this as the enemy colour" is ticked (then it is saved and wins over the opponent's choice).
-export const FIX_KEY = 'wf_col_enemy_fixed';
-let foeColor = null, enemyPick = null, enemySaved = null, enemyFixed = false;
+// The opponent is always shown in the colour he chose for his own side.
+let foeColor = null;
 const near = (a, b) => Math.hypot(...rgbOf(a).map((v, i) => v - rgbOf(b)[i])) < 90;
-/** Which colour the enemy is drawn in. The opponent's colour is not taken when it looks like my own (both on the default blue). */
-export function resolveEnemy({ own, pick, fixed, saved, foe }) {
-  if (pick) return pick;
-  if (fixed && saved) return saved;
+/** Which colour the enemy is drawn in. The opponent's colour is not taken when it looks like my own (both on the default blue), nobody could tell the sides apart. */
+export function resolveEnemy({ own, foe }) {
   if (foe && !near(foe, own)) return foe;
   return near(DEFAULTS.enemy, own) ? DEFAULTS.own : DEFAULTS.enemy;
 }
 function applyEnemy() {
-  const hex = resolveEnemy({ own: current.own, pick: enemyPick, fixed: enemyFixed, saved: enemySaved, foe: foeColor });
+  const hex = resolveEnemy({ own: current.own, foe: foeColor });
   if (hex === current.enemy) return;
   current.enemy = hex;
   applyTeams();
@@ -140,47 +123,21 @@ function applyEnemy() {
 }
 /** The own colour of the opponent, as the room reports it (null: unknown, a bot). */
 export function setFoeColor(hex) { foeColor = isHex(hex) ? hex.toLowerCase() : null; applyEnemy(); }
-/** A new match begins: a colour picked for the last one only is forgotten. */
-export function newMatchColors() { enemyPick = null; applyEnemy(); }
-export const isEnemyFixed = () => enemyFixed;
-/** The tick box: keep the colour now shown as the enemy colour for every match, or go back to "this match only". */
-export function fixEnemy(on, store) {
-  enemyFixed = !!on;
-  if (enemyFixed) { enemySaved = current.enemy; store.set(KEYS.enemy, enemySaved); } else enemyPick = current.enemy;
-  store.set(FIX_KEY, enemyFixed ? '1' : '0');
-  applyEnemy();
-}
-
-/** Sets one colour (kind = 'ui' | 'own' | 'enemy'); keep = false skips saving (while dragging). */
+/** Sets the own colour; keep = false skips saving (while dragging). */
 export function setColor(kind, hex, store, keep = true) {
-  if (!DEFAULTS[kind] || !isHex(hex)) return;
-  hex = hex.toLowerCase();
-  if (kind === 'enemy') {
-    enemyPick = hex;
-    if (enemyFixed && keep && store) { enemySaved = hex; store.set(KEYS.enemy, hex); }
-    applyEnemy();
-    return;
-  }
-  current[kind] = hex;
-  if (kind === 'ui') applyUi(); else applyTeams();
-  if (keep && store) store.set(KEYS[kind], hex);
-  for (const fn of listeners) fn(kind, hex);
-  if (kind === 'own') applyEnemy();
-}
-export function resetColor(kind, store) {
-  if (kind !== 'enemy') return setColor(kind, DEFAULTS[kind], store);
-  enemyPick = null; // back to automatic: the opponent's own colour; with the box ticked, back to the default red
-  if (enemyFixed) { enemySaved = DEFAULTS.enemy; store?.set(KEYS.enemy, enemySaved); }
+  if (kind !== 'own' || !isHex(hex)) return;
+  current.own = hex.toLowerCase();
+  applyTeams();
+  if (keep && store) store.set(KEY, current.own);
+  for (const fn of listeners) fn('own', current.own);
   applyEnemy();
 }
-/** Reads the saved colours once at start (before the first render). */
+/** Reads the saved own colour once at start (before the first render). */
 export function loadColors(store) {
-  for (const k of ['ui', 'own']) { const v = store.get(KEYS[k]); if (isHex(v)) current[k] = v.toLowerCase(); }
-  const v = store.get(KEYS.enemy);
-  enemySaved = isHex(v) ? v.toLowerCase() : null;
-  enemyFixed = store.get(FIX_KEY) === '1';
-  enemyPick = null; foeColor = null;
-  current.enemy = resolveEnemy({ own: current.own, fixed: enemyFixed, saved: enemySaved });
+  const v = store.get(KEY);
+  if (isHex(v)) current.own = v.toLowerCase();
+  foeColor = null;
+  current.enemy = resolveEnemy({ own: current.own });
   applyUi();
   applyTeams();
 }

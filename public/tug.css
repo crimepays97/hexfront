@@ -123,7 +123,7 @@
 #tug .tg-info{position:absolute;left:4px;right:4px;bottom:calc(var(--tg-bar,180px) + 12px);z-index:1;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 8px 4px 4px;overflow:hidden;pointer-events:none;background:rgba(34,28,18,.96);border:1px solid rgba(227,190,110,.45);border-radius:5px;line-height:1.3}
 #tug:not([style*="--tg-bar"]) .tg-info,#tug .tg-info[hidden]{display:none}
 /* the options of the game inside the mode: only what works on this field (no depth of field, day cycle, scenery, colours, language, benchmark) */
-body:has(#tug) #optwin :is([data-p="gfx"] .ow-row:has(#gfxScenery,#gfxDof),#optBench,[data-p="play"] .ow-row:has(#langBox,#gfxDay,[data-ow="help"],.sw),#colPop,#optDev){display:none!important}
+body:has(#tug) #optwin :is([data-p="gfx"] .ow-row:has(#gfxScenery,#gfxDof),#optBench,[data-p="play"] .ow-row:has(#langBox,#gfxDay,[data-ow="help"]),#optDev){display:none!important}
 #optwin .km-bar b.km-cat{cursor:default}
 #optwin .km-cat.tg-kt1{border-color:#c3c7cc}
 #optwin .km-cat.tg-kt2{border-color:#2cc4bd;color:#2cc4bd}

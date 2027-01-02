@@ -108,6 +108,7 @@ describe("houses", () => {
     const b = createRt(5, { factions: ["aegis", "krasny"], probe: true, alt: true }) as any, n = b.hz.ids.length, base = rate(b, 0);
     const hold = (k: number) => { b.hz.own.fill(-1); for (let i = 0; i < k; i++) b.hz.own[i] = 0; for (let i = 0; i < 6; i++) rtStep(b, []); return rate(b, 0) / base; };
     expect(hold(Math.floor(n / 2))).toBeCloseTo(1, 6); // exactly half (or just under): nothing
+    expect(scoreInfo(b, 0, "de").sheet).not.toContain("mi-gold");
     expect(hold(Math.floor(n / 2) + 1)).toBeCloseTo(1.1, 6);
     expect(hold(n)).toBeCloseTo(1.1, 6);
     b.hz.own.fill(1); for (let i = 0; i < n * 0.4; i++) b.hz.own[i] = i < n * 0.25 ? 0 : -1; for (let i = 0; i < 6; i++) rtStep(b, []); expect(rate(b, 0) / base).toBeCloseTo(1, 6);

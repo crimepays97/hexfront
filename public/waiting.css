@@ -78,3 +78,35 @@ html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt.wx-pr:hover:not
 html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt:disabled{opacity:.45}
 html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .wx-bt:focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
 html:root[data-skin] body .wx:is(#wwait,#wgate,#duolobby) .dl-a .wx-bt{font-size:12.5px;letter-spacing:.04em}
+/* the window while an opponent is looked for (seek.js, Bene 02.01.2027): the menu is gone in 0.2 s, its slideshow goes on blurred */
+#start.st-seek>:not(.st-show){opacity:0!important;visibility:hidden!important;animation:none!important;transition:opacity .2s ease-out,visibility 0s .2s!important;pointer-events:none}
+#start.st-seek::before,#start.st-seek::after{opacity:0!important;transition:opacity .2s ease-out!important}
+#start.st-seek .st-show::before{opacity:1}
+html:root body:has(#start.st-seek) :is(#tools,#helpBtn,#menubtn,#msg){opacity:0!important;visibility:hidden!important;transition:opacity .2s ease-out,visibility 0s .2s!important;pointer-events:none!important}
+html:root body:has(#start.st-seek) #tools *{visibility:hidden!important;transition:visibility 0s .2s!important}
+#seek{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;font-family:Bahnschrift,'Arial Narrow',system-ui,sans-serif;color:#f1f0e9;animation:sek-in .2s ease-out backwards}
+#seek .sek-b{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(460px,100%);padding:30px 32px 28px;background:linear-gradient(180deg,rgba(45,47,48,.94),rgba(33,34,35,.96));border:1px solid #55585a;border-top:2px solid #f59a12;border-radius:4px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+#seek h2{margin:10px 0 0;font:700 28px/1.1 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.04em;text-transform:uppercase;text-align:center;color:#f6efdc}
+#seek .sek-s{font-size:16px;font-weight:600;color:#f9a32b;text-align:center;overflow-wrap:anywhere}
+#seek .sek-s:empty{display:none}#seek .sek-s::first-letter{text-transform:uppercase}
+#seek .sek-t{font-size:40px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+#seek :is(.sek-o,.sek-w){font-size:14px;color:#b9b8b1;text-align:center}
+#seek .sek-w{font-size:16px;color:#f1f0e9;animation:wx-blink 2s ease-in-out infinite}
+/* a radar scope: rings, cross hairs and a turning beam */
+#seek .sek-r{position:relative;width:92px;height:92px;border-radius:50%;border:2px solid #f59a12;overflow:hidden;background:linear-gradient(#f59a1240,#f59a1240) center/100% 1px no-repeat,linear-gradient(#f59a1240,#f59a1240) center/1px 100% no-repeat,radial-gradient(circle,transparent 21px,#f59a1266 22px 23px,transparent 24px),#15120c}
+#seek .sek-r i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 62%,#f59a12cc);animation:sek-turn 2.4s linear infinite}
+#seek .sek-l{align-self:flex-start;margin-top:8px;font-size:14px;font-weight:600;color:#b9b8b1}
+#seek .sek-i{display:flex;gap:8px;width:100%}
+#seek .sek-i input{flex:1;min-width:0;box-sizing:border-box;height:44px;padding:0 12px;font:600 15px Bahnschrift,'Arial Narrow',sans-serif;color:#fff;background:#121314;border:1px solid #55585a;border-radius:3px}
+html:root[data-skin] body #seek button{box-sizing:border-box;min-height:44px;padding:0 20px;font:700 16px/1 Bahnschrift,'Arial Narrow',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#f1f0e9;background:#2b2d2e;border:1px solid #55585a;border-radius:3px;box-shadow:none;text-shadow:none;cursor:pointer}
+html:root[data-skin] body #seek button:hover:not(:disabled){background:#4a3a1e}
+html:root[data-skin] body #seek button.sek-c{min-width:124px;background:#46522a;border-color:#f59a12}
+html:root[data-skin] body #seek button.sek-c:hover:not(:disabled){background:#536131}
+html:root[data-skin] body #seek button.sek-x{display:flex;align-items:center;gap:12px;margin-top:12px}
+#seek button:disabled{opacity:.5;cursor:default}
+#seek :is(button,input):focus-visible{outline:2px solid #ffe9a8;outline-offset:2px}
+#seek kbd{padding:3px 7px;font:600 12px/1 Bahnschrift,sans-serif;letter-spacing:0;text-transform:none;color:#b9b8b1;border:1px solid #6a6d6f;border-radius:3px}
+@keyframes sek-in{from{opacity:0}}
+@keyframes sek-turn{to{transform:rotate(1turn)}}
+@media (pointer:coarse){#seek kbd{display:none}}
+@media (prefers-reduced-motion:reduce){#seek,#seek .sek-w,#seek .sek-r i{animation:none}}

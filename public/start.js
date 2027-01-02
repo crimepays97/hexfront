@@ -12,6 +12,7 @@ import { oneAtATime, MENU_ENTRIES } from './menu-one.js';
 import { dressStart } from './start-pc.js';
 import { MAPS, mapName, noteName } from './maps/list.js';
 import { mapArt } from './map-loading.js';
+import { openSeek } from './seek.js';
 import './online.js'; // starts the heartbeat that counts the browsers on the page
 /** The game modes in the window before a match. `test`: only where the server allows the test cheats (never on live), `bot`: only against the computer. `hide`: not even the empty place where the mode may not be played. Without `name` the place is still empty (COMING SOON). `tut`: the tutorial of this mode is ready; all other modes show COMING SOON in the tutorial window; `tut: 'own'`: the mode has its own guided match and its window shows the tile although the mode is hidden elsewhere (a new mode is one line here). Names since 26.12.2026 (Bene): key 'alt' is shown as "Classic" (squad.js), key 'classic' as "Endless Spawn 20s" = the rules of probe.js, which the server gives every match one against one (game-room.ts begin). */
 const MODES = [{ key: 'alt', name: 'Classic', pic: 'cartel4', tut: false /* locked until it fits the new surface (issue #1) */ }, { key: 'tug', name: 'Tauziehen', en: 'Tug of war', pic: 'aegis22', hide: true, tut: 'own' }];
@@ -202,9 +203,11 @@ function buildStart() {
       if (!name && b.dataset.mode !== 'tutorial') { drop('acc'); return; }
       try { if (name) localStorage.setItem('wf_name', name); } catch (e) {}
       el.removeEventListener('keydown', onKey);
-      el.remove();
+      const look = ['match', 'invite', 'bot'].includes(b.dataset.mode); // the menu stays as a blurred slideshow behind the window of the search (seek.js) until an opponent is there
+      if (look) searchSnd(); else el.remove();
+      const seek = look ? openSeek(el, { mode: b.dataset.mode, ranked: b.dataset.ranked === '1', level: L[b.dataset.level], map: label, lang: lang() }) : null;
       noteName(map, label); // a map of the community: the loading screen shows its name before the map is fetched
-      resolve({ mode: b.dataset.mode, level: b.dataset.level, name, ranked: b.dataset.ranked === '1', alt: game === 'alt', map: game === 'alt' && b.dataset.mode !== 'tutorial' ? map : '' });
+      resolve({ seek, mode: b.dataset.mode, level: b.dataset.level, name, ranked: b.dataset.ranked === '1', alt: game === 'alt', map: game === 'alt' && b.dataset.mode !== 'tutorial' ? map : '' });
     };
     // one section at a time: taking an entry of the menu closes what is open and drops a section that is still loading
     const menu = oneAtATime(() => {
@@ -235,7 +238,7 @@ function buildStart() {
       else if (b && b.dataset.tutgame) { game = b.dataset.tutgame; pick({ dataset: { mode: 'tutorial' } }); }
       else if (b && b.dataset.back) { const c = el.querySelector('.st-rk'); if (c.dataset.step === 'next' && game === 'alt' && choosable()) maps(); else if (c.dataset.step === 'maps' && offered(c.dataset.go).length === 1) shut(); else modes(c.dataset.go); }
       else if (b && b.dataset.pick !== undefined) { showMap(b.dataset.pick); if (innerWidth <= 900) { const s = el.querySelector('.st-side'); s.parentNode.scrollTop = s.offsetTop - 12; } }
-      else if (b && b.dataset.map !== undefined) { map = b.dataset.map; label = b.dataset.label ?? b.querySelector('.st-n').textContent; opponents(); }
+      else if (b && b.dataset.map !== undefined) { map = b.dataset.map; label = b.dataset.label ?? mapName(map, lang()); opponents(); }
       else if (b && b.dataset.game === 'tug' && el.querySelector('.st-rk').dataset.go === 'match') { game = 'tug'; next.tug(); }
       else if (b && b.dataset.mode === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => {}, { online: true }); }).finally(() => { b.disabled = false; }); }
       else if (b && b.dataset.game === 'tug') { try { localStorage.setItem('wf_name', getName()); } catch (e) {} b.disabled = true; import('./tug-view.js').then((m) => { shut(); m.openTug(lang(), () => el.querySelector('[data-go="bot"]')?.focus()); }).finally(() => { b.disabled = false; }); }
@@ -277,7 +280,8 @@ function buildStart() {
     // heard at the menu itself: on a PC these entries stand in the list on the left (start-pc.js), and some come later (playtest)
     const foot = clip('menu-hover-foot.mp3', 0.5);
     el.addEventListener('mouseover', (e) => { const f = e.target.closest('.mb-fl .mb-f, .st-side2 :is(.mb-f, .mb-dc)'); if (f && !f.contains(e.relatedTarget)) foot(); });
+    const searchSnd = clip('search-start.mp3', 0.5); // Bene 02.01.2027: the search begins (ranked, unranked, invite link, bot), instead of the click
     const click = clip('menu-click.mp3', 0.25); // (the volumes even out how loud the recordings are: all about as loud as "find opponent")
-    el.addEventListener('click', (e) => { if (e.target.closest('button, a[href], [role="button"], label, select, input[type="checkbox"]')) click(); }, true);
+    el.addEventListener('click', (e) => { if (e.target.closest('[data-mode]:not([data-mode="tug"])')) return; if (e.target.closest('button, a[href], [role="button"], label, select, input[type="checkbox"]')) click(); }, true);
   });
 };

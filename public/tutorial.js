@@ -44,7 +44,7 @@ const akPrice = () => unitPrice('ak', 'aegis', ALT_RES);
 export function numbers() {
   return {
     goal: HOUSE.targetAlt, pts: HOUSE.pts * HOUSE.every, every: HOUSE.every, secs: HOUSE.secs, boon: BOON.secs, through: HOUSE.through.slice(1).join(', '), ko: KO.secs,
-    start: RT.altStart, income: RT.altIncome.aegis, bonus: Math.round(RT.bonus * 100), ak: akPrice(), queue: SQUAD.queue, cap: SQUAD.cap,
+    start: RT.altStart, income: RT.altIncome, bonus: Math.round(RT.bonus * 100), ak: akPrice(), queue: SQUAD.queue, cap: SQUAD.cap,
     p1: placesOf('ak', true), p2: placeOfTier(2), p3: placeOfTier(3), p4: placeOfTier(4), tier2: XP.tier[2], tier3: XP.tier[3], tier4: XP.tier[4],
     w1: RT.altWorkerCost, wpay: RT.altWorkerPay.aegis, wstep: Math.round((RT.workerStep - 1) * 1000) / 10, wmax: RT.maxWorkers,
     oil: RT.altOilCost.all[0], chip: RT.chipCost[0], sat: RT.altBuildCost.sat, gnss: RT.gnssCost, mg: ALT_PRICE.mg, forts: RT.maxForts, kind: RT.maxPerFort,

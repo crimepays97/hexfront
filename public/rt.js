@@ -57,7 +57,7 @@ export const RT = {
   bonus: 0.1,
   start: 250_000,
   altStart: 100_000, // the new "Classic" (Bene 26.12.2026, before 50.000)
-  altIncome: { aegis: 1000, krasny: 1000, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026; Krasny Vektor 500 more since 28.12.2026)
+  altIncome: 1000, // the new "Classic": base income in $/s, the same for every faction (Bene 02.01.2027; La Familia and the rebels had 500), in place of income + its own
   altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 4 }, altOilCost: { krasny: [50_000, 60_000, 100_000, 180_000, 320_000, 500_000, 600_000], all: [100_000, 160_000, 240_000, 320_000, 600_000, 1_000_000, 1_500_000] /* every other faction: only building it is cheaper than in oilCost (Bene 29.12.2026) */ }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (100 $ per oil since 26.12.2026, before 250); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
   altWorkerCost: 20_000, // the first worker in the new "Classic", every faction (Bene 26.12.2026); the other modes keep workerCost
   altWorkerPay: { aegis: 200, freedom: 200 }, // the new "Classic": what a worker brings here instead of workerPay (Bene 26.12.2026)
@@ -1240,7 +1240,7 @@ export function researchIncome(b, team) {
 }
 // Classic Alternativ (research.spot, squad.js) pays 100 instead of 250, its research in the same proportion (140 instead of 350)
 export const extortPer = (b, team) => { const r = b.research?.[team]; return Math.round((r?.erpresserring ? 350 : EXT.rate) * (r?.spot ? EXT.alt : 1)); };
-export const baseIncome = (b, team) => (b.alt ? RT.altIncome[b.factions?.[team]] : undefined) ?? RT.income + (b.fac?.[team]?.income ?? 0);
+export const baseIncome = (b, team) => b.alt ? RT.altIncome : RT.income + (b.fac?.[team]?.income ?? 0);
 export const bossIncome = (b, team) => BOSS.income * bossGain(b, team);
 /** The share of income a side gets on top: the square, and in the new "Classic" more than half of the houses; both add up. */
 export const incomeMore = (b, side) => (b.bonusOf[side] ? sitSquare(b, RT.bonus) : 0) + (halfOf(b, side) ? RT.bonus : 0);
