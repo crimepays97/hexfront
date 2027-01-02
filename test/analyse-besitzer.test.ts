@@ -10,8 +10,8 @@ it("the analysis view colours a house by its real holder, never by what the side
   expect(body.slice(0, 700)).not.toContain("hz.kn");
 });
 
-it("a $ stands on the places that bring money, also as oil that is sold, and only there (Bene 02.01.2027)", () => {
-  expect(["fuel", "garage", "sub", "boiler", "gCash", "gOil"].every(earns)).toBe(true);
-  expect(["mast", "tower", "hospital", "bazaar", "school", "factory", "citadel"].some(earns)).toBe(false);
+it("a $ stands on the places that bring money themselves, not on oil (Bene 02.01.2027)", () => {
+  expect(["garage", "sub", "gCash"].every(earns)).toBe(true);
+  expect(["fuel", "boiler", "gOil", "mast", "tower", "hospital", "bazaar", "school", "factory", "citadel"].some(earns)).toBe(false);
   expect(readFileSync("public/render3d.js", "utf8")).toContain("houses: () => takenHouses(true)"); // nobody's houses that can be taken stand out too
 });

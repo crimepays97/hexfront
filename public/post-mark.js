@@ -84,8 +84,8 @@ export function bonusAlert(a, lang) { const t = HT[lang === 'de' ? 'de' : 'en'],
 
 export const FREE = '#d8d0bf'; // the colour of a post nobody holds
 const R = 15.5, LEN = 2 * Math.PI * R; let root = null, mouse = null, spots = []; // mouse: where it is over the field, null over a panel
-/** Does this place bring money: directly, or as oil that is sold (Bene 02.01.2027: a $ on its badge in the analysis view). */
-export const earns = (kind) => kind === 'fuel' || !!(BOONS[kind]?.cash || BOONS[kind]?.oil);
+/** Does this place bring money itself (`cash` in boons.js; oil does not count, Bene 02.01.2027)? Then its badge has a $ in the analysis view. */
+export const earns = (kind) => !!BOONS[kind]?.cash;
 /** Every frame. cash: show the $ (analysis view). at(z): [x, y] on the screen or null; null instead of a list: hide all. */
 export function postMarks(posts, { at, colors, lang, cash }) {
   if (!posts) { if (root) root.hidden = true; return; }
