@@ -29,10 +29,10 @@ describe("tiers of the new Classic", () => {
     const b = make(); lift(b, 2); expect(rtApply(b, 0, { type: "lvup", key: "jav" })).toBe("tier"); expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBeNull(); expect(commander(b, 0).points).toBe(0); expect(up(b)).toBeNull(); expect(rtApply(b, 0, { type: "lvup", key: "jav" })).toBe("point");
     const c = make(); lift(c, 4); expect([up(c), up(c), up(c), up(c)]).toEqual([null, null, null, "bad"]); expect(commander(c, 0).points).toBe(3);
   });
-  it("La Familia: Tier III hangs on Narco-Junta alone; no money can go into a tier without units", () => {
-    const b = make("cartel"); expect(deployCheck(b, 0, { apc: 1 })).toBe("junta");
-    b.research[0].junta = true; for (const k of ["apc", "shm", "hal"]) expect(deployCheck(b, 0, { [k]: 1 })).toBeNull(); expect(deployCheck(b, 0, { nar: 1 })).toBe("tier");
-    lift(b, 8); b.research[0].junta = false; expect(rtApply(b, 0, { type: "lvup", key: "apc" })).toBe("junta"); expect(up(b)).toBeNull(); expect(deployCheck(b, 0, { nar: 1 })).toBeNull(); expect(up(b)).toBe("bad"); expect(commander(b, 0).points).toBe(7);
+  it("La Familia: Tier III is free (there is no research for Narco-Junta any more); no money can go into a tier without units", () => {
+    const b = make("cartel"); expect(deployCheck(b, 0, { apc: 1 })).toBeNull();
+    for (const k of ["apc", "shm", "hal"]) expect(deployCheck(b, 0, { [k]: 1 })).toBeNull(); expect(deployCheck(b, 0, { nar: 1 })).toBe("tier");
+    lift(b, 8); expect(up(b)).toBeNull(); expect(deployCheck(b, 0, { nar: 1 })).toBeNull(); expect(up(b)).toBe("bad"); expect(commander(b, 0).points).toBe(7); // level 8 is 7 points
     const r = make("freedom"); lift(r, 8); expect([up(r), up(r), up(r)]).toEqual([null, null, "bad"]);
   });
   it("the order passes the server check, the preview does not touch the match, other modes have no lock", () => {

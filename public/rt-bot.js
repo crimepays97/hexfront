@@ -17,8 +17,10 @@ import { bossWaits } from "./houses.js";
 import { depotOf, houseUpCheck, UP } from "./house-up.js";
 import { REC } from "./recruit-house.js";
 import { cardPrice, priceIn, chipPrice, needsJunta, placesOf, UNIT_CARDS, TIER, tierShut, unitChips, unitOpen, unitPrice, unitScrap } from "./rt-cards.js";
-import { hasLevels, tierInfo, typeInfo } from "./type-levels.js";
+import { hasLevels, starInfo, tierInfo, typeInfo } from "./type-levels.js";
 
+/** The strands of the research star the bot takes (new "Classic"), in this order at equal stage. */
+const BOT_STARS = ["dmg", "hp", "inc", "arm"];
 /** Ticks before the spawn tick from which the bot orders. */
 export const BOT_LEAD_TICKS = 4 * 60;
 export const BOT_LEVELS = ["easy", "medium", "hard", "veryhard"];
@@ -133,7 +135,7 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
       sold = n * oilPriceOf(b, team);
       budget += sold;
     }
-    const tower = b.works?.[team]?.oil ? null : oilNext(b, team), shares = !b.research?.[team]?.gazprom && b.study?.[team]?.gazprom === undefined;
+    const tower = b.works?.[team]?.oil ? null : oilNext(b, team), shares = !b.alt && !b.research?.[team]?.gazprom && b.study?.[team]?.gazprom === undefined; // new "Classic": no research
     const goal = tower !== null && b.oilLv[team] < 3 ? "tower" : shares ? "shares" : tower !== null && b.oilLv[team] < 5 ? "tower" : null;
     const cost = goal === "tower" ? tower : goal === "shares" ? researchCost("gazprom", b.factions?.[team]) : 0, had = Math.min(memo.save ?? 0, budget);
     memo.save = !goal || danger || queueTotal(force) < 3 ? 0 : Math.min(cost, had + (budget - had) / 2);
@@ -203,9 +205,12 @@ export function botPlan(b, team, rnd, level = "easy", memo = {}) {
   const ti = b.alt ? tierInfo(b, team) : null, tierWant = !!ti?.next, tierUp = tierWant && !danger && budget >= ti.cost; // the next tier comes first, a level of a type while he saves for it
   if (tierUp) { out.push({ type: "tierup" }); budget -= ti.cost; } else if (tierWant && !danger) budget *= 0.5; // what is missing is put aside by half
   const shut = (k) => !!ti && tierShut(k, tierUp ? { ...b.research[team], tr: ti.next } : b.research[team]);
-  if (b.alt && !danger && !tierUp) { // the levels of the unit types: the ready one of which the most is in the field; what is missing for it is put aside by half
-    const up = Object.keys(force).filter((k) => hasLevels(k)).map((k) => ({ k, n: force[k] * priceOf(k), i: typeInfo(b, team, k) })).filter((o) => o.i.ready && force[o.k] > 1).sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1))[0];
-    if (up && budget >= up.i.cost) { out.push({ type: "lvup", key: up.k }); budget -= up.i.cost; } else if (up && !tierWant) budget *= 0.5;
+  if (b.alt) { // commander points: the research star (a point, no money) and the levels of the unit types (the ready one of which the most is in the field; what is missing for it is put aside by half) take turns
+    const up = !danger && !tierUp ? Object.keys(force).filter((k) => hasLevels(k)).map((k) => ({ k, n: force[k] * priceOf(k), i: typeInfo(b, team, k) })).filter((o) => o.i.ready && force[o.k] > 1).sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1))[0] : undefined;
+    const star = starInfo(b, team).strands.filter((s) => s.ready && BOT_STARS.includes(s.key)).sort((x, y) => x.stage - y.stage || BOT_STARS.indexOf(x.key) - BOT_STARS.indexOf(y.key))[0];
+    const sum = (o) => Object.values(o ?? {}).reduce((n, l) => n + l, 0), ul = b.research[team].ul ?? {};
+    if (star && (!up || budget < up.i.cost || sum(b.research[team].st) <= sum(ul) - Object.keys(ul).length)) out.push({ type: "star", key: star.key });
+    else if (up && budget >= up.i.cost) { out.push({ type: "lvup", key: up.k }); budget -= up.i.cost; } else if (up && !tierWant) budget *= 0.5;
   }
   // cards: weighted random (easy, medium) or by the largest gap (hard), only as many machines as the oil lasts for
   let fuel = oilRate(b, team) + b.oil[team] / 60 - oilDemand(b, team) - queuedFuel;

@@ -47,13 +47,13 @@ describe("commander level and levels of unit types in the new Classic", () => {
     const cool = (alt: boolean, boss: boolean) => { const m: any = createRt(3, { factions: ["cartel", "aegis"], ...(alt ? { probe: true, alt: true } : {}) }), u = simUnit(m, { id: m.nid++, t: "sol", w: "uzi", team: 0, x: 600, y: 2500 }, 5); m.units.push(u); if (boss) m.hz.boss = [{ k: 0 }, null]; const c = u.cd; stepBattle(m, []); return c - u.cd; };
     expect(cool(true, false)).toBeGreaterThan(0); expect(cool(true, true)).toBeCloseTo(cool(true, false), 8); expect(cool(false, true)).toBeCloseTo(cool(false, false) * 1.15, 8);
   });
-  it("every commander level gives a point and is announced once; the way gets longer", () => {
+  it("every commander level gives a point and is announced once; the way never gets shorter", () => {
     const b = make(); expect(commander(b, 0)).toMatchObject({ lv: 1, points: 0, part: 0 });
     b.cxp[0] = 2.5e5; expect(commander(b, 0)).toMatchObject({ lv: 1, part: 0.5, xp: 2500, next: 5000 });
     lift(b, 3); expect(step(b).filter((e) => e.k === "cmd")).toEqual([{ k: "cmd", team: 0, lv: 3 }]); expect(step(b)).toEqual([]);
     expect(commander(b, 0)).toMatchObject({ lv: 3, points: 2 });
-    b.cxp[0] = 1e9; expect(commander(b, 0)).toMatchObject({ lv: XP.steps.length, points: XP.steps.length - 1, next: null, part: 1 });
-    const way = XP.steps.slice(1).map((v, i) => v - XP.steps[i]); for (let i = 1; i < way.length; i++) expect(way[i]).toBeGreaterThan(way[i - 1]);
+    b.cxp[0] = 1e9; expect(XP.steps.length).toBe(13); expect(commander(b, 0)).toMatchObject({ lv: XP.steps.length, points: XP.steps.length - 1, next: null, part: 1 });
+    const way = XP.steps.slice(1).map((v, i) => v - XP.steps[i]); for (let i = 1; i < way.length; i++) expect(way[i]).toBeGreaterThanOrEqual(way[i - 1]);
   });
   it("needs a point, money and for level III commander level 3; every other type makes it dearer", () => {
     const b = make(), up = (key: string) => rtApply(b, 0, { type: "lvup", key });

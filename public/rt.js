@@ -18,7 +18,8 @@ import { conquerStep, goalId, targetOf } from "./conquer.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
 import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitHold, sitNow, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
-import { gain, hasLevels, levelBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
+import { gain, hasLevels, levelBuy, starBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
+import { STAR_KEYS, starVal } from "./research-star.js";
 import { XP } from "./xp.js";
 import { TAC_NEW, isTacNew, tacNewStep, tacPlace } from "./tac-new.js";
 import { FIT, fitFx, matchFits } from "./fits.js";
@@ -187,6 +188,7 @@ export function hpFactor(r, u) {
   let f = u.t === "sol" && r.kevlar ? 1.2 : 1;
   const k = ukey(u);
   for (const key in HP_BY) if (r[key]) for (const [c, v] of HP_BY[key]) if (c === k) f *= v;
+  if (r.st?.hp && !UNITS[u.t]?.immobile && !UNITS[u.t]?.bld) f *= 1 + starVal(r, "hp"); // research star of the new "Classic": units only
   return Math.min(u.t === "tun" ? 4 : 1.75, f); // the tunnel entrance (stuetz) is the one exception
 }
 /** Health from research, once per step: a unit grows by the ratio of the new to the old factor (u.rf), so a later research also lifts the units already in the field. Done here, not in the order, so the preview never touches units. */
@@ -228,7 +230,7 @@ const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 /** All the oil of one unit per second. */
-const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team], b.research?.[team]) * fuelMul(b.research?.[team], u) * (u.ft ? fitFx(u.ft).fuel : 1) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
+const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team], b.research?.[team]) * fuelMul(b.research?.[team], u) * (u.ft ? fitFx(u.ft).fuel : 1) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (1 - starVal(b.research?.[team], "oil")) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? fuelNow(b, team, u) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
@@ -719,7 +721,9 @@ function applyOne(b, team, a) {
     b.emps = [...b.emps.filter((e) => (b.tick - e.tick) * DT < EMP.delay + EMP.secs), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick }];
     return null;
   }
+  if (a?.type === "star") return starBuy(b, team, a.key); // the research star, new "Classic" only (research-star.js)
   if (a?.type === "research") {
+    if (b.alt) return "bad"; // the new "Classic" has the research star instead
     if (!Object.hasOwn(RT.research, a.key)) return "bad"; // since 18.12.2026 no research building: the head quarters orders it
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     const fac = b.factions?.[team];
@@ -1244,7 +1248,7 @@ export const baseIncome = (b, team) => b.alt ? RT.altIncome : RT.income + (b.fac
 export const bossIncome = (b, team) => BOSS.income * bossGain(b, team);
 /** The share of income a side gets on top: the square, and in the new "Classic" more than half of the houses; both add up. */
 export const incomeMore = (b, side) => (b.bonusOf[side] ? sitSquare(b, RT.bonus) : 0) + (halfOf(b, side) ? RT.bonus : 0);
-export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (1 + incomeMore(b, sideOf(team))) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team) + boonCash(b, sideOf(team))); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (1 + incomeMore(b, sideOf(team))) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team) + boonCash(b, sideOf(team)) + starVal(b.research?.[team], "inc")); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -1467,6 +1471,7 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h && (a.x2 === undefined || (Number.isFinite(a.x2) && a.x2 >= 0 && a.x2 <= max.w && Number.isFinite(a.y2) && a.y2 >= 0 && a.y2 <= max.h));
   if (a?.type === "emp" || isTacNew(a?.type)) return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
+  if (a?.type === "star") return STAR_KEYS.includes(a.key);
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
@@ -1530,6 +1535,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
     ...(isTacNew(a.type) ? { [a.type]: () => ({ type: a.type, x: Math.round(a.x), y: Math.round(a.y) }) } : {}),
     research: () => ({ type: "research", key: a.key }),
+    star: () => ({ type: "star", key: a.key }),
     strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y), ...(a.x2 !== undefined ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     gunship: () => ({ type: "gunship" }),
     nuke: () => ({ type: "nuke", x: Math.round(a.x), y: Math.round(a.y) }),
