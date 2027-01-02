@@ -2,7 +2,7 @@
 // live server answers 404 for this file and for /api/playtest (src/index.ts). In a match F8 opens a line for a note; version, tick, map and factions come by
 // themselves. After every match the sheet with the questions opens, the match itself is logged without anybody doing anything. "Playtest" in the main menu shows all.
 const TAGS = [['fehler', 'Fehler'], ['unklar', 'Unklar'], ['balance', 'Balance'], ['idee', 'Idee']];
-const ASK = [['lead', 'Wann war es entschieden, und wodurch?'], ['strong', 'Was war zu stark?'], ['weak', 'Was war nutzlos?'], ['dull', 'Wo war es langweilig?'], ['unclear', 'Was war unklar?']];
+const ASK = [['plan', 'Was war deine Strategie?'], ['lead', 'Wann war es entschieden, und wodurch?'], ['strong', 'Was war zu stark?'], ['weak', 'Was war nutzlos?'], ['dull', 'Wo war es langweilig?'], ['unclear', 'Was war unklar?']];
 const FAC = { aegis: 'Terra Magnum', cartel: 'La Familia', krasny: 'Krasny Vektor', freedom: 'Rebellen' };
 const QUEUE = 'wf_pt_queue', ERR_MAX = 5;
 
