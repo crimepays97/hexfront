@@ -237,7 +237,7 @@ function cleanDetail(x: unknown): string | null {
 }
 
 /** Bumped when the rules change: a stored match of an older version restarts with the same players. */
-export const VERSION = 834; // test system: four Citadel menu pictures keep the top left calm for the title. Before: test system: unit cards of the command center with name and price only, sound on hover, no faction difficulty.
+export const VERSION = 835; // test system: 17 menu pictures removed, 73 remain. Before: test system: four Citadel menu pictures keep the top left calm for the title.
 const MAP_LIMIT = { w: 64000, h: 24000 }; // the largest map of a match (official maps may be larger than those of the editor, LIM in public/map-data.js)
 export const COUNTDOWN_MS = 3_000;
 /** The longest wait for a slow browser to build the field before the countdown starts anyway. */
