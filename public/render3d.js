@@ -582,7 +582,7 @@ export function createRenderer(cv, opts) {
     ground.renderOrder = drawn ? GROUND_ORDER : 0; // a drawn map paints its ground: sand, paint, then everything that lies on it
     if (mapG && (mapG.map !== drawn || mapG.sk !== sk)) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
     if (drawn && !mapG && !ost) { mapG = { map: drawn, sk, city, scene: null }; const shown = zoned ? { ...drawn, layers: { ...drawn.layers, water: {}, bridge: {} } } : drawn; mapG.scene = createMapScene(() => shown, { bare: true }); // (river and bridges of the large map: outpost-river.js)
-      mapG.scene.join({ ZG, relief: mapRelief }); if (look().map) repaint(); }
+      mapG.scene.join({ ZG, relief: mapRelief, scene }); if (look().map) repaint(); }
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }

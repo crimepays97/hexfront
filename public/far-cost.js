@@ -104,3 +104,26 @@ export function trimFar(o, camera, px1, hide = false) {
   }
   for (const k of o.children) trimFar(k, camera, px1, hide);
 }
+
+/** A big drawing that never moves, cut into squares of `size` (the mesh's own units): one drawing a square, so the squares the camera does not see are left out (V846: the joined roads
+ *  and the painted ground of Citadel were each one drawing over the whole map, 1.8 million triangles in every picture however near the camera stood). Only the direct children of `group`
+ *  that are plain meshes of at least `min` triangles without an index; a triangle goes to the square of its middle. The first square stays the mesh itself, the others hang under it
+ *  (so whoever removes or frees the mesh takes them along). Every square has its own numbers: nothing is shared. */
+export function tileStill(group, size, min = 100000) {
+  for (const o of [...group.children]) {
+    const g = o.geometry, p = g?.attributes.position;
+    if (!o.isMesh || o.isInstancedMesh || o.userData.tiled || Array.isArray(o.material) || !p || g.index || g.userData.runs || p.count < min * 3 || Object.keys(g.morphAttributes).length) continue;
+    const names = Object.keys(g.attributes); if (names.some((k) => g.attributes[k].isInterleavedBufferAttribute || g.attributes[k].count !== p.count)) continue;
+    const n = p.count / 3, by = new Map(), a = p.array;
+    for (let t = 0; t < n; t++) { const i = t * 9, k = Math.floor((a[i] + a[i + 3] + a[i + 6]) / 3 / size) + ',' + Math.floor((a[i + 2] + a[i + 5] + a[i + 8]) / 3 / size); (by.get(k) ?? by.set(k, []).get(k)).push(t); }
+    if (by.size < 2) continue;
+    const made = [...by.values()].map((list) => {
+      const q = new THREE.BufferGeometry();
+      for (const k of names) { const src = g.attributes[k], w = src.itemSize * 3, out = new src.array.constructor(list.length * w); list.forEach((t, j) => out.set(src.array.subarray(t * w, t * w + w), j * w)); q.setAttribute(k, new THREE.BufferAttribute(out, src.itemSize, src.normalized)); }
+      q.computeBoundingBox(); q.computeBoundingSphere(); return q;
+    });
+    const first = made[0], rest = made.slice(1);
+    if (o.userData.own) g.dispose(); o.geometry = first; o.userData.own = o.userData.tiled = true;
+    for (const q of rest) { const m = new THREE.Mesh(q, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.customDepthMaterial = o.customDepthMaterial; m.userData.own = m.userData.tiled = true; o.add(m); }
+  }
+}

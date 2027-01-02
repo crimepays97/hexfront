@@ -26,7 +26,7 @@ import { inside as inBox } from './tilt.js';
 import { HP, SLOPE, heightAt, heightField, slopeAt, slopeClass } from './map-height.js';
 import { setRelief, getRelief, terrainH, groundHit } from './terrain.js';
 import { drapeAll, drapeMemo } from './relief-drape.js';
-import { joinStill } from './far-cost.js';
+import { joinStill, tileStill } from './far-cost.js';
 import { RT } from './rt.js';
 import { is2050 } from './map-theme.js';
 import { tile2050 } from './world-2050.js';
@@ -154,7 +154,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   function painted(fresh) {
     const map = getMap(); if (!paint && !map.ground) return; paint ??= createGroundPaint(); const any = paint.sync(map);
     if (skin && (fresh || bare || !any)) { if (skin.geometry !== landGeo) skin.geometry.dispose(); skin.parent?.remove(skin); skin = null; }
-    if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(corner()); skin.receiveShadow = true; skin.renderOrder = GROUND_ORDER + 1; G.land.add(skin); if (bare && getRelief()) { const flat = skin.geometry; drapeAll(skin, root, fieldOf, rise, WS, HP / 2, null, 0.4); if (skin.geometry !== flat) flat.dispose(); } } // (in a match the pieces are built flat: laid onto the hills like the roads)
+    if (any && !skin) { skin = new THREE.Mesh(bare ? paint.pieces(map) : landGeo, paint.mat); skin.position.copy(corner()); skin.receiveShadow = true; skin.renderOrder = GROUND_ORDER + 1; G.land.add(skin); if (bare && getRelief()) { const flat = skin.geometry; drapeAll(skin, root, fieldOf, rise, WS, HP / 2, null, 0.4); if (skin.geometry !== flat) { flat.dispose(); skin.userData.own = true; } } if (bare && !CULL_OFF) { skin.userData.own = true; tileStill(G.land, TILE * WS); } } // (in a match the pieces are built flat: laid onto the hills like the roads)
   }
   /** A curved road without the stretches over water (there a bridge carries the way, painted in cells). */
   function dryPieces(map, line) {
@@ -221,7 +221,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     if (j.rects.length || j.stones.length) { const o = joints = roadJoints(j.rects, j.stones); o.position.copy(origin); G.road.add(o); }
     if (meets.length) { const houses = map.items.filter((i) => ASSETS[i.a].col === 'house').map(itemBox), o = junctionMesh(meets.map((c) => (meet.bends.includes(c) ? { ...c, plain: true } : c)), (x, y) => houses.some((h) => inBox(h, x, y, 6))); o.position.copy(origin); G.road.add(o); }
     setRelief(lifted); laidOut?.turn(lifted); drape(G.road, laidOut); drape(G.deck, laidOut);
-    if (bare) { const own = new Set(); joints?.traverse((q) => own.add(q)); joints = null; joinStill(G.road, (o) => o.userData.own || own.has(o)); } // a match: nothing of it changes any more
+    if (bare) { const own = new Set(); joints?.traverse((q) => own.add(q)); joints = null; joinStill(G.road, (o) => o.userData.own || own.has(o)); if (!CULL_OFF) tileStill(G.road, TILE * WS); } // a match: nothing of it changes any more
     if (hq) hqBases(G.road, true);
   }
   function items() {
@@ -261,12 +261,12 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
         if (!d || d.m.instanceMatrix.count < list.length) {
           if (d) dropDeco(d); const parts = eastParts(id, +v); if (!parts) { deco.delete(key); east = per; continue; }
           const ms = parts.map((p) => { const m = new THREE.InstancedMesh(p.geo, p.mat, Math.max(8, list.length * 2)); m.castShadow = p.shadow; m.receiveShadow = true; return m; });
-          for (const m of ms.slice(1)) m.instanceMatrix = ms[0].instanceMatrix; G.deco.add(...ms); deco.set(key, (d = { m: ms[0], more: ms.slice(1), s: EAST_S }));
+          for (const m of ms.slice(1)) m.instanceMatrix = ms[0].instanceMatrix; G.deco.add(...ms); deco.set(key, (d = { m: ms[0], more: ms.slice(1), s: EAST_S })); culled(d);
         }
-        d.list = list; for (const m of [d.m, ...d.more]) m.count = list.length; list.forEach((q, n) => matrix(d, n, 1)); continue;
+        d.list = list; if (!d.all) for (const m of [d.m, ...d.more]) m.count = list.length; list.forEach((q, n) => matrix(d, n, 1)); continue;
       }
-      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); } const shape = shapeOf(id, +v), m = new THREE.InstancedMesh(shape, materials().many, Math.max(8, list.length * 2)); m.receiveShadow = true; m.castShadow = !is2050() || shape.boundingBox.max.y > 0.16; /* what lies flat throws no shadow worth a drawing */ m.customDepthMaterial = leafDepth(shape); G.deco.add(m); deco.set(key, (d = { m })); if (shape.userData.glass) { d.g = new THREE.InstancedMesh(shape.userData.glass, paneMat(), 1); d.g.instanceMatrix = m.instanceMatrix; d.g.renderOrder = 1; G.deco.add(d.g); } } // panes: the same places
-      d.list = list; d.m.count = list.length; if (d.g) d.g.count = list.length; list.forEach((q, n) => matrix(d, n, 1));
+      if (!d || d.m.instanceMatrix.count < list.length) { if (d) { G.deco.remove(d.m, d.g ?? d.m); d.m.dispose(); } const shape = shapeOf(id, +v), m = new THREE.InstancedMesh(shape, materials().many, Math.max(8, list.length * 2)); m.receiveShadow = true; m.castShadow = !is2050() || shape.boundingBox.max.y > 0.16; /* what lies flat throws no shadow worth a drawing */ m.customDepthMaterial = leafDepth(shape); G.deco.add(m); deco.set(key, (d = { m })); if (shape.userData.glass) { d.g = new THREE.InstancedMesh(shape.userData.glass, paneMat(), 1); d.g.instanceMatrix = m.instanceMatrix; d.g.renderOrder = 1; G.deco.add(d.g); } culled(d); } // panes: the same places
+      d.list = list; if (!d.all) { d.m.count = list.length; if (d.g) d.g.count = list.length; } list.forEach((q, n) => matrix(d, n, 1));
     }
     for (const [key, d] of deco) if (!per.has(key)) { dropDeco(d); deco.delete(key); }
     if (east) whenEast(() => { again = true; });
@@ -275,7 +275,36 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
   let again = false; // the town of Vostokgorod has just been loaded: its scenery is drawn now, also in the middle of a fight
   const dropDeco = (d) => { G.deco.remove(d.m, d.g ?? d.m, ...(d.more ?? [])); d.m.dispose(); };
   const M4 = new THREE.Matrix4(), T = new THREE.Vector3(), R4 = new THREE.Quaternion(), Z = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  function matrix(d, n, flat) { const [i, item] = d.list[n], k = item === hidden ? 0 : 1; T.copy(f2w(i.x, i.y)); R4.setFromAxisAngle(UP, (-i.r * Math.PI) / 180); Z.set(k, k * flat, k); if (d.s) Z.multiplyScalar(d.s); d.m.setMatrixAt(n, M4.compose(T, R4, Z)); d.m.instanceMatrix.needsUpdate = true; for (const m of d.ms ??= [d.m, ...(d.g ? [d.g] : []), ...(d.more ?? [])]) m.boundingSphere = null; /* worked out anew when it is next drawn: a kind that stands nowhere in the picture is left out */ }
+  function matrix(d, n, flat) { const [i, item] = d.list[n], k = item === hidden ? 0 : 1; T.copy(f2w(i.x, i.y)); R4.setFromAxisAngle(UP, (-i.r * Math.PI) / 180); Z.set(k, k * flat, k); if (d.s) Z.multiplyScalar(d.s); if (d.all) { M4.compose(T, R4, Z).toArray(d.all, n * 16); d.rs[n] = Math.max(Z.x, Z.y, Z.z); d.stale = true; return; } d.m.setMatrixAt(n, M4.compose(T, R4, Z)); d.m.instanceMatrix.needsUpdate = true; for (const m of d.ms ??= [d.m, ...(d.g ? [d.g] : []), ...(d.more ?? [])]) m.boundingSphere = null; /* worked out anew when it is next drawn: a kind that stands nowhere in the picture is left out */ }
+
+  // Scenery out of sight (V846, a match only; the editor picks single pieces and keeps the plain way): Citadel has 3600 plants, rocks and props of 300 kinds, 1.5 million triangles,
+  // and a kind was drawn with all its pieces as soon as one of them was in the picture, so always. Now every kind keeps the places of all its pieces (d.all) and hands the
+  // graphics card only those the camera of this very picture can see (the hook of the scene: it runs for every camera that draws it), CULL_PAD further out than the picture so that
+  // a tree just outside still throws its shadow in. If the hook does not run (another part of the game took it over), everything is shown as before.
+  const CULL_OFF = typeof location !== 'undefined' && /[?&]nocull\b/.test(location.search); // for measuring: the address with ?nocull draws everything as before V846
+  const TILE = 2500, CULL_PAD = 150 * WS, FR = new THREE.Frustum(), CM = new THREE.Matrix4(), CLAST = new Float64Array(16).fill(NaN);
+  let cullOn = false, hookRan = false, unhook = null;
+  const meshesOf = (d) => (d.ms ??= [d.m, ...(d.g ? [d.g] : []), ...(d.more ?? [])]);
+  function culled(d) { if (!cullOn) return; const cap = d.m.instanceMatrix.count; d.all = new Float32Array(cap * 16); d.rs = new Float32Array(cap); d.vis = new Int32Array(cap).fill(-1); d.nv = -1; d.stale = true; for (const m of meshesOf(d)) m.frustumCulled = false; }
+  function fill(d, P) {
+    const n = d.list.length, all = d.all, vis = d.vis; let v = 0, diff = d.stale;
+    if (d.rad === undefined) { d.rad = 0; for (const m of meshesOf(d)) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); d.rad = Math.max(d.rad, g.boundingSphere.center.length() + g.boundingSphere.radius); } }
+    for (let i = 0; i < n; i++) {
+      const sc = d.rs[i]; if (!(sc > 0)) continue; // hidden (the editor's eye): not drawn at all
+      if (P) { const o = i * 16, x = all[o + 12], y = all[o + 13], z = all[o + 14], r = d.rad * sc + CULL_PAD; let out = false; for (let p = 0; p < 6; p++) { const q = P[p], nn = q.normal; if (nn.x * x + nn.y * y + nn.z * z + q.constant < -r) { out = true; break; } } if (out) continue; }
+      if (vis[v] !== i) { vis[v] = i; diff = true; } v++;
+    }
+    if (diff || v !== d.nv) { const out = d.m.instanceMatrix.array; for (let k = 0; k < v; k++) { const o = vis[k] * 16, t = k * 16; for (let e = 0; e < 16; e++) out[t + e] = all[o + e]; } d.m.instanceMatrix.needsUpdate = true; d.nv = v; for (const m of meshesOf(d)) { m.count = v; m.visible = v > 0; } }
+    d.stale = false;
+  }
+  function cullDeco(camera) {
+    hookRan = true; if (!deco.size) return;
+    CM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(G.deco.matrixWorld);
+    let same = true; for (let i = 0; i < 16; i++) if (CLAST[i] !== CM.elements[i]) { same = false; CLAST[i] = CM.elements[i]; }
+    if (!same) FR.setFromProjectionMatrix(CM);
+    for (const d of deco.values()) if (d.all && (!same || d.stale || d.whole)) { fill(d, FR.planes); d.whole = false; }
+  }
+  const showAll = () => { for (const d of deco.values()) if (d.all && (d.stale || !d.whole)) { fill(d, null); d.whole = true; } };
 
   const lowOf = (city) => city.filter((c) => c.low && !c.water && c.item !== undefined);
   /** While a fight runs the houses belong to the town picture of the game (city3d.js): flags, fire, collapse. */
@@ -377,8 +406,8 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     },
     get town() { return town; },
     /** A match on this map (render3d.js): attach once with { ZG }, then before each picture. st: { city, hz, hk, ME, dc, ctick, puff, dt, nukes }. */
-    join(c) { ctx = c; c.ZG.add(root); dirty.add('land').add('items'); },
-    leave() { if (!ctx) return; peace(); ctx.ZG.remove(root); if (getRelief()) { setRelief(null); ctx.relief?.(); } ctx = null; },
+    join(c) { ctx = c; c.ZG.add(root); dirty.add('land').add('items'); if (c.scene && bare && !unhook && !CULL_OFF) { const sc = c.scene, was = sc.onBeforeRender, hook = function (r, s, cam, rt) { was.call(this, r, s, cam, rt); cullDeco(cam); }; sc.onBeforeRender = hook; unhook = () => { if (sc.onBeforeRender === hook) sc.onBeforeRender = was; }; cullOn = true; } },
+    leave() { if (!ctx) return; unhook?.(); unhook = null; peace(); ctx.ZG.remove(root); if (getRelief()) { setRelief(null); ctx.relief?.(); } ctx = null; },
     match(st, now) {
       const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }
       const h = hqReady(); if (h !== hq) { hq = h; for (const e of moving) hqBases(e.o, hq); hqBases(G.road, hq); }
@@ -387,6 +416,7 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
       }
       if (dirty.delete('land')) land(); else if (dirty.has('height')) { soil(); dirty.add('items'); } else if (dirty.has('ground')) painted(false); dirty.delete('ground'); dirty.delete('height'); if (dirty.has('items') && !townOf) { items(); dirty.delete('items'); }
       eastNow(now); fight(st);
+      if (!hookRan) showAll(); hookRan = false; // (the hook of the last picture did not run: nothing is left out)
       for (const e of moving) { animateBases(e.pumps, now / 1000, [true, true], st.dt || 0); for (const o of e.spins) o.rotation.y = -now * o.userData.rate; }
     },
     dispose() { // everything that is this map's own; shapes and roads kept in map-models.js stay

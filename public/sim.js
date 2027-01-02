@@ -882,10 +882,12 @@ const BLOCK_SLACK = 96;
 // "Tauziehen" has thousands of walkers and hundreds of vehicles: there the obstacles lie in a grid, and a walker looks only at
 // those in the window along its way, BLOCK_SIDE to each side. The list is walked in its old order.
 const BLOCK_CELL = 256, BLOCK_SIDE = 520;
-let bgrid = null, BCAND = new Int32Array(256), bwide = 0;
+// Every other match (V846): the same grid finds the obstacles that push a walker aside (all of them lie nearer to its way than BLOCK_SIDE, bexact); the row of
+// obstacles beside the way (`spans`) is only needed once something pushes, and is then read from the whole list as before. So the result is the old one, number for number.
+let bgrid = null, BCAND = new Int32Array(256), bwide = 0, bexact = false;
 function blockGrid(b) {
-  bgrid = null;
-  if (!GRID.on || !b.tug || blocks.length <= 48) return;
+  bgrid = null; bexact = !b.tug;
+  if (!GRID.on || blocks.length <= 48) return;
   bgrid = { cols: Math.ceil(b.w / BLOCK_CELL) + 1, rows: Math.ceil((b.ch ?? FH) / BLOCK_CELL) + 1, cells: [] };
   if (BCAND.length < blocks.length) BCAND = new Int32Array(blocks.length * 2);
   bwide = 0;
@@ -1117,9 +1119,10 @@ function steer(b, u, vx, vy, goal) {
   const spans = []; // how much of the width of the way each of them takes: [from, to], > 0 is left
   const hbU = hbOf(u), ux = u.x, uy = u.y, wide = big ? 45 : 0, far = 160 + (big ? sp * 1.6 : 0);
   const c1 = hbU + bwide + SPACING + 14 + wide; // the widest an obstacle can be for this walker
-  const m = bgrid ? blocksNear(ux, uy, vx / sp, vy / sp, -c1 * 0.3 - BLOCK_SLACK, c1 + far + BLOCK_SLACK) : blocks.length;
+  const near = bgrid && (!bexact || c1 + BLOCK_SLACK < BLOCK_SIDE); // (a walker wider than the window to the side asks everyone)
+  const m = near ? blocksNear(ux, uy, vx / sp, vy / sp, -c1 * 0.3 - BLOCK_SLACK, c1 + far + BLOCK_SLACK) : blocks.length;
   for (let k = 0; k < m; k++) {
-    const i = bgrid ? BCAND[k] : k;
+    const i = near ? BCAND[k] : k;
     // (speed: every walker looks at every block in every tick, so the test that drops nearly all of them comes first; the same numbers as before, in the same order)
     const al0 = ((BKX[i] - ux) * vx + (BKY[i] - uy) * vy) / sp, c0 = hbU + BKH[i] + SPACING + 14 + wide;
     if (al0 < -c0 * 0.3 - BLOCK_SLACK || al0 > c0 + far + BLOCK_SLACK) continue; // far outside the window (see BKX)
@@ -1156,6 +1159,21 @@ function steer(b, u, vx, vy, goal) {
     };
     const ax = u.x + (vx / sp) * reach * 0.5, ay = u.y + (vy / sp) * reach * 0.5, ar = reach * 0.6 + 80;
     decoNear(deco, deco.solid, ax, ay, ar, round);
+  }
+  if (near && bexact && (sx || sy)) { // the whole row across the way, also those far to the side: everyone along the way, as the plain loop lists them
+    spans.length = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      const al0 = ((BKX[i] - ux) * vx + (BKY[i] - uy) * vy) / sp, c0 = hbU + BKH[i] + SPACING + 14 + wide;
+      if (al0 < -c0 * 0.3 - BLOCK_SLACK || al0 > c0 + far + BLOCK_SLACK) continue;
+      const f = blocks[i], dx = f.x - ux, dy = f.y - uy, c = hbU + (f.hb ?? (HBT[f.t] ??= hbOf(f))) + SPACING + 14 + wide, along = (dx * vx + dy * vy) / sp;
+      if (along < -c * 0.3 || along > c + far) continue;
+      if (f === u || f === goal) continue;
+      if (f.team === u.team && UNITS[f.t]?.block) continue;
+      if (f.wire && heavyVeh(u)) continue;
+      if (vehicle(f) && !f.empty && ((f.vx || 0) * vx + (f.vy || 0) * vy) / sp > 0.6 * sp) continue;
+      const side = dx * nx + dy * ny;
+      spans.push([side - c, side + c]);
+    }
   }
   // (also the ones beside the way: their gap is too small to slip through)
   // several side by side form one wall: their pushes would cancel out, so go round the nearer end of the whole row
