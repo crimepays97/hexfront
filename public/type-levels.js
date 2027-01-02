@@ -1,12 +1,13 @@
 // type-levels.js - the commander level and the levels of unit types in the new "Classic" (docs/features/classic-alternativ.md, Bene 26.12.2026). Pure rules, only in a match with b.alt.
 // b.cxp[player] = worth in $ all his units collected; b.clv[player] = the commander level already announced; b.research[player].ul[card] = level of a type (2 or 3), next to `spot`, because every price asks there (rt-cards.js unitPrice).
-// The free points are not stored: commander level - 1 minus the levels bought. The tiers (b.research[player].tr, rt-cards.js tierOf) cost no point.
+// The free points are not stored: commander level - 1 minus the levels and the stages of the research star bought. The tiers (b.research[player].tr, rt-cards.js tierOf) cost no point.
 import { UNIT_CARDS, cardPrice, needsJunta, tierOf, tierShut, tierTop, unitPrice } from "./rt-cards.js";
 import { XP, xlOf } from "./xp.js";
 import { BOSS, FORT_KINDS } from "./sim.js";
 import { bossGain, bossIn } from "./houses.js";
 import { ALT_RES } from "./squad.js";
 import { sitPoints } from "./situation.js";
+import { STAR, STAR_KEYS } from "./research-star.js";
 
 const NONE = new Set(["bos", "med", "rad", "spw"]); // the boss and the two trucks without a weapon stay on level I
 export const hasLevels = (key) => UNIT_CARDS.includes(key) && !NONE.has(key);
@@ -25,7 +26,7 @@ export function levelCost(key, fac, lv, others = 0) { return Math.round(((XP.fla
 export function commander(b, p) {
   const v = b.cxp?.[p] ?? 0, S = XP.steps;
   let lv = 1; while (lv < S.length && v >= S[lv]) lv++;
-  const from = S[lv - 1], next = S[lv] ?? null, spent = Object.values(b.research?.[p]?.ul ?? {}).reduce((n, l) => n + l - 1, 0);
+  const from = S[lv - 1], next = S[lv] ?? null, spent = Object.values(b.research?.[p]?.ul ?? {}).reduce((n, l) => n + l - 1, 0) + Object.values(b.research?.[p]?.st ?? {}).reduce((n, l) => n + l, 0);
   return { lv, xp: Math.floor(v / XP.per), from: from / XP.per, next: next === null ? null : next / XP.per, part: next === null ? 1 : (v - from) / (next - from), points: Math.max(0, lv - 1 - spent + sitPoints(b, p)) };
 }
 /** Everything a window shows about a type: { lv, top, cost, gate, points, ready, wait }. ready = a free point and the commander level for it, money aside; wait = there is a point, only the commander level is missing (Bene 29.12.2026: the card has to say so). */
@@ -46,6 +47,24 @@ export function levelBuy(b, p, key) {
   if (b.money[p] < i.cost) return "money";
   b.money[p] -= i.cost;
   b.research = b.research.map((r, k) => (k === p ? { ...r, ul: { ...r.ul, [key]: i.lv + 1 } } : r)); // new objects: rtPreview works on a shallow copy
+  return null;
+}
+/** Everything a window shows about the research star of a player: { points (free ones), used (strands taken), max, strands: [{ key, de, en, unit, sign, values, stage (0 to 3), value (of the stage, 0 without one), next (of the next stage, null at the top), top, open (false: it would be a fifth strand), ready, why ('' | 'bad' | 'strands' | 'point') }] }. */
+export function starInfo(b, p) {
+  const st = b.research?.[p]?.st ?? {}, used = Object.keys(st).length, points = b.alt ? commander(b, p).points : 0;
+  const strands = STAR.list.map((s) => {
+    const stage = st[s.key] ?? 0, top = stage >= s.values.length, open = stage > 0 || used < STAR.strands;
+    const why = !b.alt || top ? "bad" : !open ? "strands" : points < STAR.points ? "point" : "";
+    return { ...s, stage, value: stage ? s.values[stage - 1] : 0, next: top ? null : s.values[stage], top, open, ready: !why, why };
+  });
+  return { points, used, max: STAR.strands, strands };
+}
+/** The order { type: "star", key }: takes a point, no money, for the next stage of a strand; it works at once (rt.js and sim.js read b.research[p].st). */
+export function starBuy(b, p, key) {
+  if (!b.alt || !STAR_KEYS.includes(key)) return "bad";
+  const why = starInfo(b, p).strands.find((s) => s.key === key).why;
+  if (why) return why;
+  b.research = b.research.map((r, k) => (k === p ? { ...r, st: { ...r.st, [key]: (r.st?.[key] ?? 0) + 1 } } : r)); // new objects: rtPreview works on a shallow copy
   return null;
 }
 /** The tiers of a player: { open: the highest open one, next (null when all are open), cost of it in $ }. */

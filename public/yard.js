@@ -89,8 +89,7 @@ export function yardWindow(ctx, key) {
       (lv >= RT.methMax ? `<p>${esc(t.max)}</p>` : button('upgrade', `${t.methUp(lv + 1)} · ${num(RT.methCost[lv], ctx.lang)} $`, !ctx.live || ctx.money < RT.methCost[lv]));
   }
   if (key === 'sat') return `${head}<p><b>${esc(t.gnss)}</b></p><p>${esc(ctx.gnss ? t.gnssOn : t.gnssWhat)}</p>` +
-    (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost))) +
-    `<h4 class="yw-sub">${esc(t.res.radio[0])}</h4>` + labGrid(ctx, t, [['radio', RT.research.radio]]); // signals intelligence is researched here (Bene 19.12.2026)
+    (ctx.gnss ? button('gnssOff', t.gnssStop + wait, !!ctx.gnssWait) : button('gnssOn', t.gnssBuy(num(ctx.gnssCost ?? RT.gnssCost, ctx.lang)) + wait, !!ctx.gnssWait || ctx.money < (ctx.gnssCost ?? RT.gnssCost)));
   if (key === 'lab') {
     const tab = ctx.labTab || 'yard', tabs = `<div class="yw-tabs">${LAB_TABS.map((k) => `<button type="button" class="yw-tab${k === tab ? ' on' : ''}" data-act="tab:${k}">${esc(t.tabs[k])}</button>`).join('')}</div>`;
     const list = Object.entries(RT.research).filter(([k]) => LAB_OF[k] === tab && researchOpen(k, ctx.faction));

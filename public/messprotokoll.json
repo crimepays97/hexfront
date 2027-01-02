@@ -2,6 +2,15 @@
   "note": "Wann sich ändert, was oder wie die Admin-Seite zählt. Zeit = Push auf main (Cloudflare braucht danach etwa 2 bis 4 Minuten bis zum Live-Gang). Neueste zuerst. Jede KI trägt hier eine Zeile ein, sobald sich eine Zählweise ändert (CLAUDE.md, Abschnitt Admin-Seite).",
   "items": [
     {
+      "id": "balance-forschungsstern",
+      "at": "",
+      "version": "offen",
+      "title": "Classic: Forschungsstern in der Auswertung",
+      "before": "Im Classic wurden die Forschungen der Fraktionen gezählt.",
+      "now": "Im Classic zählt die Auswertung je Strang des Forschungssterns, wie oft er gewählt wurde und bis zu welcher Stufe.",
+      "note": "Endless Spawn, 2 gegen 2 und Tauziehen zählen wie bisher. Ältere Classic-Partien bleiben unter Forschung."
+    },
+    {
       "id": "balance-datensatz",
       "at": "2026-12-30T18:56:00+01:00",
       "version": "772",

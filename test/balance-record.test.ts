@@ -1,3 +1,9 @@
+// @ts-ignore plain JS module
+import { createRt, rtApply } from "../public/rt.js";
+// @ts-ignore plain JS module
+import { details } from "../public/admin-balance.js";
+import { aggregate } from "../src/balance";
+import type { BalanceRecord } from "../src/balance-record";
 import { describe, expect, it } from "vitest";
 import { agreed, cleanLoadout, confirmedBy, endOf, seatRecord } from "../src/balance-record";
 
@@ -67,5 +73,30 @@ describe("balance record", () => {
     expect(s.research).toEqual({ stahl: 4 });
     expect(s.build).toEqual({ air: 10 }); // the refused orders (drug lab, unknown) are not in what was built
     expect(seatRecord({ seat: 0, partner: 2, fac: "cartel", loadout: null, tactics: null, flat: { "s.ak": 4, "s.uzi": 2 }, log, detail: JSON.stringify({ events }), dur: 300 }).units).toEqual({ ak: [2, 1] });
+  });
+});
+
+describe("research star (new Classic)", () => {
+  it("a match with star orders shows up in the answer per strand with its stage", () => {
+    const b: any = createRt(7, { factions: ["krasny", "freedom"], probe: true, alt: true });
+    b.cxp = b.cxp.map(() => 3.1e7); // plenty of commander points
+    for (const key of ["dmg", "dmg", "dmg", "hp"]) expect(rtApply(b, 0, { type: "star", key })).toBeNull();
+    const detail = JSON.stringify({ events: b.events });
+    const seats = [0, 1].map((seat) => seatRecord({ seat, fac: b.factions[seat], loadout: null, tactics: null, flat: null, log: [], detail, dur: 300, alt: true }));
+    expect(seats[0].star).toEqual({ dmg: [3, 0], hp: [1, 0] });
+    expect(seats[0].research).toBeNull();
+    const old = seatRecord({ seat: 0, fac: "krasny", loadout: null, tactics: null, flat: null, log: [], detail: JSON.stringify({ events: [{ t: 60, team: 0, k: "research", key: "stahl" }] }), dur: 300 });
+    expect(old.research).toEqual({ stahl: 1 });
+    expect("star" in old).toBe(false);
+    const rec = (id: string, s: typeof seats): BalanceRecord => ({ id, ts: 0, ver: 1, mode: "alt", kind: "link", bot: null, end: "normal", winner: 0, dur: 300, checked: 1, confirmed: true, rating: [null, null], seats: s });
+    const res: any = aggregate([rec("new", seats), rec("old", [old, old])], { mode: "alt", kind: ["link"], skill: "all", minN: 1, all: false } as never);
+    const row = (k: string) => res.star.find((x: any) => x.key === k)!;
+    expect(row("dmg")).toMatchObject({ used: 1, eligible: 2, avgCount: 3, stages: [0, 0, 1], n: 1, wins: 1 });
+    expect(row("hp")).toMatchObject({ used: 1, stages: [1, 0, 0] });
+    expect(res.research.find((x: any) => x.key === "stahl")!.used).toBe(2); // old records stay readable
+    const html = details(res, { card: {}, fac: {} }, { tab: "star", fac: "", sort: "auto" });
+    expect(html).toContain("Forschungsstern");
+    expect(html).toContain("Bis Stufe 1 · 2 · 3");
+    expect(html).toContain("Schaden");
   });
 });

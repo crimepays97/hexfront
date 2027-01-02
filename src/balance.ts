@@ -4,6 +4,8 @@ import { ALT_CARDS, fortCards, fortOpen, UNIT_CARDS, UNIT_FACTION, unitOpen } fr
 // @ts-ignore plain JS module
 import { researchOpen } from "../public/research-tree.js";
 // @ts-ignore plain JS module
+import { STAR_KEYS } from "../public/research-star.js";
+// @ts-ignore plain JS module
 import { PLAYABLE_IDS } from "../public/factions.js";
 // @ts-ignore plain JS module
 import { isWall } from "../public/wall.js";
@@ -66,7 +68,7 @@ export interface Item {
   avgCount: number | null; medianSec: number | null; verdict: Verdict;
 }
 
-type Type = "unit" | "research" | "building" | "power" | "loadout";
+type Type = "unit" | "research" | "star" | "building" | "power" | "loadout";
 type Has = [used: boolean, count: number | null, sec: number | null];
 
 /** One kind of item (units, researches ...): who could use it, who did, and what became of the side that used it alone. */
@@ -156,6 +158,7 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
 
   // "tug" is played against the computer: an item is strong or weak against the share of matches the players win anyway, not against one half
   const tug = f.mode === "tug", base = tug && decided.length ? Math.round((decided.filter((r) => r.winner === 0).length / decided.length) * 1000) / 1000 : 0.5;
+  let star: (Item & { stages: number[] })[] = [];
   let units: Item[], research: Item[], buildings: Item[], powers: Item[], loadouts: Item[];
   if (tug) {
     const none = () => null, all = () => true;
@@ -172,6 +175,9 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
     open: (s, k) => cards.includes(k) && !!s.fac && (UNIT_CARDS.includes(k) ? unitOpen(k, s.fac) : fortOpen(k, s.fac) && (!isWall(k) || !!s.placed)), faction: (k) => unitFac[k] ?? null,
   });
   research = items(decided, f.minN, base, { keys: RESEARCH_LIST, table: (s) => s.research, get: (s, k) => flag(s.research![k]), open: (s, k) => !!s.fac && researchOpen(k, s.fac), faction: () => null });
+  // the research star: how often a strand was taken and how far (`stages` = seats that ended on stage 1, 2, 3; avgCount = the mean stage)
+  star = items(decided, f.minN, base, { keys: STAR_KEYS, table: (s) => s.star ?? null, get: (s, k) => { const v = s.star![k]; return [!!v, v?.[0] ?? null, v?.[1] ?? null]; }, open: () => true, faction: () => null })
+    .map((x) => ({ ...x, stages: [1, 2, 3].map((n) => decided.reduce((sum, r) => sum + r.seats.filter((s) => s.star?.[x.key]?.[0] === n).length, 0)) }));
   buildings = items(decided, f.minN, base, { keys: BUILDING_KEYS, table: (s) => s.build, get: (s, k) => flag(s.build![k]), open: (s, k) => !!s.fac && buildingOpen(k, s.fac) && (!PLACED_BUILDINGS.has(k) || !!s.placed), faction: () => null });
   powers = items(decided, f.minN, base, { keys: POWER_KEYS, table: (s) => s.powers, get: (s, k) => { const v = s.powers![k]; return [!!v, v ?? null, null]; }, open: (s, k) => !s.tactics || s.tactics.includes(k), faction: () => null });
   // loadouts: one row per "unit:choice"; a side could use it when it offered any choice for that unit
@@ -181,7 +187,7 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
 
   const rows: (Item & { type: Type } | (typeof factions)[number] & { type: "faction" })[] = [
     ...factions.map((x) => ({ ...x, type: "faction" as const })),
-    ...([["unit", units], ["research", research], ["building", buildings], ["power", powers], ["loadout", loadouts]] as [Type, Item[]][]).flatMap(([type, list]) => list.map((x) => ({ ...x, type }))),
+    ...([["unit", units], ["research", research], ["star", star], ["building", buildings], ["power", powers], ["loadout", loadouts]] as [Type, Item[]][]).flatMap(([type, list]) => list.map((x) => ({ ...x, type }))),
   ];
   const short = (x: (typeof rows)[number]) => ({ type: x.type, key: x.key, faction: x.type === "faction" ? x.key : x.faction, rate: x.rate, lo: x.lo, hi: x.hi, n: x.n });
   const summary = {
@@ -195,6 +201,6 @@ export function aggregate(records: BalanceRecord[], f: Filters) {
   return {
     matches: decided.length, baseline: base, overtime: decided.filter((r) => r.overtime).length, excluded, endings, checked,
     duration: { medianSec: median(durs), buckets: [...buckets].sort((a, b) => a[0] - b[0]).map(([fromSec, n]) => ({ fromSec, n })) },
-    factions, matchups, units, research, buildings, powers, loadouts, summary,
+    factions, matchups, units, research, star, buildings, powers, loadouts, summary,
   };
 }

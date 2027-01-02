@@ -50,12 +50,12 @@ export const REK = { ...REKGUN, off: [[0, 0], [-30, 26]], offWehr: [[0, 0], [-30
 const SOLDIER_PRICE = { sic: 200_000, fco: 250_000, bos: 350_000, prs: 350_000, oba: 350_000, com: 350_000, erp: 50_000, smu: 40_000, eli: 250_000, rsn: 110_000, rek: 100_000, uzi: 30_000, ak: 60_000, gue: 60_000, gur: 110_000, mol: 100_000, rkt: 200_000, rpg: 150_000, grb: 30_000, flame: 180_000, gl: 100_000, snp: 200_000, snk: 200_000, jav: 250_000 };
 /** The Cartel's Tier III vehicles and artillery emplacements are only open with the research 'Narco-Junta' (Bene 19.12.2026); Pax Mafiosa is the other fork top and gives +5 order places instead. */
 export const JUNTA_GATE = new Set(['apc', 'shm', 'hal', 'mor']);
-export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_GATE.has(key) && !res?.junta;
+export const needsJunta = (key, faction, res) => faction === 'cartel' && JUNTA_GATE.has(key) && !res?.junta && !res?.spot; // new "Classic" (res.spot): no research there, so nothing is locked behind it
 /** New "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are opened one after the other for money (type-levels.js tierBuy). res.tr = the highest open tier; it stands in the research of each player, next to `spot`. */
 export const tierOf = (res) => (res?.spot ? res.tr ?? 1 : 4);
-export const tierShut = (key, res) => !JUNTA_GATE.has(key) && (tierIn(key, res?.spot) ?? 1) > tierOf(res); // La Familia's Tier III hangs on the research 'Narco-Junta' alone, no point is needed (Bene 27.12.2026)
-/** The highest tier a faction opens with points: no point can go into a tier without units (La Familia II, the Rebels III). */
-export const tierTop = (faction) => Math.max(1, ...UNIT_CARDS.filter((k) => !JUNTA_GATE.has(k) && (!faction || cardIn(k, faction))).map((k) => TIER[k] ?? 1));
+export const tierShut = (key, res) => (tierIn(key, res?.spot) ?? 1) > tierOf(res); // La Familia's Tier III vehicles hang on Tier III like everybody's; artillery has no tier, as for every faction
+/** The highest tier a faction opens with points: no point can go into a tier without units (the Rebels III). */
+export const tierTop = (faction) => Math.max(1, ...UNIT_CARDS.filter((k) => !faction || cardIn(k, faction)).map((k) => TIER[k] ?? 1));
 export const FORT_CARDS = ['mor', 'mg', 'pak', 'flak', 'camp', 'wire', 'tun', 'tex'];
 /** The emplacements of a match: "Classic Alternativ" also has the field works (wall.js). */
 export const fortCards = (alt) => (alt ? [...WALL_CARDS, ...FORT_CARDS] : FORT_CARDS);

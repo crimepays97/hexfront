@@ -6,6 +6,7 @@ import { bossBonusText } from './houses.js';
 import { UP as HOUSE_UP } from './house-up.js';
 import { TUN } from './tunnel.js';
 import { nodesOf } from './research-tree.js';
+import { starVal } from './research-star.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
 import { VIP_W } from './vip.js';
@@ -39,10 +40,21 @@ export function levelNote(level, lang, key, fac) {
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement or of a unit (1 to 3)
   const s = plainStats(key, research, faction, level), f = s && research.fit?.[key] ? fitFx(research.fit[key]) : null; // fit: the modules of the workshop (fits.js), as putCard, statsFor and damage apply them
+  if (s && research.st) starCard(s, key, research);
   if (!f) return s;
   s.dmg *= f.dm; s.cd /= f.rof; if (s.range > 0) s.range *= f.rm; s.speed *= f.sm; s.hp = Math.round(s.hp * f.hp); if (s.fuel) s.fuel *= f.fuel;
   s.armorVal = (s.armorVal ?? 0) + f.pz; s.penVal = (s.penVal ?? 0) + f.pen;
   return s;
+}
+/** The research star (new "Classic") on a card, as sim.js and rt.js apply it: units only; health is already in hpFactor. */
+function starCard(s, key, research) {
+  if (UNITS[key]?.immobile || UNITS[key]?.bld) return;
+  s.dmg *= 1 + starVal(research, 'dmg');
+  if (s.range > 0) s.range += starVal(research, 'rng') * 34;
+  if (s.speed > 0) s.speed += starVal(research, 'spd') * 34 / 3.6;
+  if (s.fuel) s.fuel *= 1 - starVal(research, 'oil');
+  s.armorVal = (s.armorVal ?? 0) + starVal(research, 'arm');
+  s.penVal = (s.penVal ?? 0) + starVal(research, 'pen');
 }
 function plainStats(key, research, faction, level) {
   if (level > 1 && unitLevels(key)) { const s = plainStats(key, research, faction, 1), n = level - 1; return s && { ...s, hp: s.hp * (1 + XP.hp * n), dmg: s.dmg * (1 + XP.dmg * n), speed: s.speed * (1 + XP.spd * n) }; } // the XP levels of the new "Classic" (xp.js), as probe-army.js and sim.js give them
@@ -274,7 +286,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   // a row of one of the card's own numbers, with the base value behind it when something changed it
   const m = (v) => metres(v, l), val = (v, k) => (k === 'range' ? m(v) : k === 'speed' ? kmh(v, l) : fmt(v, l)); // lengths in metres, speeds in km/h
   const up = (label, k, unit = '') => row(label, `${val(s[k], k)}${unit}`, `${val(base[k], k)}${unit}`, k, k);
-  const pen = () => row(t.pen, fmt(s.penVal, l), research.fit?.[key] ? fmt(base.penVal, l) : undefined, 'pen', 'penVal');
+  const pen = () => row(t.pen, fmt(s.penVal, l), research.fit?.[key] || research.st ? fmt(base.penVal, l) : undefined, 'pen', 'penVal');
   // the workshop (fits.js): the modules by name, and what no main number shows
   const fitCode = research.fit?.[key], fitRows = fitCode ? row(l === 'de' ? 'Werkstatt' : 'Workshop', Object.values(fitParts(key, fitCode)).map((id) => modName(id, l, key)).join(' · '), undefined, 'fit') + fitExtras(fitCode).map(([k, v]) => `<div class="ct-row" data-i="${k}"><span>${iconsOnly ? statTag(k, l, statName(k, l)) : statIcon(k) + esc(statName(k, l))}</span><b class="ct-up">${esc(v)}</b></div>`).join('') : '';
   const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
