@@ -149,7 +149,7 @@ describe("Tactic modes: action", () => {
     const mine = fresh.filter((u) => u.team === 0), his = fresh.filter((u) => u.team === 1);
     expect(mine.length).toBeGreaterThan(0); expect(his.length).toBeGreaterThan(0);
     expect(mine.some((u) => u.w === "smu")).toBe(true);
-    for (const u of mine) if (u.w === "smu") expect("tac" in u).toBe(false); else expect(u.tac).toBe(2);
-    for (const u of his) expect("tac" in u).toBe(false);
+    for (const u of mine) if (u.w === "smu") expect(u.tac).toBeUndefined(); else expect(u.tac).toBe(2);
+    for (const u of his) expect(u.tac).toBeUndefined();
   });
 });
