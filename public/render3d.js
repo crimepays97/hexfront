@@ -533,7 +533,7 @@ export function createRenderer(cv, opts) {
 
   /** A unit coming out of the fog: its meshes get their own see-through copies of their materials while a < 1, the shared ones again after. */
   const lodV = new THREE.Vector3();
-  const FARB = !/[?&]nofarbatch/.test(location.search), farBatch = createFarBatch(scene); // far stage in batches; ?nofarbatch switches it off (to compare)
+  const FARB = !/[?&]nofarbatch/.test(location.search), farBatch = createFarBatch(scene, { len: 40 * Q * WS, high: 18 * Q * WS }); // far stage in batches; ?nofarbatch switches it off (to compare)
   const VFAR = new Set(['kol', 'zar', 'shm', 'plz', 'btr', 'pkr', 'tgr', 'hmr', 'apc', 'lob', 'mas', 'mini', 'vol', 'bab', 'tec', 'nar', 'bsv', 'med', 'rad', 'spw']); // vehicles that get the far stage (crew away, running gear frozen)
   let LOD_VEH_PX = 60; // vehicles shorter than this on the screen (CSS pixels)
   const TF_NEAR = 64; // CSS pixels: a Terra Firma soldier smaller than this is drawn without pouch straps, laces and the like (model-tf.js)
@@ -583,7 +583,7 @@ export function createRenderer(cv, opts) {
     ground.renderOrder = drawn ? GROUND_ORDER : 0; // a drawn map paints its ground: sand, paint, then everything that lies on it
     if (mapG && (mapG.map !== drawn || mapG.sk !== sk)) { mapG.scene.leave(); mapG.scene.dispose(); mapG = null; }
     if (drawn && !mapG && !ost) { mapG = { map: drawn, sk, city, scene: null }; const shown = zoned ? { ...drawn, layers: { ...drawn.layers, water: {}, bridge: {} } } : drawn; mapG.scene = createMapScene(() => shown, { bare: true }); // (river and bridges of the large map: outpost-river.js)
-      mapG.scene.join({ ZG, relief: mapRelief }); if (look().map) repaint(); }
+      mapG.scene.join({ ZG, relief: mapRelief, scene }); if (look().map) repaint(); }
     if (cityG && key && cityKey && cityKey !== key && cityG.sk === sk && sameTown(cityKey, key)) { cityG.rebind(key); cityKey = key; } // the same town of another match (the menu backdrop -> the match): no rebuild, the houses stand again
     if (cityG && (cityKey !== key || cityG.sk !== sk)) { ZG.remove(cityG.root); cityG.dispose(); cityG = null; }
     if (!cityG && key) { cityG = buildCity(key); cityG.sk = sk; ZG.add(cityG.root); }
@@ -1570,7 +1570,7 @@ export function createRenderer(cv, opts) {
             const sm = e.skin ??= e.group.children.find((c) => c.isSkinnedMesh), k = sm?.geometry.userData.plain && (px < TF_NEAR && u.id !== st.sel && !(FL && FL.u === u) ? 'plain' : 'near');
             if (k && sm.geometry !== sm.geometry.userData[k]) sm.geometry = sm.geometry.userData[k];
           }
-          const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
+          e.px = px; const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_PX + 6 : px < LOD_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
           if (far !== !!e.lod) { e.lod = far; if (e.fm) unitFade(e, 1); } // a fading unit gets its see-through materials anew for the other body
         }
         if (VFAR.has(u.t) && !u.ghost) { // a vehicle that is small on the screen: no crew, running gear stands still (poseUnit); the selected one never
@@ -1579,7 +1579,7 @@ export function createRenderer(cv, opts) {
           const px = (40 * Q * WS * wy * (cv.height / renderer.getPixelRatio())) * camera.projectionMatrix.elements[5] / (2 * wd); // a vehicle is about 40 field units long
           lodV.set(mw[12], mw[13], mw[14]).project(camera);
           const far = u.id !== st.sel && !(st.marks && st.marks.has(u.id)) && !(FL && FL.u === u) && ((e.lod ? px < LOD_VEH_PX + 8 : px < LOD_VEH_PX) || Math.abs(lodV.x) > 1.2 || Math.abs(lodV.y) > 1.3);
-          e.lod = far;
+          e.lod = far; e.px = px;
         }
         poseUnit(e, u, t); if (u.w === 'erp') knock(e, u);
         if (e.eject) { e.eject = false; if ((st.fade ? st.fade.get(u) ?? 1 : 1) > 0.999) tankShells.eject(e, u); } // the empty case of a tank (tank-recoil.js); not out of the fog

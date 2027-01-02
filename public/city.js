@@ -168,16 +168,17 @@ function indexOf(city) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const c of city) { x0 = Math.min(x0, c.x - c.hw - NEAR); x1 = Math.max(x1, c.x + c.hw + NEAR); y0 = Math.min(y0, c.y - c.hh - NEAR); y1 = Math.max(y1, c.y + c.hh + NEAR); }
   const cols = Math.ceil((x1 - x0) / IC) + 1, rows = Math.ceil((y1 - y0) / IC) + 1;
-  const fill = (grow) => {
+  const fill = (grow, keep = null) => {
     const cells = Array.from({ length: cols * rows }, () => []);
     city.forEach((c, k) => {
+      if (keep && !keep(c)) return;
       const i1 = Math.floor((c.x + c.hw + grow - x0) / IC), j1 = Math.floor((c.y + c.hh + grow - y0) / IC);
       for (let i = Math.max(0, Math.floor((c.x - c.hw - grow - x0) / IC)); i <= i1; i++)
         for (let j = Math.max(0, Math.floor((c.y - c.hh - grow - y0) / IC)); j <= j1; j++) cells[i * rows + j].push(k); // in city order
     });
     return cells;
   };
-  ix = { n: city.length, x0, y0, x1, y1, cols, rows, line: fill(GROW), push: fill(NEAR), seen: new Int32Array(city.length), q: 0 };
+  ix = { n: city.length, x0, y0, x1, y1, cols, rows, line: fill(GROW), sight: fill(GROW, (c) => !c.low), push: fill(NEAR), seen: new Int32Array(city.length), q: 0 };
   indexes.set(city, ix);
   return ix;
 }
@@ -188,7 +189,7 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0, any = false) {
   const ix = indexOf(city), dx = bx - ax, dy = by - ay;
   if (pad > GROW) return firstPlain(city, ax, ay, bx, by, pad);
   if ((ax < ix.x0 && bx < ix.x0) || (ax > ix.x1 && bx > ix.x1) || (ay < ix.y0 && by < ix.y0) || (ay > ix.y1 && by > ix.y1)) return null;
-  const q = ++ix.q, seen = ix.seen, rows = ix.rows;
+  const q = ++ix.q, seen = ix.seen, rows = ix.rows, lines = pad ? ix.line : ix.sight; // a look or a shot (pad 0) is never stopped by what is low (enters): those are not even listed for it (V846; Citadel: 795 of 1110 are slopes and water)
   const col = (x) => Math.max(0, Math.min(ix.cols - 1, Math.floor((x - ix.x0) / IC)));
   const row = (y) => Math.max(0, Math.min(rows - 1, Math.floor((y - ix.y0) / IC)));
   const lo = Math.min(ax, bx), hi = Math.max(ax, bx), first = col(lo), last = col(hi), dir = dx < 0 ? -1 : 1;
@@ -202,7 +203,7 @@ export function cityFirst(city, ax, ay, bx, by, pad = 0, any = false) {
       out = ((dir > 0 ? v : u) - ax) / dx;
     }
     for (let j = row(Math.min(ya, yb) - 1), j1 = row(Math.max(ya, yb) + 1); j <= j1; j++) {
-      for (const k of ix.line[i * rows + j]) {
+      for (const k of lines[i * rows + j]) {
         if (seen[k] === q) continue;
         seen[k] = q;
         const t = enters(city[k], ax, ay, bx, by, dx, dy, pad);
@@ -709,11 +710,13 @@ export function cityTo(b, u, cls, x, y) {
 // every man in the town runs on, stops for a moment at a house corner to look round and clear it, and runs on: at irregular intervals (2.5 to 9.5 s)
 // and for different lengths (0.7 to 3 s, now and then 4 s), each in his own rhythm, so the groups mix up on their way through
 const hash = (a, c) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(c + 7, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
-const nearCorner = (city, u, d) => { for (const c of city) { if (c.dead || c.low || Math.abs(u.x - c.x) > c.hw + d + 8 || Math.abs(u.y - c.y) > c.hh + d + 8) continue; for (const [x, y] of corners(c)) if (Math.hypot(u.x - x, u.y - y) < d) return true; } return false; };
+/** The houses a place can be nearer to than 320 (NEAR), from the lookup grid: the same answer as the loop over all of them (V846: Citadel has 1110 entries, every man asked all of them). */
+const housesBy = (city, u) => { if (!city.length) return NONE; const ix = indexOf(city), i = Math.floor((u.x - ix.x0) / IC), j = Math.floor((u.y - ix.y0) / IC); return i < 0 || j < 0 || i >= ix.cols || j >= ix.rows ? NONE : ix.push[i * ix.rows + j]; }, NONE = [];
+const nearCorner = (city, u, d) => { for (const k of housesBy(city, u)) { const c = city[k]; if (c.dead || c.low || Math.abs(u.x - c.x) > c.hw + d + 8 || Math.abs(u.y - c.y) > c.hh + d + 8) continue; for (const [x, y] of corners(c)) if (Math.hypot(u.x - x, u.y - y) < d) return true; } return false; };
 /** A map of the editor: its town is the whole strip between the first and the last house, with dunes and meadows in it. Out there nobody stops to look round (Bene 01.01.2027:
  *  it looked as if small bumps of the ground held the men up), only with a house this near (5 m, chosen by the AI). */
 const LOOK_NEAR = 170;
-const nearHouse = (city, u, d) => { for (const c of city) if (!c.dead && !c.low && Math.abs(u.x - c.x) < c.hw + d && Math.abs(u.y - c.y) < c.hh + d) return true; return false; };
+const nearHouse = (city, u, d) => { for (const k of housesBy(city, u)) { const c = city[k]; if (!c.dead && !c.low && Math.abs(u.x - c.x) < c.hw + d && Math.abs(u.y - c.y) < c.hh + d) return true; } return false; };
 /** While the man looks round (u.pz = { until, t0, dur, a0, keys, snap, creep }, sim.js `lookRound` turns his body through the glances) he creeps on at 3 to 12 % of
  *  the pace (the Hoodlum 10 to 30 %), never quite still, else CITY_PACE. Squad rhythm: men with the same id>>2 share a cycle of 5.5 s (Hoodlum 3.8 s) and the even and odd
  *  half stop one after the other, so one half moves while the other covers (bounding overwatch); not every man stops in every cycle, and where in the window and for
