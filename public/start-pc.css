@@ -31,14 +31,14 @@ body:has(#start.st-pc){--mb-h:16px!important}
 #start #stLst .cl-new[hidden]{display:none}
 #start #stLst .mb-w{display:flex}
 #start #stLst .mb-note{left:calc(100% + 12px);right:auto;top:auto;bottom:0;width:min(440px,40vw);background:var(--sp-plate);border:1px solid var(--sp-edge);border-radius:3px;color:var(--sp-ink)}
-/* the bar is gone: account top right */
-#start.st-pc .mb{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;left:auto;top:16px;right:16px;width:176px;padding:0;z-index:20}
+/* the bar is gone: account top right, only the picture; the music stands left of it (Bene 02.01.2027) */
+#start.st-pc .mb{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;left:auto;top:16px;right:16px;width:56px;padding:0;z-index:20}
 #start.st-pc .mb::before,#start.st-pc .mb::after,#start.st-pc .mb-nav{display:none}
-#start.st-pc .mb-aw{width:176px;margin:0}
-#start.st-pc .mb .mb-acc{height:44px;min-height:0;box-sizing:border-box;justify-content:center;gap:16px;padding:0 12px;background:var(--sp-plate);border:1px solid var(--sp-edge);border-radius:3px;color:var(--sp-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35)}
+#start.st-pc .mb-aw{width:56px;margin:0}
+#start.st-pc .mb .mb-acc{height:56px;min-height:0;box-sizing:border-box;justify-content:center;gap:0;padding:0;background:var(--sp-plate);border:1px solid var(--sp-edge);border-radius:3px;color:var(--sp-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35)}
 #start.st-pc .mb .mb-acc:hover,#start.st-pc .mb .mb-acc[aria-expanded="true"]{background:linear-gradient(rgba(245,154,18,.16),rgba(245,154,18,.16)),var(--sp-plate)}
 #start.st-pc :is(.mb-av,.mb-av>span){clip-path:none;border-radius:3px}
-#start.st-pc .mb-av{background:var(--sp-olive);padding:1px}
+#start.st-pc .mb-av{background:var(--sp-olive);padding:1px;width:48px;height:48px;font-size:22px}
 #start.st-pc .mb-av>span{background:var(--sp-olive);color:var(--sp-on-olive)}
 #start.st-pc .mb .mb-drop{left:auto;right:0;top:calc(100% + 6px);width:290px;background:var(--sp-plate);border:1px solid var(--sp-edge);border-radius:3px;color:var(--sp-ink)}
 #start.st-pc .mb .mb-drop[hidden],#start.st-pc #stLst .mb-drop[hidden]{display:none}
@@ -48,10 +48,10 @@ body:has(#start.st-pc){--mb-h:16px!important}
 #start.st-pc .mb-foot{z-index:20;padding:0;background:none}
 #start.st-pc .mb-foot :is(.mb-fr){display:none}
 #start.st-pc .mb-ver{position:fixed;left:56px;bottom:18px;color:var(--sp-title);opacity:.75;font-size:14px;text-shadow:0 1px 3px #000}
-/* music and sound below the account */
-html:root body:has(#start.st-pc) #tools{top:68px!important;right:16px!important;left:auto;display:flex;gap:0;padding:0}
+/* music and sound left of the account */
+html:root body:has(#start.st-pc) #tools{top:16px!important;right:80px!important;left:auto;display:flex;gap:0;padding:0}
 html:root body:has(#start.st-pc) #tools .st-radio{display:contents}
-html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn){pointer-events:auto;display:grid;place-items:center;width:44px;min-width:0;height:38px;margin:0;padding:0;background:linear-gradient(180deg,#2d2f30,#212223);color:#ecebe4;border:1px solid #55585a;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35);opacity:1;filter:none}
+html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn){pointer-events:auto;display:grid;place-items:center;width:44px;min-width:0;height:56px;margin:0;padding:0;background:linear-gradient(180deg,#2d2f30,#212223);color:#ecebe4;border:1px solid #55585a;border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 3px rgba(0,0,0,.35);opacity:1;filter:none}
 html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn) :is(svg,.ui-i){width:18px;height:18px;color:#ecebe4;opacity:1;filter:none}
 html:root[data-skin] body:has(#start.st-pc) #tools :is(.st-radio>button,#sn):hover{background:#3a3024}
 /* the radio buttons belong to the start screen only */
