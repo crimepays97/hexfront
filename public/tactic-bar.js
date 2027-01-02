@@ -121,6 +121,25 @@ export function createTacBar({ lang = 'de', onPick }) {
   tip.id = 'tmTip'; tip.hidden = true;
   document.body.append(el, tip);
   let sig = '', L = lang === 'de' ? 'de' : 'en', pos = '', hov = null, last = null;
+  // New Classic: a flat row over the middle of the units menu; the player pushes it to the left or right (Bene 02.01.2027), kept per browser.
+  let off = +(globalThis.localStorage?.getItem('wf_tmx') ?? 0) || 0, drag = null;
+  const place = () => {
+    const menu = (document.getElementById('hotbar') || document.getElementById('bars'))?.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (!r.width || !el.offsetWidth) return;
+    const zoom = r.width / el.offsetWidth, mid = menu?.width ? menu.left + menu.width / 2 : innerWidth / 2;
+    const left = Math.max(6, Math.min(innerWidth - r.width - 6, mid - r.width / 2 + off));
+    if (Math.abs(left - r.left) > 0.5) el.style.setProperty('left', Math.round(left / zoom) + 'px', 'important');
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button || !document.body.classList.contains('laycl') || e.target.closest('[data-tm]')) return;
+    drag = { x: e.clientX - el.getBoundingClientRect().left }; el.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const menu = (document.getElementById('hotbar') || document.getElementById('bars'))?.getBoundingClientRect(), w = el.getBoundingClientRect().width, mid = menu?.width ? menu.left + menu.width / 2 : innerWidth / 2;
+    off = Math.max(6, Math.min(innerWidth - w - 6, e.clientX - drag.x)) - (mid - w / 2); place();
+  });
+  for (const type of ['pointerup', 'pointercancel']) el.addEventListener(type, () => { if (!drag) return; drag = null; globalThis.localStorage?.setItem('wf_tmx', String(Math.round(off))); });
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (b && !b.classList.contains('tb-off')) onPick(+b.dataset.tm); });
   const showTip = (b) => {
     const m = +b.dataset.tm, st = el.dataset.kind;
@@ -153,6 +172,7 @@ export function createTacBar({ lang = 'de', onPick }) {
         }).join('') + '</div>';
       }
       el.hidden = false;
+      if (document.body.classList.contains('laycl')) { place(); return; }
       const r = (anchor || document.querySelector('#dropCard:not([hidden])') || document.getElementById('scorebox'))?.getBoundingClientRect();
       if (r) {
         const p = Math.round(r.left + r.width / 2) + '/' + Math.round(r.bottom);

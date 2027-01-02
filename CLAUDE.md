@@ -1655,7 +1655,7 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 
 ## Ein VIP je Fraktion (Bene 01.01.2027, neuer Classic, Prototyp)
 
-- Alle vier Fraktionen starten mit einem VIP, der genau wie der Kartellboss funktioniert und dieselben Boni bringt; die anderen Modi kennen nur den Kartellboss. Tabelle `public/vip.js` (Waffe, Wachen, Namen). **Ob ein Mann ein VIP ist, sagt nur `WEAPONS[u.w]?.boss`**, nie `u.w === "bos"`; Auto und Versteck tragen die Fraktion in `u.vf`.
+- Alle vier Fraktionen starten mit einem VIP, der genau wie der Kartellboss funktioniert und dieselben Boni bringt; die anderen Modi kennen nur den Kartellboss. Tabelle `public/vip.js` (Waffe, Wachen, Namen). **Ob ein Mann ein VIP ist, sagt nur `WEAPONS[u.w]?.boss`**, nie `u.w === "bos"`; Auto und Versteck tragen die Fraktion in `u.vfac`.
 - Der VIP von Terra Magnum ist der Präsident vom Wahlkampfplakat (Bene, Rolle `prs`): Anzug, silberne Tolle, grüne Krawatte. Das Menübild `aegis21` nimmt dasselbe Modell; wer ihn ändert, rendert es neu.
 - Modelle: Figuren `model-vip.js`, Verstecke `model-hideouts.js`, Autos `model-vip-cars.js` (Terra Magnum weißes Cabriolet von 1961 mit Flaggen, Krasny Panzer-SUV, Nunca Voltar das Schrägheck aus Vostokgorod; La Familia bleibt bei `model-suv.js`). Keine Marken und Abzeichen. Ansicht `/model-view.html?k=bsv:@aegis`, `k=bun:@aegis`. Test `test/vip-fraktionen.test.ts`.
 ## Menü-Diashow: Citadel-Reihe (Bene 02.01.2027)
@@ -1665,3 +1665,7 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - **17 Bilder aussortiert (Bene 02.01.2027, V838):** aegis7, aegis15, aegis16, aegis19, cartel4, cartel9, cartel12, cartel14, cartel15, krasny2, krasny3, krasny8, krasny10, krasny13, krasny17, freedom9, freedom14 sind aus der Diashow gestrichen (`GONE`, Dateien gelöscht), nicht wieder einbauen. Die Kachel des Classic in „Spielmodus wählen“ zeigt seitdem `aegis34` (von der KI gewählt, vorher `cartel4`).
 - **15 Scherzbilder nach berühmten Vorlagen (Bene 02.01.2027, V838):** krasny29 bis 33, aegis35 bis 37, freedom29 bis 31, cartel39 bis 42 (Zebrastreifen, Schiefer Turm, Börse, Luftschiff, Alpenpass, Absturz im Sperrgebiet, Mondlandung, Kuss, Schiff im Kanal, Stahlträger, Konferenz, Unterwasser-Geldschein, Schrei, Nachtschwärmer, Erschaffung); Szenen in `hero-defs20.js` und `hero-defs21.js`, zusammen 88 Bilder. Nur Anspielungen mit eigenen Figuren, Flaggen und eigener Stadt, keine echten Personen oder Marken. Wasser ist dort grün, weil `warm` Blau umfärbt. Aufbau von der KI.
 - **Café La Paloma auf Citadel (Bene 02.01.2027, V841):** Gebäude `paloma` neben dem großen Funkturm, Bonus `cafe` in `boons.js`: +500 $/s für den Halter, 20 s Einnahmezeit, zählt als Haus. Der Platz steht in `tools/map-citadel.mjs` (`PALOMA`, ganz am Ende eingefügt, damit kein anderes Stück der Karte sich ändert); `citadel.json` nie von Hand ändern, immer das Werkzeug laufen lassen. Blatt `docs/features/cafe-la-paloma.md`. Einnahmezeit, Wertung als Haus und Aussehen von der KI gewählt.
+
+## Strategie-Leiste im neuen Classic (Bene 02.01.2027; gilt vor „neutral grau“ bei V624)
+
+- Flach über dem Einheitenmenü, seitlich verschiebbar (`tactic-bar.js`, Platz in `wf_tmx`). Zeichen farbig, in Reihenfolge weiß, rot, grün, orange, blau, gelb, rosa auf dunkler Taste (Ende von `classic-bar.css`). Von der KI gewählt: Griff ist alles außer den Tasten.

@@ -459,9 +459,9 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 .vm{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
 .vm i{position:absolute;left:-17px;bottom:0;width:34px;height:46px;display:grid;place-items:center;font:normal 900 46px/46px Bahnschrift,"Arial Black",system-ui,sans-serif;color:#ffc933;-webkit-text-stroke:5px #17120a;paint-order:stroke fill;animation:vm-bob .7s ease-in-out infinite alternate}
 .vm-own i{color:#ff5240}
-.vm[data-kind=scan] i{bottom:26px}/* above the golden arrow */
-.vm .va{left:-9px;width:18px;height:20px;animation-duration:.45s}
-.va svg{width:18px;height:20px;overflow:visible;fill:#ffc933;stroke:#17120a;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke}
+.vm[data-kind=scan] i{bottom:46px}/* above the golden arrow */
+.vm .va{left:-18px;width:36px;height:40px;animation-duration:.45s}
+.va svg{width:36px;height:40px;overflow:visible;fill:#ffc933;stroke:#17120a;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke}
 @keyframes vm-bob{from{transform:translateY(-9px) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.vm i{animation:none}}
 #alerts#alerts .al-seen{border-color:#ff5240}

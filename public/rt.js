@@ -398,7 +398,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
 
 /** The Cartel boss is no card any more (Bene 21.12.2026): he stands in his hacienda from the start of the match in front of his parked SUV, his five Elite Sicarios round him,
  *  and waits for the player's order to a house (`bossmove`, houses.js). He is the only unit the player commands. Once dead he never comes back. Neither he nor his gang ever run out.
- *  In the new "Classic" every faction has such a VIP (vip.js): the same rules, another man, other guards; `vf` on his car (and on his hideout, enterBoss) only says whose look it has. */
+ *  In the new "Classic" every faction has such a VIP (vip.js): the same rules, another man, other guards; `vfac` on his car (and on his hideout, enterBoss) only says whose look it has. */
 function startBoss(b, team) {
   const st = estatePts(team, b.w, b.ch, b.duo, homeMid(b, team), b.factions[team])[0], vip = vipOf(b.factions[team]), side = sideOf(team), fwd = side === 0 ? 1 : -1;
   const car = simUnit(b, { id: b.nid++, t: "bsv", ...mark(b, team), x: st.x, y: st.y, a: side === 0 ? 0 : Math.PI }, 0);

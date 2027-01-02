@@ -481,3 +481,9 @@ html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup:hover{background:linear-gr
 html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup svg{fill:#231903 !important}
 html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup.hb-tpoor{filter:none;background:linear-gradient(180deg,#f6dc8e,#d9ad52) !important}
 html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup.hb-tpoor small{color:#9c1206 !important}
+
+/* The strategies as a flat row over the units menu (Bene 02.01.2027); where it stands from left to right is the player's (tactic-bar.js). */
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar{display:flex;flex-direction:row;align-items:center;width:max-content !important;height:auto !important;bottom:calc(159px * var(--cu-r,1)) !important;padding:6px 10px 6px 6px !important;gap:8px;border-radius:16px !important;cursor:ew-resize;touch-action:none;user-select:none}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar[hidden]{display:none !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar .tb-head{width:auto !important;min-width:0;height:30px;min-height:30px;margin:0 !important;padding:0 10px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar .tb-btns{flex-direction:row;width:auto !important;gap:6px !important}
