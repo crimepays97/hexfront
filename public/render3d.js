@@ -220,6 +220,7 @@ function hardShadows() {
 export function createRenderer(cv, opts) {
   sizeField(); // the width may have been set since this file was loaded (two against two)
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = /[?&]debug\b/.test(location.search) && !/[?&]nolog\b/.test(location.search); // (02.01.2027) four questions to the graphics card for every new shader, each of which waits until it has done all its work: only for developers
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); }); // let the browser restore the context instead of leaving a dead canvas
   cv.addEventListener('webglcontextrestored', () => { leaving(); location.reload(); }); // the game's own reload: no question
@@ -1778,13 +1779,14 @@ export function createRenderer(cv, opts) {
       dress?.(false, list); renderer.setRenderTarget(rt); await new Promise((r) => setTimeout(r, 0));
     }
     for (const t0 = performance.now(); performance.now() - t0 < 12000 && [...progs].some((p) => !p.isReady());) await new Promise((r) => setTimeout(r, 30));
+    for (const p of progs) if (p.program && p.isReady()) { await new Promise((r) => requestAnimationFrame(r)); if (p.program) { p.getUniforms(); p.getAttributes(); } } // (02.01.2027) the first question for its inputs waits for the graphics card, too: one a picture, not all in the picture that shows the first of them
   }
   /** The real surfaces of buildings and ground (hq-tex.js) change the shader of every material that wears them: built before they are put on. */
   function warmSurfaces(mats, put) {
-    const pairs = [], was = new Map(); hqBases(basesG, true); // (the bases wear copies of their own)
-    scene.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && mats.has(m)) pairs.push([o, m]); });
-    hqBases(basesG, false);
-    return warm(pairs, (on, list) => { for (const { material: m } of list) put(m, on); });
+    const pairs = [], grounds = new Set(); hqBases(basesG, true); mapG?.scene.surfaces(true); // (the bases and the moving parts of a map wear copies of their own)
+    scene.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && (mats.has(m) || m.userData.hqTry)) { pairs.push([o, m]); if (m.userData.hqTry) grounds.add(m); } });
+    hqBases(basesG, false); mapG?.scene.surfaces(false);
+    return warm(pairs, (on, list) => { for (const { material: m } of list) if (grounds.has(m)) m.userData.hqTry(on); else put(m, on); });
   }
   function takenHouses(free) { return (cityG ?? mapG?.scene.town)?.owned(free) ?? []; }
   const drawModel = (k) => { if (simDark) simView.draw(k, vw, vh); else drawWhite(k); };

@@ -677,11 +677,16 @@ function explodeBomb(b, s, ev) {
   }
 }
 
+/** (speed, 02.01.2027) Every field a unit gets sooner or later stands in this literal from the start, without a value. Added one by one while it fights, they gave 218 units 96 different
+ *  shapes in the memory of the browser, and each `delete` made a slow dictionary of a unit: no read of a field in the whole rules could be made fast any more. One shape: 35 to 40 % less time a tick.
+ *  So: a new field of a unit goes into this list, it is taken back with `= undefined` (never `delete`), and the literal stays below 128 fields (from there on the browser makes a dictionary of it).
+ *  JSON, `?? `, `=== undefined` and the digest of a match do not see the difference. test/one-shape.test.ts */
 export function simUnit(b, r, cd) {
   const mh = (r.hpMax ?? (b.research?.[own(r)]?.spot && HP_ALT[r.w ?? r.t] || statsOf(r.t, r.w).hp)) * (b.fac?.[own(r)]?.hp ?? 1); // hpMax: a unit with fewer HP than its type (the recruits of Krasny Vektor)
   const u = {
     id: r.id, t: r.t, team: r.team, x: r.x, y: r.y, w: r.w, hp: mh * (r.hp ?? 1), mh, cd,
     ret: r.ret || 0, crew: r.crew ? r.crew.map((c) => ({ ...c })) : [], empty: !!r.empty, dead: false, home: false, flee: false,
+    card: undefined, gi: undefined, hid: undefined, vx: undefined, vy: undefined, tg: undefined, sk: undefined, hd: undefined, a: undefined, v: undefined, run: undefined, yaw: undefined, side: undefined, vfac: undefined, bid: undefined, left: undefined, wk: undefined, wait: undefined, esc: undefined, esi: undefined, born: undefined, sn: undefined, fa: undefined, ht: undefined, lh: undefined, dn: undefined, rc: undefined, cwt: undefined, pz: undefined, mv: undefined, wd: undefined, hg: undefined, mw: undefined, dt: undefined, ga: undefined, vo: undefined, vf: undefined, vw: undefined, hx: undefined, hy: undefined, hs: undefined, sv: undefined, deadAt: undefined, xpd: undefined, xp: undefined, xl: undefined, ax: undefined, ay: undefined, el: undefined, ta: undefined, al: undefined, lk: undefined, hgx: undefined, hgy: undefined, go: undefined, gv: undefined, wu: undefined, lt: undefined, spn: undefined, up: undefined, sal: undefined, loadT: undefined, load: undefined, sg: undefined, tac: undefined, tp: undefined, tc: undefined, ph: undefined, pu: undefined, pn: undefined, pw: undefined, at: undefined, cp: undefined, pk: undefined, cov: undefined, wbt: undefined, wbk: undefined, ic: undefined, cam: undefined, roof: undefined, gar: undefined, rz: undefined, lv: undefined, away: undefined, evac: undefined, bk: undefined, pat: undefined, hk: undefined, est: undefined, cons: undefined, nc: undefined, rf: undefined, hat: undefined, eg: undefined, wg: undefined, ft: undefined, loan: undefined,
   };
   if (r.own !== undefined) u.own = r.own; // two against two: the player it belongs to (estate.js)
   return u;
@@ -955,7 +960,7 @@ function tunnelStep(b, ev) {
       if (u.team !== e.team || u.t !== "sol" || u.w === "gur" || u.dead || u.home || u.hp <= 0 || u.flee || u.gar !== undefined || u.cov !== undefined || u.tac >= TAC.GUARD || take.has(u)) continue;
       const dx = u.x - e.x, dy = u.y - e.y, d2 = dx * dx + dy * dy;
       if (!done) {
-        if (u.w === "grb" && d2 <= TUN.touch * TUN.touch) { take.add(u); delete e.ghost; /* the digger is in: the entrance now counts as built */ under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
+        if (u.w === "grb" && d2 <= TUN.touch * TUN.touch) { take.add(u); e.ghost = undefined; /* the digger is in: the entrance now counts as built */ under.push({ u, tun: e.id, mode: "dig", ox: u.x, oy: u.y }); ev.push({ k: "tunIn", x: u.x, y: u.y, team: u.team }); }
       } else if (d2 <= TUN.touch * TUN.touch && !u.tg && (e.ex - e.x) * dir >= TUN.ahead) {
         take.add(u);
         const d = statsFor(b, u);
@@ -1047,7 +1052,7 @@ function bikeWay(b, u, want, sp, reach = 1e9) {
     for (const f of foes) { const dx = f.x - u.x, dy = f.y - u.y, along = dx * cx + dy * cy; if (along > -20 && along < L + 60 && Math.abs(dy * cx - dx * cy) < hbOf(f) + 90 + half) ok = false; }
     return ok && !(b.city && cityBlocked(b.city, u.x, u.y, u.x + cx * L, ey, hbOf(u) - 2)); // (less than his body: pressed against a wall he still finds the ways along it)
   };
-  if (free(want)) { delete u.av; return want; }
+  if (free(want)) { u.av = undefined; return want; }
   const side = u.av || (u.id % 2 ? 1 : -1);
   for (const off of BIKE_SWERVE) for (const k of [side, -side]) if (free(want + k * off)) { u.av = k; return want + k * off; }
   u.av = side;
@@ -1272,6 +1277,7 @@ function target(b, u, only) { // only: is this one a target for it, too, that it
   let best = null;
   let bd = 1e18;
   const look = (e) => {
+    if (dist2(e) > bd) return; // (speed) what follows only ever adds to the distance: it cannot be the nearest any more
     if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || e.safe || UNITS[e.t].wire || e.ib) return; // safe: on a house in "Tauziehen"
     if ((e.away || e.est !== undefined) && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
     const bare = bareWall(e);
@@ -1590,7 +1596,7 @@ function bail(b, u, ev) {
   });
   u.crew = [];
   u.empty = true;
-  delete u.evac;
+  u.evac = undefined;
 }
 
 function walkHome(u, speed, dt, ev) {
@@ -1794,7 +1800,7 @@ export function stepBattle(b, ev) {
     if (u.t === "bik" && tm !== 5 && b.rt && !stuck && (e || u.bk) && bikeCharge(b, u, e, d, dt, ev)) continue; // the machete charge: its own way of closing in
     if ((u.t === "nar" || d.runs) && tm !== 1 && tm !== 5 && b.rt && !stuck && (e || u.nrn) && narRun(b, u, e, d, dt, ev)) continue; // the Narco pickup: attack runs past the enemy, the crew firing as it goes
     if (u.t === "bmb" && b.rt && (stuck || bomberStep(b, u, e || bomberHunt(b, u), d, dt, ev, fast))) continue; // the bombing run: its own way of closing in
-    if (u.bsp && !e && !u.bk) delete u.bsp; // no enemy in sight: the next charge winds up from the marching speed again
+    if (u.bsp && !e && !u.bk) u.bsp = undefined; // no enemy in sight: the next charge winds up from the marching speed again
     const slides = u.t === "tec" && (!tm ? drive(u, e, e ? len(e.x - u.x, e.y - u.y) : 0, stuck, d, fast, dt) : (drive(u, null, 0, stuck, d, fast, dt), false)); // with a tactic mode the technical does not drift (it only keeps its speed `v` and the run-up up to date); its gun is aimed by the mode code
     // real-time match: aircraft cannot take the base; at the line in front of it they patrol until an enemy is in range
     if (b.rt && d.noEnd) { // the biker, too, never crosses the last line: it patrols in front of it like the helicopter
@@ -1811,7 +1817,7 @@ export function stepBattle(b, ev) {
     // town: the tank shoots a house down when an enemy stands behind it that a comrade can see
     if (!e && tm !== 2 && tm !== 5 && (u.t === "kol" || (u.t === "zar" || u.t === "shm") || u.t === "plz" || u.t === "mas") && b.city?.length && b.rt && !stuck && houseShot(b, u, d, dt, ev)) continue;
     if (!e && (u.t === "mas" || u.t === "mini")) rest(u, dt);
-    if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga; }
+    if (d.pass && b.rt) { if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else u.ga = undefined; }
     let hold = false; // defence: an enemy in sight but out of range is waited for, not followed
     if (tm === 1 && b.rt && !d.bld) { const r = tacDefend(b, u, d, e, fast, townFast, stuck, dt); if (r === 1) continue; hold = r === 2; }
     if (tm === 5 && b.rt && !d.bld) { const r = goalStep(b, u, d, e, fast, townFast, stuck, dt); if (r === 1) continue; hold = r === 2; }
@@ -1822,7 +1828,7 @@ export function stepBattle(b, ev) {
       // real-time match: nobody in sight, so advance along the field towards the enemy base
       if (b.rt && !d.bld && !stuck) {
         const inR = tm === 2 && e && len(e.x - u.x, e.y - u.y) <= d.r, fs = inR ? d.s : fast, tf = inR ? d.s : townFast; // attack: with an enemy in range only the base speed, no marching bonus
-        const sk = u.hk !== undefined ? b.units.find((o) => o.id === u.hk && !o.dead && o.hp > 0) : null; if (u.hk !== undefined && !sk) delete u.hk; /* the hideout of the Cartel boss: go there until it is in range, then the normal fight takes it */
+        const sk = u.hk !== undefined ? b.units.find((o) => o.id === u.hk && !o.dead && o.hp > 0) : null; if (u.hk !== undefined && !sk) u.hk = undefined; /* the hideout of the Cartel boss: go there until it is in range, then the normal fight takes it */
         const hg = tunnelPull(b, u) ?? (sk ? (len(sk.x - u.x, sk.y - u.y) <= d.r * 0.85 ? { x: u.x, y: u.y, hold: true } : { x: sk.x, y: sk.y }) : null) ?? (u.est !== undefined ? estateGoal(b, u) : null) ?? (b.hz && !UNITS[u.t].air && !d.bike ? (u.t === "bsv" ? bossCarGoal(b, u) : d.extort ? extortGoal(b, u) : d.boss ? bossGoal(b, u) : u.esc !== undefined ? escortGoal(b, u) : null) ?? dropGoal(b, u) ?? houseGoal(b, u) ?? postGoal(b, u) : null); // a house this side does not hold yet: walk there and stay in its area until it is taken
         if (hg) {
           if (hg.hold) continue;
@@ -1939,11 +1945,11 @@ function scrapStep(b, u, d, fast, dt) {
  *  Returns true while the drift (or the fight after it) moves the truck, so the usual driving leaves it alone. */
 function drive(u, e, dist, stuck, d, fast, dt) {
   if (e) u.ga = datan2(e.y - u.y, e.x - u.x);
-  else delete u.ga;
+  else u.ga = undefined;
   // how near the enemy has to be: a truck at speed starts early, a drift goes on, one that has come to rest holds its ground
   const limit = u.sk ? d.r + (u.sk.t < u.sk.T ? DRIFT.reach : 0) : d.r + (driftWeight(u, fast) > 0.2 ? DRIFT.reach : 0);
   if (!e || stuck || dist > limit) {
-    delete u.sk;
+    u.sk = undefined;
     u.v = stuck ? 0 : Math.min(fast, (u.v ?? 0) + DRIFT.accel * dt); // drives on from the speed it still has
     u.run = stuck ? 0 : (u.run ?? 0) + u.v * dt; // the run-up: how far it has driven since it last stood or drifted
     if (u.yaw) u.yaw = Math.abs(u.yaw) < 0.02 ? 0 : u.yaw * (1 - 3 * dt); // and straightens up bit by bit
@@ -2067,7 +2073,7 @@ function bomberHome(b, u, d, dt, fast) {
   if (k.ph === "load") {
     k.t += dt;
     u.alt = 0;
-    if (k.t >= BMB.load) { u.bm = { ph: "up", t: 0 }; delete u.pad; } // the place is free again as soon as it rolls
+    if (k.t >= BMB.load) { u.bm = { ph: "up", t: 0 }; u.pad = undefined; } // the place is free again as soon as it rolls
     return true;
   }
   if (k.ph === "up") { // climbs out towards the field
@@ -2075,7 +2081,7 @@ function bomberHome(b, u, d, dt, fast) {
     const out = u.team === 0 ? 0 : PI, sp = Math.min(d.s, 60 + k.t * 140);
     u.alt = Math.min(1, k.t / 1.5);
     u.a = roll(u, dcos(out) * sp, dsin(out) * sp, dt, 3);
-    if (u.team === 0 ? u.x >= 120 : u.x <= b.w - 120) { u.bm = undefined; delete u.away; delete u.alt; }
+    if (u.team === 0 ? u.x >= 120 : u.x <= b.w - 120) { u.bm = undefined; u.away = undefined; u.alt = undefined; }
     return true;
   }
   const hold = airPlace(b, own(u), AIRFIELD.hold);
@@ -2190,7 +2196,7 @@ function salvoStep(b, u, d, dt, ev) {
       const x1 = s.x + dcos(an) * spread, y1 = s.y + dsin(an) * spread;
       (b.rockets ??= []).push({ x1, y1, t: 0, T: R.flight, dm: s.dm, splash: R.splash, team: u.team, src: u.id, bab: 1 });
       ev.push({ k: "rkt", x0, y0, x1, y1, z0: R.z, T: R.flight, team: u.team, src: u.id });
-      if (++s.n >= R.n) { u.sal = null; u.load = u.loadT = R.load; delete u.tg; } // empty: load, then look for the next target
+      if (++s.n >= R.n) { u.sal = null; u.load = u.loadT = R.load; u.tg = undefined; } // empty: load, then look for the next target
     }
     return true;
   }
@@ -2246,7 +2252,7 @@ function cruiseStep(b, u, d, dt, ev) {
       u.cd = d.cd;
       (b.rockets ??= []).push({ x1: e.x, y1: e.y, tg: e.id, t: 0, T, dm: d.d, splash: M.splash, inner: M.inner, edge: M.edge, all: 1, cruise: 1, team: u.team, src: u.id });
       ev.push({ k: "rkt", x0, y0, x1: e.x, y1: e.y, z0: M.z, z1: UNITS[e.t].air ? UNITS.vos.pods.z : 6, T, cruise: 1, team: u.team, src: u.id });
-      if (--u.ms <= 0) { u.load = u.loadT = M.load; delete u.tg; }
+      if (--u.ms <= 0) { u.load = u.loadT = M.load; u.tg = undefined; }
     }
     return true;
   }
@@ -2309,7 +2315,7 @@ function moveDrops(b, dt, ev) {
 function narRun(b, u, e, d, dt, ev) {
   u.hd ??= u.a ?? (u.team === 0 ? 0 : PI);
   let k = u.nrn, want = u.hd, sp = u.bsp ?? d.s + MARCH_ADD;
-  if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else delete u.ga;
+  if (e) u.ga = datan2(e.y - u.y, e.x - u.x); else u.ga = undefined;
   if (e) { const sd = len(e.x - u.x, e.y - u.y); if (sd <= d.r && u.cd <= 0) fire(b, u, e, sd, ev); } // the passenger shoots on the run
   if (k && k.ph === "out") {
     k.t += dt;
@@ -2545,7 +2551,7 @@ function fleeStep(b, u, d, dry, jam, dt) {
   if (u.er > 0) u.er = Math.max(0, u.er - dt / (d.scud ?? d.cruise).raise);
   const add = jam ? EMP.slow : 1, fast = (d.s + MARCH_ADD * add) * roadPace(b, u);
   if (u.v !== undefined) drive(u, null, 0, dry, d, fast, dt);
-  else if (d.pass && u.ga !== undefined) delete u.ga;
+  else if (d.pass && u.ga !== undefined) u.ga = undefined;
   if (!dry) homeStep(b, u, u.v ?? fast, Math.min(u.v ?? fast, d.s + townAdd(u) * add), dt);
 }
 

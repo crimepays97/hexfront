@@ -6,7 +6,7 @@ import { TUG_NEW } from "./tug-cards.js";
 import { createBattle, DT, EMP, EXT, BOSS, FORT_KINDS, FORT_LV, fuelOf, GUNSHIP, gunShells, NUKE, H, HB, REPAIRABLE, simUnit, stepBattle, strikeBombs, UNITS, WEAPONS, STRIKE } from "./sim.js";
 import { facMods } from "./factions.js";
 import { stratOk, tacAlt, tacFits, tacMode, tacOf, tacOk, TAC } from "./tactics.js";
-import { cityBox, cityFreeNear, makeCity } from "./city.js";
+import { cityBox, cityFreeNear, makeCity, oneShape } from "./city.js";
 import { HOUSE, goalOf, bossCarStep, bossGain, bossIn, bossMoveOk, extortPay, extortRate, houseStep, houseTarget, makeHouses, houseKnow, houseSecs, halfOf } from "./houses.js";
 import { bonusHouses, boonCash, boonOil, makePlaza, plazaStep } from "./plaza.js";
 import { mapCity, areaAt, coarse } from "./map-town.js";
@@ -317,6 +317,7 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
   const map = drawn && opts.map ? otherMap(opts.map) : null; // another map than the Classic's: an official one or one of the editor (only in the mode Classic)
   if (map) { b.mapId = map.id; b.w = map.w; if (map.pad) b.pad = map.pad; if (map.edge) b.edge = map.edge; }
   b.city = !opts.tug && (opts.city ?? RT.city) ? (map ? map.town() : drawn ? classicTown() : makeCity(b.w, fieldH(duo || opts.wide, b.alt), nestXOf(b.w), b.alt ? RT.altTown : 1)) : []; // the town in the middle of the field (docs/packages/stadt-haeuserkampf.md)
+  if (b.city.length) oneShape(b.city); // (speed, city.js)
   b.ch = map?.h ?? fieldH(duo || opts.wide, b.alt); // (`wide`: the show field behind the loading screen of a match for four)
   b.cityVer = 0;
   b.airLine = RT.zone + RT.airGap; // aircraft stay this far away from the enemy end
@@ -1009,7 +1010,7 @@ function smuggleStep(b, ev) {
   for (const u of b.units) {
     if (!WEAPONS[u.w]?.smug || u.dead || u.home) continue;
     const p = own(u), i = (dep[p] ??= depotOf(b, p)), dir = u.team === 0 ? 1 : -1;
-    if (i < 0 && !u.sh && !u.dl) { delete u.sm; continue; }
+    if (i < 0 && !u.sh && !u.dl) { u.sm = undefined; continue; }
     const line = u.team === 0 ? RT.smugLine : b.w - RT.smugLine;
     u.ly ??= Math.max(60, Math.min((b.ch ?? RT.h) - 60, u.y)); // the lane he loads in
     if (u.sh > 0 && i >= 0) {

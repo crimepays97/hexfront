@@ -200,7 +200,7 @@ export function extortGoal(b, u) {
   // which houses the racketeers of each side hold: counted once per tick for all racketeers (a pass over the units for every racketeer cost racketeers x units each tick, V535)
   const cl = xclaims(b), key = (k) => u.team * 10000 + k;
   const claimed = (k) => (cl.get(key(k)) || 0) - (u.xk === k ? 1 : 0) > 0;
-  const drop = () => { const q = key(u.xk); cl.set(q, (cl.get(q) || 1) - 1); delete u.xk; };
+  const drop = () => { const q = key(u.xk); cl.set(q, (cl.get(q) || 1) - 1); u.xk = undefined; };
   if (u.xk !== undefined && (h.own[u.xk] !== u.team || claimed(u.xk))) drop(); // lost the house, or another man was there first
   if (u.xk === undefined) {
     let best = -1, bc = 1e9;
@@ -291,7 +291,7 @@ function bossLeave(b, team, dies) {
   const sh = b.units.find((o) => o.id === ins.sid), u = ins.u;
   h.inside[team] = null; h.boss[team] = null;
   if (sh && !sh.dead) { if (dies) sh.hp = 0; else b.units = b.units.filter((o) => o !== sh); }
-  if (dies) { u.hp = 0; u.killer = sh?.killer; } else { u.bin = 0; delete u.bk; u.x += (team & 1) === 0 ? -50 : 50; }
+  if (dies) { u.hp = 0; u.killer = sh?.killer; } else { u.bin = 0; u.bk = undefined; u.x += (team & 1) === 0 ? -50 : 50; }
   b.units.push(u);
 }
 /** Can the boss of this team move out of his hideout to house k (Bene 19.12.2026)? He is inside, k is a house the side holds, and not the one he sits in. */
@@ -335,7 +335,7 @@ export function bossGoal(b, u) {
   const h = b.hz;
   if (!h || !h.ids.length || !taker(u)) return null;
   if (u.wait) return { x: u.x, y: u.y, hold: true }; // he stands in his hacienda until the player gives the order
-  if (u.bk !== undefined && h.own[u.bk] >= 0 && h.own[u.bk] !== u.team) { delete u.bk; u.bin = 0; } // lost to the enemy: look again (a free house stays his goal: he and his guards take it)
+  if (u.bk !== undefined && h.own[u.bk] >= 0 && h.own[u.bk] !== u.team) { u.bk = undefined; u.bin = 0; } // lost to the enemy: look again (a free house stays his goal: he and his guards take it)
   if (u.bk === undefined) {
     let best = -1, bc = 1e18;
     for (let k = 0; k < h.ids.length; k++) { if ((h.own[k] >= 0 && h.own[k] !== u.team) || recAt(b, k)) continue; const g = gapK(b, k, u.x, u.y) + (h.own[k] === u.team ? 0 : 2500); if (g < bc) { bc = g; best = k; } } // his own houses first, else the nearest free one (when the SUV was shot up before it got there)

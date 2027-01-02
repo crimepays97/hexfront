@@ -39,5 +39,6 @@ export function hqGround(m) {
   };
   m.onBeforeCompile = (sh, r) => { dress(sh, r); keepUniforms(m, sh); };
   m.customProgramCacheKey = () => key + (on ? 'hqg' : '');
+  m.userData.hqTry = (v) => { on = v; m.needsUpdate = true; }; // to build the shader before it is asked for (render3d.js warmSurfaces)
   return () => { soft.value = is2050() ? 0.4 : 1; const v = hqReady(); if (v !== on) { on = v; m.needsUpdate = true; } };
 }

@@ -378,6 +378,8 @@ export function createMapScene(getMap, { bare = false } = {}) { // bare: inside 
     get town() { return town; },
     /** A match on this map (render3d.js): attach once with { ZG }, then before each picture. st: { city, hz, hk, ME, dc, ctick, puff, dt, nukes }. */
     join(c) { ctx = c; c.ZG.add(root); dirty.add('land').add('items'); },
+    /** The real surfaces on everything of this map that has no world material, before match() asks for them (render3d.js warmSurfaces). */
+    surfaces(v) { for (const e of moving) hqBases(e.o, v); hqBases(G.road, v); },
     leave() { if (!ctx) return; peace(); ctx.ZG.remove(root); if (getRelief()) { setRelief(null); ctx.relief?.(); } ctx = null; },
     match(st, now) {
       const k = [current.own, current.enemy].join(); if (k !== look) { look = k; if (solids.size) { forgetSites(); dirty.add('items'); } }

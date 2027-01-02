@@ -156,6 +156,12 @@ export function cityBlocked(city, ax, ay, bx, by, pad = 0) {
 // them. The results are exactly those of the plain loop (test/city-index.test.ts), so both players' matches stay identical.
 const IC = 160, GROW = 64, NEAR = 320; // cell size; houses are listed with this margin for lines (pad <= GROW) and this one for pushing
 const indexes = new WeakMap();
+/** (speed, 02.01.2027) All entries of a town in one shape: made in different places (houses, wings, water, slopes) they had 17 shapes, and every look at a wall, the most frequent question of the
+ *  rules, had to search for its fields. The same values in the same places of the list; for a town just made, before anybody keeps one of its entries. */
+export function oneShape(city) {
+  for (let i = 0; i < city.length; i++) city[i] = Object.assign({ x: undefined, y: undefined, hw: undefined, hh: undefined, fl: undefined, roof: undefined, seed: undefined, style: undefined, mirror: undefined, stall: undefined, low: undefined, open: undefined, water: undefined, steep: undefined, cliff: undefined, mh: undefined, hp: undefined, dead: undefined, dieTick: undefined, rot: undefined, cs: undefined, sn: undefined, ow: undefined, oh: undefined, model: undefined, turn: undefined, w0: undefined, h0: undefined, top: undefined, comp: undefined, item: undefined, id: undefined, east: undefined, part: undefined, roofZ: undefined, boon: undefined, ost: undefined, wv: undefined }, city[i]);
+  return city;
+}
 function indexOf(city) {
   let ix = indexes.get(city);
   if (ix && ix.n === city.length) return ix;

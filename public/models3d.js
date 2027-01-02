@@ -7,7 +7,7 @@ import { FLAGS } from './flag-skin.js';
 import { flagRect } from './flag-design.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { unitSkin } from './unit-skin.js';
+import { unitSkin, skinned, skinless } from './unit-skin.js';
 import { UNITS, Q, ART_EL } from './sim.js';
 import { FH as H, FW as W, FEND, FBASE, FHOMES, homeEnd, homeY } from './field-view.js';
 import { RT, YARD, YARD_SCALE, WORKS, WORKS_DUO } from './rt.js';
@@ -1023,7 +1023,10 @@ export function skinify(root) {
 // sections: bakePart merges one section, assemble puts sections together (copying ready shapes, which is cheap). `drop` takes the merged
 // meshes out of the tree; the groups they stood in stay, the moving parts are placed by them.
 /** May this material share one drawing with others that differ from it in colour only? (the plain colours of mat()) */
-const plain = (m) => m.isMeshLambertMaterial && !m.vertexColors && !m.transparent && m.opacity === 1 && !m.map && !m.emissiveMap && !m.alphaTest && !m.flatShading && m.side === THREE.FrontSide && m.emissive.getHex() === 0 && !Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile');
+/** (02.01.2027) The step of unit-skin.js counts as plain: mat('vc') wears the very same one and reads the colour from the corner. Since V818 every colour of mat() has it, and asked only for "no hook
+ *  of its own" this let nothing through any more: a base fell apart into one drawing per colour again, unseen, because it looks the same. test/base-draws.test.ts */
+const unhooked = (m) => !Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || (skinned(m) && !m.userData.usSoft && (skinless(m) ?? THREE.Material.prototype.onBeforeCompile) === THREE.Material.prototype.onBeforeCompile);
+const plain = (m) => m.isMeshLambertMaterial && !m.vertexColors && !m.transparent && m.opacity === 1 && !m.map && !m.emissiveMap && !m.alphaTest && !m.flatShading && m.side === THREE.FrontSide && m.emissive.getHex() === 0 && unhooked(m);
 /** list: [material, geometry]. ONE geometry of them all, the colour of each material written to the corners of its parts: a section of a base is one
  *  drawing instead of one per colour (a base was 560 drawings, and as many again for its shadow). userData.runs: [first corner, corners, colour name] for hq-base.js. */
 function fuse(list) {
