@@ -111,6 +111,7 @@ export function mountPlaytest(ctx) {
     close();
     box = document.createElement('div'); box.className = `pt ${cls}`; box.innerHTML = html;
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'wheel', 'contextmenu']) box.addEventListener(t, (e) => e.stopPropagation());
+    box.addEventListener('hf-close', close); // another entry of the main menu was taken
     document.body.append(box);
     return box;
   }
@@ -183,7 +184,7 @@ ${ASK.map(([k, q]) => `<label class="pt-q"><span>${q}</span><input maxlength="60
 
   // ---------- keys: no key reaches the game while a window is open ----------
   addEventListener('keydown', (e) => {
-    if (e.key === 'F8' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (box) close(); else if (ctx().tick != null && !ctx().over) noteLineBox(); else book(); return; }
+    if (e.key === 'F8' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (box) close(); else if (ctx().tick != null && !ctx().over) noteLineBox(); else { const m = document.getElementById('ptMenu'); if (m) m.click(); else book(); } return; } // in the main menu as its entry, so that the open section closes
     if (!box) return;
     e.stopImmediatePropagation();
     if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Enter' && box.save && e.target.tagName === 'INPUT') { e.preventDefault(); box.save(); }
@@ -192,7 +193,7 @@ ${ASK.map(([k, q]) => `<label class="pt-q"><span>${q}</span><input maxlength="60
   // ---------- by itself: the match is logged, the sheet opens with the end window, the button in the main menu ----------
   setInterval(() => {
     const opt = document.querySelector('#start .mb-opt');
-    if (opt && !document.getElementById('ptMenu')) { const b = Object.assign(document.createElement('button'), { type: 'button', id: 'ptMenu', className: 'mb-f', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4h12v17H6zM9 2.500h6v3H9zM9 11l1.500 1.500L13 10M9 16.500h6"/></svg>Playtest' }); b.onclick = (e) => { e.stopPropagation(); book(); }; opt.after(b); }
+    if (opt && !document.getElementById('ptMenu')) { const b = Object.assign(document.createElement('button'), { type: 'button', id: 'ptMenu', className: 'mb-f', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4h12v17H6zM9 2.500h6v3H9zM9 11l1.500 1.500L13 10M9 16.500h6"/></svg>Playtest' }); b.dataset.pt = '1'; b.addEventListener('hf-open', book); opt.after(b); /* opened by the menu (start.js), after it has closed the other section */ }
     const c = ctx();
     if (!c.over || !c.match) return;
     if (!logged.has(c.match)) { logged.add(c.match); send({ kind: 'match', ctx: c }); }
