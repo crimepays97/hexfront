@@ -84,18 +84,20 @@ export function bonusAlert(a, lang) { const t = HT[lang === 'de' ? 'de' : 'en'],
 
 export const FREE = '#d8d0bf'; // the colour of a post nobody holds
 const R = 15.5, LEN = 2 * Math.PI * R; let root = null, mouse = null, spots = []; // mouse: where it is over the field, null over a panel
-/** Every frame. at(z): [x, y] on the screen or null; null instead of a list: hide all. */
-export function postMarks(posts, { at, colors, lang }) {
+/** Does this place bring money itself (`cash` in boons.js; oil does not count, Bene 02.01.2027)? Then its badge has a $ in the analysis view. */
+export const earns = (kind) => !!BOONS[kind]?.cash;
+/** Every frame. cash: show the $ (analysis view). at(z): [x, y] on the screen or null; null instead of a list: hide all. */
+export function postMarks(posts, { at, colors, lang, cash }) {
   if (!posts) { if (root) root.hidden = true; return; }
   if (!root) { root = document.createElement('div'); root.id = 'postmarks'; const hud = document.getElementById('hud'); if (hud?.parentNode === document.body) hud.before(root); else document.body.append(root); /* under the panels */ addEventListener('pointermove', (e) => { mouse = e.target?.tagName === 'CANVAS' || e.target?.id === 'hud' ? [e.clientX, e.clientY] : null; }); }
-  root.hidden = false;
+  root.hidden = false; root.classList.toggle('po-an', !!cash);
   // the place sits on a bare wrapper, the colours on the badge inside: moving an element that carries its own custom properties makes the browser work out its whole inside again, every frame while the table shakes
   while (root.children.length < posts.length) { const w = document.createElement('div'), e = document.createElement('div'); w.className = 'pow'; e.className = 'po'; e.setAttribute('role', 'img'); w.append(e); root.append(w); }
   const where = posts.map(at); // first every place is asked, then every badge is moved: asking between two moves makes the browser lay the page out again each time
   posts.forEach((z, i) => {
     const w = root.children[i], e = w.firstChild, p = where[i], m = badgeOf(z); if (w.hidden !== !p) w.hidden = !p; spots[i] = z.k === undefined ? p : null /* a house: the mouse is over the house itself */; if (!p) return;
     const tf = `translate(${Math.round(p[0])}px,${Math.round(p[1])}px) translate(-50%,-100%)`; if (w._tf !== tf) w.style.transform = w._tf = tf;
-    if (e.dataset.kind !== z.kind) { e.dataset.kind = z.kind; e.innerHTML = `${postIcon(z.kind)}<svg class="po-r" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R}" stroke-dasharray="${LEN}"/></svg>`; }
+    if (e.dataset.kind !== z.kind) { e.dataset.kind = z.kind; e.classList.toggle('po-cash', earns(z.kind)); e.innerHTML = `${postIcon(z.kind)}<svg class="po-r" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${R}" stroke-dasharray="${LEN}"/></svg>`; }
     const key = [m.owner, m.both, m.take?.side, m.take && Math.floor(m.take.part * 100), colors, lang].join(); if (e.dataset.k === key) return;
     e.dataset.k = key; e.classList.toggle('po-both', m.both); e.style.setProperty('--c', colors[m.owner] ?? FREE); e.style.setProperty('--t', m.take ? colors[m.take.side] : 'transparent'); e.setAttribute('aria-label', postName(z.kind, lang));
     e.lastChild.firstChild.style.strokeDashoffset = LEN * (1 - (m.take?.part ?? 0));
