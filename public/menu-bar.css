@@ -113,8 +113,6 @@ html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMe
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button.sel{color:#ffd98e;font-weight:700;background:rgba(227,190,110,.14);box-shadow:inset 3px 0 var(--tb-gold)}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button.sel:not(:focus-visible){outline:0}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button:hover{color:#1a1206;background:#d9a64e}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #colReset{min-height:36px;padding:0 16px;font:600 14px/1 var(--tb-font);color:var(--tb-ink);background:none;border:1px solid var(--tb-edge);box-shadow:none}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #colReset:hover{color:#1a1206;background:#d9a64e}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #help.panel{padding:16px 20px;font-size:15px;line-height:1.55}
 /* the music player: track on top, three buttons, two sliders */
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #radio{box-sizing:border-box;width:min(300px,calc(100vw - 16px));margin-top:0;padding:16px 20px 18px;gap:14px}

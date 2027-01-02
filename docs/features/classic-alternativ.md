@@ -60,7 +60,7 @@ Von der KI gewählt: Mindestbreite 504; Bezahlung erst beim Spawnen; Tunnelausga
 
 ## Krasny Vektor: Einkommen (Bene, 26.12.2026)
 
-Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 100 $ je Öl (sonst 500; bis 26.12.2026 250 $), Bohrturm Stufe 1 bis 7 für 50k / 60k / 100k / 180k / 320k / 500k / 600k (`RT.altOilCost`, Bene 26.12.2026; andere Fraktionen: Bau seit V733 100k statt 250k, Ausbau unverändert, `RT.altOilCost.all`; Satellitenstation 200k statt 500k, `RT.altBuildCost`; Bene 29.12.2026), Grundeinkommen 1.000 $/s (bis 28.12.2026 500), das trotz `noIncome` zählt. Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
+Nur im neuen Classic: Bohrturm Stufe 6 = 45 und Stufe 7 = 60 Öl/s (sonst 50 und 80), 100 $ je Öl (sonst 500; bis 26.12.2026 250 $), Bohrturm Stufe 1 bis 7 für 50k / 60k / 100k / 180k / 320k / 500k / 600k (`RT.altOilCost`, Bene 26.12.2026; andere Fraktionen: Bau seit V733 100k statt 250k, Ausbau unverändert, `RT.altOilCost.all`; Satellitenstation 200k statt 500k, `RT.altBuildCost`; Bene 29.12.2026), Grundeinkommen 1.000 $/s, das trotz `noIncome` zählt (seit V836 für jede Fraktion gleich, Bene 02.01.2027). Arbeiter bringen weiter nur Öl. Werte: `RT.altOilRate`, `RT.altOilSell`, `RT.altIncome`; Anzeigen lesen `oilRatesOf` und `oilSellOf`. Grund: Krasny verdiente nach 30 Minuten vier- bis neunmal so viel wie die anderen.
 
 ## Artillerie: Schaden der Ausbaustufen (Bene, 26.12.2026)
 

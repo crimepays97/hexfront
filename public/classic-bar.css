@@ -87,6 +87,7 @@ html:root body.cu.ui2.laycl #unitbox#unitbox.empty{background:var(--cu-plate) !i
 html:root body.cu #unitbox#unitbox .ub-main{display:contents}
 html:root body.cu #unitbox#unitbox .ub-head{grid-area:head;display:flex;align-items:center;height:26px;box-sizing:border-box;padding:0 9px !important;border:0 !important;border-radius:7px;background:var(--cu-head) !important;color:var(--cu-head-ink) !important;min-width:0}
 html:root body.cu #unitbox#unitbox .ub-name{flex:1;font-size:15px;line-height:19px;text-transform:none;letter-spacing:.02em;color:inherit;text-shadow:none}
+html:root body.cu #unitbox#unitbox .ub-note{flex:none;font-size:14px;line-height:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 html:root body.cu #unitbox#unitbox :is(.ub-x,.ub-ren){color:inherit}
 html:root body.cu #unitbox#unitbox .ub-view,html:root body.cu #unitbox#unitbox.card .ub-view{grid-area:view;width:112px !important;height:167px !important;border:0 !important;border-radius:8px;overflow:hidden;background:radial-gradient(120% 90% at 50% 70%,#fffef9,#e9dfc2) !important}
 html:root body.cu.cu-night #unitbox#unitbox .ub-view{background:radial-gradient(120% 70% at 50% 8%,#c6c6c6,#999 70%,#7d7d7d) !important}

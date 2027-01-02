@@ -57,16 +57,16 @@ function cardView(info) {
   showModel(info.model, info.site ? (d.querySelector('.ct-row') ? 'site' : 'full') : true);
   if (!info.model) parts.model.style.backgroundImage = `url(${info.img ?? sceneUrl(info.card, info.faction)})`;
 }
-/** A sheet of numbers over the whole window (money-info.js): as large as the rows fit. It changes several times a second, so the size is only looked for when a row comes or goes. */
+/** A sheet of numbers over the whole window (money-info.js): as large as the rows fit (info.min: never smaller, the window grows instead). It changes several times a second, so the size is only looked for when a row comes or goes. */
 let sheetRows = '';
 function sheetView(info) {
-  fill(parts.head, `<div class="ub-name">${esc(info.title)}</div>`);
+  fill(parts.head, `<div class="ub-name">${esc(info.title)}</div>${info.note ? `<b class="ub-note">${esc(info.note)}</b>` : ''}`);
   for (const k of ['time', 'boosts', 'actions']) fill(parts[k], '');
   fill(parts.stats, `<div class="ub-col"${sheetRows ? ` style="font-size:${sheetRows.split('|')[1]}px"` : ''}>${whole(info.sheet)}</div>`);
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
   tall(room.sheet);
-  const c = parts.stats.firstChild, key = () => `${info.card === 'sit' ? info.title : ''}${c.children.length}/${c.clientHeight}`, n = key();
-  if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { tall(0); let px = 21; for (; px > 10.5; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } grow('sheet', c.scrollHeight - c.clientHeight); sheetRows = `${key()}|${px}`; }
+  const c = parts.stats.firstChild, key = () => `${info.card === 'sit' ? info.title : info.min ?? ''}${c.children.length}/${c.clientHeight}`, n = key();
+  if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { tall(0); let px = 21; for (; px > (info.min ?? 10.5); px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } grow('sheet', c.scrollHeight - c.clientHeight); sheetRows = `${key()}|${px}`; }
   showModel(null);
 }
 /** A menu inside the window (new Classic, Bene 27.12.2026): the upgrades of a house and the buildings of the yard. info.menu: which one, info.act(event): a click on something with data-act, info.morph(el, html): changes only what differs. */

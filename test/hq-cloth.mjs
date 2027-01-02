@@ -13,7 +13,7 @@ page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + 
 await page.goto(`${BASE}/world-view.html?n=0&flags=1&hq=1&x=5600&y=2300&zoom=11&tilt=0.5`);
 await page.waitForFunction(() => window.__ready, null, { timeout: 90000 });
 await page.waitForTimeout(2500); await page.screenshot({ path: `${dir}/cloth-1.png` });
-const set = (own, enemy) => page.evaluate(async ([own, enemy]) => { const c = await import("/colors.js"); c.setColor("own", own, false); c.setColor("enemy", enemy, false); }, [own, enemy]);
+const set = (own, enemy) => page.evaluate(async ([own, enemy]) => { const c = await import("/colors.js"); c.setColor("own", own, null, false); c.setFoeColor(enemy); }, [own, enemy]);
 await set("#22aa44", "#e0a020"); await page.waitForTimeout(1500); await page.screenshot({ path: `${dir}/cloth-2.png` });
 await set("#b030c0", "#20b8c8"); await page.waitForTimeout(1500); await page.screenshot({ path: `${dir}/cloth-3.png` });
 console.log(errors.length ? "errors\n" + errors.join("\n") : "errors none");
