@@ -93,6 +93,8 @@ export function postMarks(posts, { at, colors, lang, cash }) {
   root.hidden = false; root.classList.toggle('po-an', !!cash);
   // the place sits on a bare wrapper, the colours on the badge inside: moving an element that carries its own custom properties makes the browser work out its whole inside again, every frame while the table shakes
   while (root.children.length < posts.length) { const w = document.createElement('div'), e = document.createElement('div'); w.className = 'pow'; e.className = 'po'; e.setAttribute('role', 'img'); w.append(e); root.append(w); }
+  for (let i = posts.length; i < root.children.length; i++) root.children[i].hidden = true; // a house that fell or another map: a badge too many would stay where it last was on the screen
+  spots.length = posts.length;
   const where = posts.map(at); // first every place is asked, then every badge is moved: asking between two moves makes the browser lay the page out again each time
   posts.forEach((z, i) => {
     const w = root.children[i], e = w.firstChild, p = where[i], m = badgeOf(z); if (w.hidden !== !p) w.hidden = !p; spots[i] = z.k === undefined ? p : null /* a house: the mouse is over the house itself */; if (!p) return;

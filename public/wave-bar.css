@@ -49,3 +49,12 @@
 @media (min-width:821px){
   #wavebar .wv{width:46px;height:52px}
 }
+
+/* the VIP of the player, fixed above the waves, gold (Bene 02.01.2027) */
+#wavebar .wv.wv-vip{flex:none;justify-content:center;gap:2px;padding:0;color:#2a1c00;background:linear-gradient(180deg,#ffe08a,#c9921f);border:1px solid #ffeab0;box-shadow:0 0 8px rgba(255,200,80,.45)}
+#wavebar .wv.wv-vip:hover{color:#160e00;background:linear-gradient(180deg,#fff0b8,#e0a82c);border-color:#fff}
+#wavebar .wv-vip svg{width:26px;height:26px}
+#wavebar .wv-vip b{font-size:12px;line-height:12px;letter-spacing:.08em}
+#wavebar .wv.wv-wait{animation:wv-vip 1.4s ease-in-out infinite}
+@keyframes wv-vip{50%{box-shadow:0 0 15px rgba(255,214,110,.95)}}
+@media (prefers-reduced-motion:reduce){#wavebar .wv.wv-wait{animation:none}}

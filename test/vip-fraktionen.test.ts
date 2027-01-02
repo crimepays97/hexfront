@@ -19,13 +19,13 @@ describe("the VIP of every faction", () => {
       const b = createRt(3, { probe: true, alt: true, factions: t ? ["cartel", fac] : [fac, "cartel"] });
       b.units = b.units.filter((u) => u.t !== "mgx" && u.team === t);
       const boss = bossOf(b, t), car = carOf(b, t), guards = () => b.units.filter((u) => u.esc === boss.id);
-      expect(boss.w).toBe(VIP[fac].w); expect(boss.wait).toBe(1); expect(guards().map((u) => u.w)).toEqual(Array(5).fill(VIP[fac].guard)); expect(car.vf).toBe(fac === "cartel" ? undefined : fac);
+      expect(boss.w).toBe(VIP[fac].w); expect(boss.wait).toBe(1); expect(guards().map((u) => u.w)).toEqual(Array(5).fill(VIP[fac].guard)); expect(car.vfac).toBe(fac === "cartel" ? undefined : fac);
       const k = b.hz.bb.map((q, i) => [t ? b.w - q[1] : q[0], i]).sort((a, c) => a[0] - c[0])[10][1]; b.hz.own[k] = t;
       for (let i = 0; i < 60; i++) rtStep(b);
       expect(rtApply(b, t, { type: "bossmove", k })).toBeNull();
       for (let i = 0; i < 60 * 120 && !bossIn(b, t); i++) { rtStep(b); b.hz.own[k] = t; }
       expect(bossIn(b, t), fac).toBe(true); expect(guards().length).toBe(5);
-      const hide = b.units.find((u) => u.t === "bun"); expect(hide.hp).toBe(2000); expect(hide.vf).toBe(fac === "cartel" ? undefined : fac);
+      const hide = b.units.find((u) => u.t === "bun"); expect(hide.hp).toBe(2000); expect(hide.vfac).toBe(fac === "cartel" ? undefined : fac);
     }
   }, 60_000);
   it("the other modes keep the Cartel boss alone", () => {

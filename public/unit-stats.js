@@ -55,7 +55,7 @@ function cardView(info) {
   if (!fresh) tall(room.card);
   else { tall(0); const c = parts.stats.firstChild; for (let px = 18; px > 10; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth) break; } grow('card', c.scrollHeight - c.clientHeight); }
   showModel(info.model, info.site ? (d.querySelector('.ct-row') ? 'site' : 'full') : true);
-  if (!info.model) parts.model.style.backgroundImage = `url(${info.img ?? sceneUrl(info.card, info.faction)})`;
+  if (!info.model) parts.model.style.backgroundImage = `url(${info.img ?? sceneUrl(info.card === 'gun' ? 'mor' : info.card /* the base artillery is a howitzer */, info.faction)})`;
 }
 /** A sheet of numbers over the whole window (money-info.js): as large as the rows fit (info.min: never smaller, the window grows instead). It changes several times a second, so the size is only looked for when a row comes or goes. */
 let sheetRows = '';
@@ -66,7 +66,7 @@ function sheetView(info) {
   if (box.hidden !== false || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
   tall(room.sheet);
   const c = parts.stats.firstChild, key = () => `${info.card === 'sit' ? info.title : info.min ?? ''}${c.children.length}/${c.clientHeight}`, n = key();
-  if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { tall(0); let px = 21; for (; px > (info.min ?? 10.5); px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } grow('sheet', c.scrollHeight - c.clientHeight); sheetRows = `${key()}|${px}`; }
+  if (sheetRows.split('|')[0] !== n || c.scrollHeight > c.clientHeight) { tall(0); let px = 21; for (; px > (info.min ?? (info.card === 'sit' ? 15.5 : 10.5)) /* a situation card is read in the middle of a match: rather a higher window than small letters (Bene 02.01.2027) */; px -= 0.5) { c.style.fontSize = px + 'px'; if (c.scrollHeight <= c.clientHeight && c.scrollWidth <= c.clientWidth && ![...c.querySelectorAll('.ct-row>span')].some((e) => e.scrollWidth > e.clientWidth)) break; } grow('sheet', c.scrollHeight - c.clientHeight); sheetRows = `${key()}|${px}`; }
   showModel(null);
 }
 /** A menu inside the window (new Classic, Bene 27.12.2026): the upgrades of a house and the buildings of the yard. info.menu: which one, info.act(event): a click on something with data-act, info.morph(el, html): changes only what differs. */
@@ -159,7 +159,7 @@ export function unitStats(info, razeFn, followFn, spawnFn, upFn, bossFn, leaveFn
   fill(parts.stats, `<div class="ub-rows"><div><span>${statTag('hp', L, t.hp)}</span><b data-k="hp">${num(Math.min(Math.ceil(Math.max(0, info.hp) - 1e-6), Math.round(info.mh)))} / ${num(info.mh)}</b></div><div><span>${statTag('armor', L, t.armor)}</span><b data-k="armor">${num(info.armor || 0)}</b></div><div><span>${statTag('pen', L, t.pen)}</span><b data-k="pen">${num(info.pen || 0)}</b></div><div><span>${statTag('range', L, t.range)}</span><b data-k="range">${info.min ? `${metres(info.min, L, true)}–` : ''}${metres(info.range, L)}</b></div><div><span>${statTag('dmg', L, t.dmg)}</span><b data-k="dmg">${num(info.dmg)}</b></div><div><span>${statTag('kills', L, t.kills)}</span><b data-k="kills">${num(info.kills)}</b></div></div>` +
     (info.shards ? `<div class="ub-rows"><div><span>${info.owed ? t.owed : t.shards}</span><b data-k="shards">${info.shards} · ${num(info.shards * (info.shardValue || 10000))} $</b></div></div>` : ''));
   fill(parts.boosts, info.boosts ? `<h4>${t.boosts}</h4>` + (info.boosts.length ? `<ul>${info.boosts.map((b) => `<li class="ub-b-${b.kind}${b.left !== undefined ? ' run' : ''}"><b>${esc(b.name)}${b.left !== undefined ? `<i>${t.runs} ${b.left} s</i>` : ''}</b>${b.lines.map((x) => `<span>${esc(x)}</span>`).join('')}</li>`).join('')}</ul>` : `<p>${t.none}</p>`) : '');
-  fill(parts.actions, (info.boss ? `<button type="button" class="ub-follow ub-up" data-boss="1"><span>${t.boss}</span></button>` : '') +
+  fill(parts.actions, (info.boss ? `<button type="button" class="ub-follow ub-up" data-boss="1"><span>${info.bossLabel || t.boss}</span></button>` : '') +
     (info.leave ? `<button type="button" class="ub-follow ub-up" data-leave="1"><span>${t.leave}</span></button>` : '') +
     (info.truck ? `<button type="button" class="ub-follow ub-up" data-truck="${info.truck}"><span>${t[info.truck]}</span></button>` : '') +
     (info.follow ? `<button type="button" class="ub-follow" data-follow="1">${CAM}<span>${t.follow}</span></button>` : '') +

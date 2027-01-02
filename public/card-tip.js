@@ -1,7 +1,7 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { SPW } from './spawn-truck.js';
-import { rangeUp, HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
+import { rangeUp, RANGE_ALT, HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
 import { bossBonusText } from './houses.js';
 import { UP as HOUSE_UP } from './house-up.js';
 import { TUN } from './tunnel.js';
@@ -18,7 +18,7 @@ import { fitExtras, fitFx, fitParts, modName, statName } from './fits.js';
 import { levelCost } from './type-levels.js';
 import { esc, num, priceK } from './hotbar.js';
 import { facMods } from './factions.js';
-import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
+import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost, BASE_GUN } from './rt.js';
 import { yardText } from './yard.js';
 import { kmh, metres } from './metres.js';
 
@@ -341,13 +341,15 @@ export function buildTip(key, lang, ctx = {}) {
   const l = lang === "de" ? "de" : "en", b = B[l], y = yardText(l);
   const row = (k, v) => `<div class="ct-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
   if (key === "hq") return `<div class="ct-name">${esc(y.hqName)}</div><div class="ct-desc">${l === "de" ? "Klick öffnet die Forschung." : "Click to open the research."}</div>`;
-  const name = (key === "worker" ? y.worker : y[key]);
+  const name = (key === "worker" ? y.worker : y[key]); // (the base artillery is one of them: y.gun)
   if (!name) return "";
   const head = `<div class="ct-name">${esc(name)}</div>`;
   if (key === "worker") {
     const n = ctx.workers || 0;
     return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num((ctx.alt ? RT.altWorkerPay[ctx.faction] : undefined) ?? RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction, !!ctx.alt), l)} $`)) + row(b.step, `${(Math.round(((facMods(ctx.faction).workerStep || RT.workerStep) - 1) * 1000) / 10).toLocaleString(l)} ${b.pct}`);
   }
+  if (key === 'gun') return `<div class="ct-name">${esc(y.gun)}</div>` + row(l === 'de' ? 'Preis' : 'Price', `${num(BASE_GUN.cost, l)} $`) + row(l === 'de' ? 'Gebaut' : 'Built', `${ctx.guns || 0}/${BASE_GUN.max}`) + row(l === 'de' ? 'Schutz' : 'Protection', l === 'de' ? 'unverwundbar' : 'cannot be hurt') +
+    row(l === 'de' ? 'Schaden' : 'Damage', `${UNITS.mor.d}`) + row(l === 'de' ? 'Reichweite' : 'Range', metres(RANGE_ALT.mor * 34, l)) + `<div class="ct-desc">${l === 'de' ? 'Artillerie an deiner Basis. Sie ist unverwundbar und schießt auf Gegner, die dein Lager sieht. Auf kurze Entfernung schießt sie nicht.' : 'Artillery at your base. It cannot be hurt and fires at enemies your side sees. It does not fire at short range.'}</div>`;
   if (key === "oil") {
     const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? oilCostOf(ctx.faction, ctx.alt)[lv] : undefined, rates = oilRatesOf(ctx.faction, ctx.alt);
     return head + row(b.level, lv > 0 ? `${lv}/${facMods(ctx.faction).oilMax}` : "0") + row(b.out, `${lv > 0 ? rates[lv] : 0} ${b.unitOil}`) + row(b.outAll, rates.slice(1, facMods(ctx.faction).oilMax + 1).join(" / ") + " " + b.unitOil) +

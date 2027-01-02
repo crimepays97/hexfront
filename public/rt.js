@@ -16,7 +16,7 @@ import { postAreas, makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { conquerStep, goalId, targetOf } from "./conquer.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
-import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitHold, sitNow, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
+import { foot } from "./sit-look.js"; import { levelUp, sitApply, lendApply, sitDoor, sitDry, sitHold, sitNow, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
 import { gain, hasLevels, levelBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
 import { XP } from "./xp.js";
@@ -402,7 +402,7 @@ function startBoss(b, team) {
   const car = simUnit(b, { id: b.nid++, t: "bsv", ...mark(b, team), x: st.x, y: st.y, a: side === 0 ? 0 : Math.PI }, 0);
   const boss = simUnit(b, { id: b.nid++, ...spawnOf(vip.w), ...mark(b, team), x: st.x + fwd * 170, y: st.y }, 0);
   boss.card = "bos"; boss.wait = 1; boss.haz = 1; // haz: stands in the hacienda behind the end line, the field edge does not push him in
-  if (vip.w !== "bos") car.vf = b.factions[team];
+  if (vip.w !== "bos") car.vfac = b.factions[team];
   car.empty = true; car.bid = boss.id; car.left = 0; car.haz = 1;
   b.units.push(car, boss);
   for (let i = 0; i < BOSS.guards; i++) {
@@ -418,7 +418,10 @@ const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNIT
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
 const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => own(o) === team && isRoofKey(o.key) && (!key || o.key === key)).length;
 /** Emplacements of a side: on the field AND on the roofs of houses (Ben 17.12.2026: the roof guns count to the limit). */
-const fortCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].bld && !UNITS[u.t].block && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
+/** The artillery of a base: price, how many, where (a little in front of the own end line, at these fractions of the width of the field). */
+export const BASE_GUN = { cost: 50000, max: 3, in: 90, rows: [0.14, 0.86, 0.32] };
+export const baseGuns = (b, team) => b.units.filter((u) => u.ib && own(u) === team && !u.dead);
+const fortCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].bld && !UNITS[u.t].block && u.t !== "mgx" && !u.ib).length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
 const kindCount = (b, team, key) => b.units.filter((u) => own(u) === team && !u.dead && u.t === key).length + roofPending(b, team, key);
 
 const wallCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].block).length;
@@ -588,6 +591,7 @@ function applyOne(b, team, a) {
   if (a?.type === "speed") { if (!b.alt) return "bad"; b.spd = a.v; return null; } // noted by the server, so that the cards wait real seconds at any speed
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
   if (a?.type === "now") return nowApply(b, team, a);
+  if (a?.type === "lend") return b.alt ? lendApply(b, team, a) : "bad";
   if (a?.type === "deploy") return deploy(b, team, a);
   if (a?.type === "lvup") return levelBuy(b, team, a.key);
   if (a?.type === "tierup") return tierBuy(b, team);
@@ -625,6 +629,17 @@ function applyOne(b, team, a) {
     q[a.key] = (q[a.key] ?? 0) + 1;
     qlogOf(b, team); // the new card is the last one in the order
     b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
+    return null;
+  }
+  if (a?.type === "basegun") { // artillery for the own base: never hurt, never counted as an emplacement (Bene 02.01.2027, docs/features/basis-artillerie.md)
+    if (!b.alt) return "bad";
+    const n = baseGuns(b, team).length;
+    if (n >= BASE_GUN.max) return "kind";
+    if (b.money[team] < BASE_GUN.cost) return "money";
+    b.money[team] -= BASE_GUN.cost;
+    const side = sideOf(team), gun = simUnit(b, { id: b.nid++, t: "mor", ...mark(b, team), x: side ? b.w - BASE_GUN.in : BASE_GUN.in, y: Math.round(b.ch * BASE_GUN.rows[n]) }, b.rng() * 0.5);
+    gun.card = "mor"; gun.ib = 1; gun.paid = BASE_GUN.cost; gun.cons = RT.buildTicks;
+    b.units.push(gun);
     return null;
   }
   if (a?.type === "fort") {
@@ -856,7 +871,7 @@ function applyOne(b, team, a) {
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
     let u = b.units.find((q) => q.id === a.id);
     if (u?.t === "tux") u = b.units.find((q) => q.id === u.pair); // either end tears the whole tunnel down
-    if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !fortCards(true).includes(u.t) || u.roof !== undefined) return "bad";
+    if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || u.ib || !fortCards(true).includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
     return null;
@@ -1381,7 +1396,8 @@ export function rtStep(b, ev = []) {
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order),
     // the new "Classic": units a card brings (free, from the base), vehicles on loan, their leaving, shells
     bring: (t, all) => { let room = SQUAD.cap - fieldCount(b, t); const units = {}; for (const [k, n] of Object.entries(all)) { const each = fieldPoints(b, t, k), m = Math.min(n, Math.floor(room / each)); if (m > 0) { units[k] = m; room -= m * each; } } if (Object.keys(units).length) b.calls = [...(b.calls ?? []), { team: t, units, line: null, gift: 1 }]; },
-    loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch, b.pad)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
+    loan: (t, units, until, at) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch, b.pad)), from = b.nid, spots = squadSpots(units, l0, l1), mid = spots.reduce((a, s) => a + s.y, 0) / (spots.length || 1); // at: where the parachutes come down
+      for (const s of spots) { const p = at ? cityFreeNear(b, UNITS[s.key].huge ? 2 : 1, at.x, Math.max(60, Math.min(b.ch - 60, at.y + s.y - mid))) : { x: t ? b.w - RT.inset : RT.inset, y: s.y }; putCard(b, t, s.key, p.x, p.y, ev, { n: 0, p: 0 }); } for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
     away: (u) => { beamAway(b, ev, u); b.units = b.units.filter((q) => q !== u); },
     shells: (l) => { b.bombs = [...b.bombs.slice(b.bomb), ...l].sort((p, q) => p.tick - q.tick); b.bomb = 0; },
   }); }
@@ -1461,11 +1477,12 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "queue") return (UNIT_CARDS.includes(a.key) || TUG_NEW.includes(a.key)) && /* TUG_NEW: the units that exist in "Tauziehen" only; rtApply refuses them elsewhere */ (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
   if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= max.h));
   if (a?.type === "man") return [a.id, a.w].every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "basegun") return true;
   if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h && (a.x2 === undefined || (Number.isFinite(a.x2) && a.x2 >= 0 && a.x2 <= max.w && Number.isFinite(a.y2) && a.y2 >= 0 && a.y2 <= max.h));
-  if (a?.type === "emp" || isTacNew(a?.type)) return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "emp" || a?.type === "lend" || isTacNew(a?.type)) return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
@@ -1507,6 +1524,8 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
+    basegun: () => ({ type: "basegun" }),
+    lend: () => ({ type: "lend", x: Math.round(a.x), y: Math.round(a.y) }),
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),

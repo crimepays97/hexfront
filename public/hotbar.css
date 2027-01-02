@@ -584,3 +584,6 @@ html:root body #bars .hb-u .hb-scene~.hb-price,html:root body #bars #hotbar .hb-
 .hb-tup:hover{background:linear-gradient(180deg,#434a55,#23272e);border-color:var(--tc)}
 .hb-tup.hb-tpoor{color:#a9adb3;border-left-color:#59606b}.hb-tup.hb-tpoor svg{fill:#7d838d}.hb-tup.hb-tpoor small{color:#ff9a90}
 .hb-row:has(>.hb-tup) .hb-lock{display:none}
+
+/* the price of the next level on the card of the drill rig (Bene 02.01.2027) */
+#bars .hb-price .hb-rig{color:#8fe08a;margin-left:4px}#bars .hb-price .hb-rig.no{color:#b9b4a6}

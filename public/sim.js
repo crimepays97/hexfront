@@ -645,7 +645,7 @@ function directHit(b, x, y, core, ok) {
   if (!b.alt) return null;
   let hit = null, bd = Infinity;
   for (const o of b.units) {
-    if (o.dead || o.home || UNITS[o.t].wire || !ok(o)) continue;
+    if (o.dead || o.home || UNITS[o.t].wire || o.ib || !ok(o)) continue;
     const d = len(o.x - x, o.y - y), r = UNITS[o.t].rad;
     if (d < bd && d <= Math.max(r, core + r * 0.5)) { bd = d; hit = o; }
   }
@@ -1260,7 +1260,7 @@ function target(b, u, only) { // only: is this one a target for it, too, that it
   let best = null;
   let bd = 1e18;
   const look = (e) => {
-    if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || e.safe || UNITS[e.t].wire) return; // safe: on a house in "Tauziehen"
+    if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || e.safe || UNITS[e.t].wire || e.ib) return; // safe: on a house in "Tauziehen"
     if ((e.away || e.est !== undefined) && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
     const bare = bareWall(e);
     if (bare && u.wbk !== e.id) return;
@@ -1522,7 +1522,7 @@ function researchHit(b, o, amount, src) {
 export { fire as shoot, roll }; // for the riders of the drive-by (tac-new.js)
 export { damage as hurt }; // for the situation card "Sprengfalle" (houses.js)
 function damage(b, o, amount, src, raw) {
-  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost || o.safe) return;
+  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost || o.safe || o.ib) return; // ib: the artillery of a base cannot be hurt
   if (typeof src === "number" && !raw && (o.ic || isWall(o.t)) && shield(b, o, amount, src)) return;
   if (b.research) amount = researchHit(b, o, amount, src);
   const lv = b.stat[src]?.lv; if (lv) amount *= 1 + XP.dmg * (lv - 1); // levels of the new "Classic" (probe-army.js); only there is it ever set

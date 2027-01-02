@@ -6,6 +6,7 @@ import { f2w, WS, buildUnit } from './models3d.js';
 import { buildPlane } from './gunship-fx.js';
 import { current, teamShades } from './colors.js';
 import { onePass } from './one-pass.js';
+import { LEND } from './situation.js';
 import { FALL, JUMP, MINES, PARA, canopy, paraPlane } from './tac-new.js';
 
 const DT = 1 / 60, MAN = 2.88, GORES = 16, RIM = 128, LINE = 205, FOLD = 3.2; // drawn size of a man as on the field; canopy: radius and length of the lines in field units; seconds the silk takes to settle
@@ -44,7 +45,31 @@ const MINE = () => [[new THREE.CylinderGeometry(15, 17, 6, 14).translate(0, 3, 0
 /** One mine as a model (pictures of the cards). */
 export function buildMine() { const g = new THREE.Group(); for (const [geo, color] of MINE()) { const o = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color })); o.castShadow = true; g.add(o); } return g; }
 
+/* "Leihgabe" (Bene 02.01.2027): the vehicles of the card hang under three canopies each until they stand on the ground, where the match takes over */
+const FALL_H = 1500, SIDE = 150;
+function lendDrops(scene, drops) {
+  return (list, tick, me) => {
+    const keep = new Set();
+    for (const e of list ?? []) {
+      if (e.x === undefined) continue;
+      const en = e.t !== me, C = teamShades(en ? current.enemy : current.own).C, keys = Object.entries(e.units).flatMap(([k, n]) => Array(n).fill(k)), left = Math.max(0, e.land - tick), q = 1 - left / (LEND.fall * 60);
+      keys.forEach((k, i) => {
+        const id = `${e.t}:${e.land}:${i}`; keep.add(id); let d = drops.get(id);
+        if (!d) {
+          const g = new THREE.Group(), car = buildUnit(k, en).group; car.scale.setScalar(MAN); g.add(car);
+          for (const [x, z] of [[-70, 0], [55, 55], [55, -55]]) { const c = buildChute(C); onePass(c); c.position.set(x * WS * 0.6, 60 * WS, z * WS * 0.6); g.add(c); }
+          scene.add(g); drops.set(id, (d = g));
+        }
+        d.position.copy(f2w(e.x, e.y + (i - (keys.length - 1) / 2) * SIDE, FALL_H * (1 - q))); // steady, as under a full canopy
+        d.rotation.set(0, e.t === 0 ? 0 : Math.PI, 0); d.rotateZ(Math.sin(tick / 31 + i * 2) * 0.07);
+      });
+    }
+    for (const [id, g] of drops) if (!keep.has(id)) { scene.remove(g); for (const c of g.children.slice(1)) for (const o of [c.userData.top, c.userData.ropes]) { o.geometry.dispose(); o.material.dispose(); } drops.delete(id); }
+  };
+}
+
 export function createTacNewFx(scene) {
+  const drop = lendDrops(scene, new Map());
   const planes = new Map(), jumps = new Map(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q0 = new THREE.Quaternion(), M = new THREE.Matrix4(), P = new THREE.Vector3(), SC = new THREE.Vector3(), Q = new THREE.Quaternion();
   let mines = null, blink = null;
   const makeMines = () => {
@@ -55,7 +80,8 @@ export function createTacNewFx(scene) {
   };
   const dropMan = (j) => { scene.remove(j.man, j.chute); for (const o of [j.chute.userData.top, j.chute.userData.ropes]) { o.geometry.dispose(); o.material.dispose(); } };
   /** list: the orders this viewer may see (b.tacs), tick: b.tick, me: the viewer's side. */
-  return function update(list, tick, me) {
+  return function update(list, tick, me, lend) {
+    drop(lend, tick, me);
     const keepP = new Set(), keepJ = new Set(); let n = 0;
     for (const t of list ?? []) {
       const en = t.team !== me, C = teamShades(en ? current.enemy : current.own).C;
