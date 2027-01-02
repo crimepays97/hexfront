@@ -116,10 +116,10 @@ describe("the promotion of the commander (promo.js, Bene 28.12.2026)", () => {
   it("names the level, the free points and what they are for", () => {
     const b = createRt(5, { probe: true, alt: true, factions: ["aegis", "krasny"] } as any) as any;
     b.cxp[0] = XP.steps[1];
-    expect(promoModel(b, 0, 2, "de")).toMatchObject({ level: "Stufe 2", points: "1 freier Punkt", use: "Für eine Einheitenstufe" });
+    expect(promoModel(b, 0, 2, "de")).toMatchObject({ level: "Stufe 2", points: "1 freier Punkt", use: "Für Einheiten oder Forschung" });
     b.cxp[0] = XP.steps[4];
     expect(promoModel(b, 0, 3, "en")).toMatchObject({ level: "Level 3", points: "4 free points", use: "Unit level III is now possible" });
     b.research = [{ ...b.research[0], tr: 4 }, b.research[1]];
-    expect(promoModel(b, 0, 4, "de")).toMatchObject({ points: "4 freie Punkte", use: "Für eine Einheitenstufe" });
+    expect(promoModel(b, 0, 4, "de")).toMatchObject({ points: "4 freie Punkte", use: "Für Einheiten oder Forschung" });
   });
 });
