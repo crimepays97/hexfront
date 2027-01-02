@@ -782,13 +782,14 @@ export function buildCity(city, o = {}) { // o.made(house): the houses are there
   let lastFlags = null;
   return {
     root, relief,
-    /** The houses of taken complexes for the analysis view: [[object, 0 = mine | 1 = the enemy's]]: always who holds them right now, also in the fog (Bene 27.12.2026; only the flags of the normal view keep to what the side has seen). */
-    owned() {
+    /** The houses of taken complexes for the analysis view: [[object, 0 = mine | 1 = the enemy's]]: always who holds them right now, also in the fog (Bene 27.12.2026; only the flags of the normal view keep to what the side has seen).
+     *  free: also the houses nobody holds yet, as 3 (Bene 02.01.2027: the analysis view shows which houses can be taken at all; the others stay grey). */
+    owned(free) {
       blocks.off();
       const out = []; if (!lastFlags) return out;
       const { hz, me } = lastFlags;
       hz.ids.forEach((_, k) => {
-        const o = hz.own[k]; if (o < 0) return;
+        const o = hz.own[k]; if (o < 0) { if (free) for (const i of hz.mem[k]) if (items[i]?.hb && !items[i].c.dead) out.push([items[i].hb, 3]); return; }
         for (const i of hz.mem[k]) { const it = items[i]; if (!it) continue; const t = o === me ? 0 : 1; if (it.hb) out.push([it.hb, t]); if (it.gone && !it.rb) { heaps.show(i, 0); root.add((it.rb = heaps.single(i, WM))); } if (it.rb) out.push([it.rb, t]); }
       });
       return out;

@@ -470,6 +470,7 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 .po::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);opacity:.45}
 .po-r circle{fill:none;stroke:var(--t);stroke-width:4}
 .po-both::after{border-color:#ffd21f;opacity:1}
+.po-an .po-cash::before{content:'$';position:absolute;right:-9px;top:-9px;z-index:1;width:20px;height:20px;border-radius:50%;background:#ffc933;color:#1a1206;font:700 15px/20px Bahnschrift,system-ui,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .mi-post,#alerts .al .al-po{display:grid;place-items:center;background:#1c1d1f}
 .mi-post svg{width:64px;height:64px;fill:#e9e4d6}
 #alerts .al .al-po svg{width:30px;height:30px;fill:#e9e4d6}

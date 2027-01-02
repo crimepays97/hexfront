@@ -1762,7 +1762,7 @@ export function createRenderer(cv, opts) {
   const shaderGate = { t0: 0, done: false, live: false, queue: null };
   /** The scene cut into pieces of a few objects (a piece is compiled in well under a frame): big groups are split up to two levels deep. */
   const shaderChunks = (o, d) => (d < 2 && o.children.length > 6 ? o.children.flatMap((c) => shaderChunks(c, d + 1)) : [o]).filter((c) => c.visible);
-  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: takenHouses });
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => takenHouses(true) });
 
   const flatView = createFlatView({ scene, camera, parent: ZG, f2w });
   sideMarks = () => { crews.forEach((g, i) => { g.userData.team = i === (seat & 1) ? 0 : 1; }); yardCrew?.teams.forEach((T, i) => { T.g.userData.team = (i & 1) === (seat & 1) ? 0 : 1; }); flatView.reset(); }; sideMarks();
@@ -1786,7 +1786,7 @@ export function createRenderer(cv, opts) {
     hqBases(basesG, false);
     return warm(pairs, (on, list) => { for (const { material: m } of list) put(m, on); });
   }
-  function takenHouses() { return (cityG ?? mapG?.scene.town)?.owned() ?? []; }
+  function takenHouses(free) { return (cityG ?? mapG?.scene.town)?.owned(free) ?? []; }
   const drawModel = (k) => { if (simDark) simView.draw(k, vw, vh); else drawWhite(k); };
   /** The model view at the end of a match (Bene 31.12.2026): the look of the style Flat White, through the composer so that it has the soft shade in the corners, over the
    *  left part (reveal) of the picture already on the screen. The houses of a taken complex wear the colour of who holds them. */

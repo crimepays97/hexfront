@@ -20,7 +20,7 @@ export function createPostLook(parent) {
       ring.frustumCulled = false; ring.renderOrder = 4;
       const [px, py] = POLE[z.kind], at = f2w(z.x + (z.home ? -px : px), z.y + py), stick = new THREE.Mesh(pole, poleM), flag = new THREE.Mesh(new THREE.PlaneGeometry(74 * WS, 44 * WS, WAVE, 1).translate(37 * WS, 0, 0), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
       stick.position.copy(at); stick.castShadow = flag.castShadow = true; flag.position.copy(at); flag.position.y += 164 * WS;
-      root.add(ring, stick, flag); parent.add(root); return { root, ring, flag, rest: flag.geometry.attributes.position.array.slice() };
+      ring.userData.real = flag.userData.real = true; /* the analysis view shows both as they are: here is something to take */ root.add(ring, stick, flag); parent.add(root); return { root, ring, flag, rest: flag.geometry.attributes.position.array.slice() };
     });
   }
   /** Before each picture. posts: b.posts or null; colors: of side 0 and 1. */
