@@ -38,8 +38,6 @@
 :is(#rtree,.um-rtree) .rv-meth,:is(#rtree,.um-rtree) .rv-airf,:is(#rtree,.um-rtree) .rv-fact,:is(#rtree,.um-rtree) .rv-poor{opacity:.78}
 :is(#rtree,.um-rtree) .rv-top{box-shadow:inset 3px 0 0 #ff6b5a}
 :is(#rtree,.um-rtree) .rv-foot{display:flex;gap:18px;align-items:center;padding:8px 18px 12px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;opacity:.85;flex-wrap:wrap}
-:is(#rtree,.um-rtree) .rv-radio{display:flex;gap:10px;align-items:center;margin-left:auto}
-:is(#rtree,.um-rtree) .rv-radio span{padding:2px 8px;border:1px solid rgba(200,205,212,.35);border-radius:3px}
 @media (max-width:1100px){:is(#rtree,.um-rtree) .rv-row{grid-template-columns:1fr}:is(#rtree,.um-rtree) .rv-cols{gap:20px}}
 
 /* klarer gegliedert (19.12.2026): groesseres Fenster, jeder Zweig ein eigener Block, Stufen-Kopf einmal oben statt an jedem Knoten, grosse Schrift */
@@ -134,7 +132,7 @@
 :is(#rtree,.um-rtree) .rv-fork-row .rv-fork{opacity:.5}
 
 /* the same tree inside the units menu: no window frame, no money, no close button */
-#units .um-rtree .rv-head,#units .um-rtree .rv-foot .rv-radio{display:none}
+#units .um-rtree .rv-head{display:none}
 #units .um-rtree .rv-body{overflow:visible;padding:8px 0 10px;flex:none}
 #units .um-rtree .rv-n{cursor:default}
 #units .um-rtree .rv-fh{display:none}
