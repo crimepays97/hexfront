@@ -15,7 +15,7 @@ import { REC } from './recruit-house.js';
 /** Everything on the field that can be taken, and the building of the map editor that shows it (site-model.js): houses by what they pay, the posts, then every bonus house of boons.js. A new bonus house needs its line here (test/site-info.test.ts). */
 const PLAIN = { home: [1, 'Kleines Haus', 'Small house'], block: [HOUSE.value.big, 'Großes Haus', 'Large house'], works: [HOUSE.value.industry, 'Industrie', 'Industry'] };
 const POSTS = { fuel: POST.secs, mast: POST.mastSecs, tower: POST.towerSecs };
-const TOWN = { home: 'house22', block: 'tower', works: 'sawHall', fuel: 'fuelStation', mast: 'radioMast', tower: 'bigMast', citadel: 'citadel', hospital: 'hospital', bazaar: 'bazaar', shop: 'eastShop', factory: 'eastFactory', boiler: 'eastBoiler', school: 'eastSchool', garage: 'eastGarages', sub: 'eastSub' };
+const TOWN = { home: 'house22', block: 'tower', works: 'sawHall', fuel: 'fuelStation', mast: 'radioMast', tower: 'bigMast', citadel: 'citadel', hospital: 'hospital', bazaar: 'bazaar', cafe: 'paloma', shop: 'eastShop', factory: 'eastFactory', boiler: 'eastBoiler', school: 'eastSchool', garage: 'eastGarages', sub: 'eastSub' };
 export const townAsset = (key) => TOWN[key];
 export const TOWN_SITES = Object.keys(TOWN), isTown = (key) => key in TOWN;
 export const SITE_KEYS = ['hq', 'oil', 'chip', 'sat', 'fact', 'air', 'meth', 'bun', 'wrb', ...TOWN_SITES];

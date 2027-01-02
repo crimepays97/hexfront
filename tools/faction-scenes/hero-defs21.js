@@ -139,3 +139,11 @@ SC.krasny33 = async () => { own(KRASNY); const q = window.__p ?? {}, T = stage([
   flagOn(scene, P3(cx + 0.3, -cx * 0.16 + 1.9, cz), 2.6 * M, 1.5 * M, 'krasny', '#a3201a', V(0, 1, 0), 0.2, '#3a2c20');
   for (let i = 0; i < 90; i++) spr(scene, A.puffTex ?? A.glowTex, P3(R(-16, 16), R(0.2, 9), R(-12, 3)), R(1.5, 5) * M, '#fff4e8', R(0.04, 0.12), false, { rot: R(0, 6) });
   return { scene, cam: lens(M, q.cam ?? [2.2, 0.7, 6.8], q.look ?? [0.9, 2.0, 0], q.fov ?? 44), grade: { vig: 0.2, tint: '#ffd8a0', tintA: 0.06, bloom: 0.2 }, film: true }; };
+
+/* ---------- view: the Café La Paloma as the map builds it (map asset `paloma`), alone on a plain floor. Not a menu picture; window.__p = { az, el, night }. ---------- */
+SC.viewPaloma = async () => { const q = window.__p ?? {}, scene = A.base(q.night ? [[0, '#141a14'], [1, '#20241a']] : [[0, '#e8d8b8'], [1, '#c8a878']], q.night ? '#181c14' : '#e0c8a0', 300, 2000, '#fff0d8', V(30, 40, 44), ['#fff0e0', '#8a6a4c', q.night ? 0.5 : 1.3]);
+  const g = window.__site.wholeItem({ a: 'paloma', x: 0, y: 0, r: 0, s: 7 }, true); scene.add(g); g.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(g), c = bx.getCenter(V(0, 0, 0)), sz = bx.getSize(V(0, 0, 0)), R0 = Math.max(sz.x, sz.z);
+  add(scene, new THREE.PlaneGeometry(R0 * 8, R0 * 8), std('#8a8a78', { roughness: 0.9 }), V(c.x, bx.min.y - 0.01, c.z), { rx: -Math.PI / 2, cast: false });
+  if (q.night) for (let i = 0; i < 5; i++) light(scene, V(bx.min.x + sz.x * (i + 0.5) / 5, bx.min.y + sz.y * 0.55, c.z), '#fff0c0', 30, R0);
+  const az = q.az ?? 0.55, el = q.el ?? 0.22, dist = R0 * (q.dist ?? 1.15), cam = A.camera(V(c.x + Math.sin(az) * Math.cos(el) * dist, c.y + Math.sin(el) * dist, c.z + Math.cos(az) * Math.cos(el) * dist), V(c.x, c.y, c.z), 40); window.__box = { min: bx.min.toArray(), max: bx.max.toArray() };
+  return { scene, cam, grade: { vig: 0.1 }, film: true }; };

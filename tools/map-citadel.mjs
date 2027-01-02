@@ -185,6 +185,7 @@ for (const [a, b] of [[A, B], [C, D]]) {
 }
 
 // a building levels the ground under it, as in the editor (before the ground is worked out: rock shows where it is steep)
+const PALOMA = { a: 'paloma', x: 9700, y: 5420, r: 0, s: 412 }; // Café La Paloma beside the radio tower (Bene 02.01.2027, docs/features/cafe-la-paloma.md): added at the very end, so that no other item changes its number
 for (const i of map.items) if (ASSETS[i.a].col === 'house' || ['bigMast', 'market', 'bigFountain', 'container'].includes(i.a)) { const a = ASSETS[i.a], c = Math.abs(Math.cos((i.r * Math.PI) / 180)), s = Math.abs(Math.sin((i.r * Math.PI) / 180)); levelUnder(map, { x: i.x, y: i.y, hw: (a.w * c + a.h * s) / 2, hh: (a.w * s + a.h * c) / 2 }); }
 
 // ---- the ground: worked out for every point (25 apart) from water, slope, houses and roads. Picture only ----
@@ -313,6 +314,8 @@ for (const [x, y] of [[2300, 4000], [17700, 6100]]) { deco('camp', x, y); deco('
 
 map.bases = BASES;
 for (const i of map.items) if (Math.abs(i.x - 12560) < 200 && i.y < 520) i.x = 12560 + (i.x < 12560 ? -1 : 1) * (205 + Math.round(Math.abs(i.x - 12560) * 0.4)); // nothing grows in the waterfall
+for (const i of map.items) if (Math.abs(i.x - PALOMA.x) < ASSETS.paloma.w / 2 + 10 && Math.abs(i.y - PALOMA.y) < ASSETS.paloma.h / 2 + 10) i.y = PALOMA.y + (i.y < PALOMA.y ? -1 : 1) * (ASSETS.paloma.h / 2 + 30 + (i.s % 40)); // nothing grows in the café: moved to its walls, not removed, so that every item keeps its number
+levelUnder(map, { x: PALOMA.x, y: PALOMA.y, hw: ASSETS.paloma.w / 2, hh: ASSETS.paloma.h / 2 }); boxes.push({ x: PALOMA.x, y: PALOMA.y, w: ASSETS.paloma.w, h: ASSETS.paloma.h, r: 0 }); map.items.push(PALOMA); // levelled only now: the scattering above reads the slopes and must not see it
 map.items.push({ a: 'waterfall', x: 12560, y: 12, r: 0, s: 5 }); // last, so that nothing else changes its number (Bene 01.01.2027)
 const out = cleanMap(map), file = process.argv[2] ?? 'public/maps/citadel.json';
 mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(out));
