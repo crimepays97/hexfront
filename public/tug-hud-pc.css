@@ -1,4 +1,4 @@
-/* tug-hud-pc.css - the match of "Tauziehen" on a PC (tug-hud-pc.js puts #tug.cu-tug on): drawn for 1600 x 900, colours and sheet from classic-tokens.css. */
+/* tug-hud-pc.css - the match of "Tauziehen" on a PC (tug-hud-pc.js puts #tug.cu-tug on): flat like the Classic; one row of cards from 2560 px width (.cu-one), two rows below. Colours and sheet from classic-tokens.css. */
 #tug .tg-frame,#tug .tg-name{display:none}
 #tug.cu-tug{font-family:Bahnschrift,'Segoe UI',sans-serif;color:var(--cu-ink)}
 #tug.cu-tug button{font-family:inherit}
@@ -6,43 +6,59 @@
 #tug.cu-tug :is(button,.tg-top button,.tg-map button,.tg-screen button,.tg-choose button){background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;box-shadow:var(--cu-shadow);color:var(--cu-ink)}
 #tug.cu-tug button:hover:not(:disabled),#tug.cu-tug button:focus-visible{border-color:var(--cu-select);outline:0}
 #tug.cu-tug button.tg-hot{background:var(--cu-select);border-color:#ffdf9a;color:#1b1406}
-/* the frame on top */
-#tug.cu-tug .tg-frame{display:block;position:absolute;left:50%;top:8px;width:764px;height:82px;margin-left:-382px;box-sizing:border-box;background:var(--cu-sheet),var(--cu-ground);border:1px solid var(--cu-edge);border-radius:11px;box-shadow:var(--cu-shadow);pointer-events:none}
-#tug.cu-tug .tg-frame .tg-plate{position:absolute;inset:7px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px}
-#tug.cu-tug .tg-por{position:absolute;top:12px;width:56px;height:58px;overflow:hidden;border-radius:5px;border-bottom:4px solid var(--tg-own,#3f7fe8);box-sizing:border-box}
+/* the frame on top: pictures, names, points and clock in one row, the front and the next troops below */
+#tug.cu-tug .tg-frame{display:block;position:absolute;left:50%;top:8px;width:770px;height:124px;margin-left:-385px;box-sizing:border-box;background:var(--cu-sheet),var(--cu-ground);border:1px solid var(--cu-edge);border-radius:11px;box-shadow:var(--cu-shadow);pointer-events:none}
+#tug.cu-tug .tg-frame .tg-plate{position:absolute;left:8px;right:8px;top:8px;height:60px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;box-sizing:border-box}
+#tug.cu-tug .tg-frame::after{content:'';position:absolute;left:8px;right:8px;top:74px;height:40px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px}
+#tug.cu-tug .tg-por{position:absolute;top:13px;width:50px;height:50px;overflow:hidden;border-radius:5px;border-bottom:4px solid var(--tg-own,#3f7fe8);box-sizing:border-box;z-index:1}
 #tug.cu-tug .tg-por i{display:block;width:100%;height:100%;background-size:cover,cover;background-position:center,center}
 #tug.cu-tug .tg-por i.tg-cut.tg-foot{background-size:auto 165%,cover;background-position:50% 0,center}
-#tug.cu-tug .tg-por.me{left:12px}
-#tug.cu-tug .tg-por.foe{right:12px;border-bottom-color:var(--tg-foe,#d6453d);transform:scaleX(-1)}
-#tug.cu-tug .tg-frame .tg-nm{position:absolute;top:15px;width:250px;font-size:17px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tug.cu-tug .tg-frame .tg-nm.me{left:80px}
-#tug.cu-tug .tg-frame .tg-nm.foe{right:80px;text-align:right}
+#tug.cu-tug .tg-por.me{left:14px}
+#tug.cu-tug .tg-por.foe{right:14px;border-bottom-color:var(--tg-foe,#d6453d);transform:scaleX(-1)}
+#tug.cu-tug .tg-frame .tg-nm{position:absolute;top:13px;width:134px;height:50px;font-size:21px;font-weight:700;line-height:50px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+#tug.cu-tug .tg-frame .tg-nm.me{left:76px}
+#tug.cu-tug .tg-frame .tg-nm.foe{right:76px;text-align:right}
 #tug.cu-tug .tg-top{position:static;transform:none;display:contents}
-#tug.cu-tug .tg-clock{position:absolute;left:50%;top:21px;width:130px;margin-left:-65px;text-align:center;font:700 25px/30px Bahnschrift,sans-serif;pointer-events:auto;z-index:1}
+#tug.cu-tug .tg-clock{position:absolute;left:50%;top:28px;width:96px;margin-left:-48px;text-align:center;font:700 22px/32px Bahnschrift,sans-serif;background:var(--cu-ground);border:1px solid var(--cu-edge);border-radius:8px;pointer-events:auto;z-index:1}
 #tug.cu-tug .tg-clock.tg-late{color:#ff9a5a}
-#tug.cu-tug .tg-front{position:absolute;left:50%;top:60px;width:598px;height:14px;margin:0 0 0 -299px;transform:none;background:#d6453d;border:1px solid #0008;border-radius:7px;box-sizing:border-box;z-index:1;pointer-events:auto}
+#tug.cu-tug .tg-front{position:absolute;left:50%;top:88px;width:730px;height:10px;margin:0 0 0 -365px;transform:none;background:#d6453d;border:1px solid #0008;border-radius:7px;box-sizing:border-box;z-index:1;pointer-events:auto}
 #tug.cu-tug .tg-front i{position:absolute;inset:0;background:#3f7fe8;border-radius:6px 0 0 6px;transform-origin:0 0}
-#tug.cu-tug .tg-front b{position:absolute;top:-5px;width:6px;height:22px;margin-left:-3px;background:#fff;border-radius:2px}
-#tug.cu-tug .tch .tch-plate{left:50%;right:auto;top:18px;width:70px;height:34px;padding:0;background:none;border:0;box-shadow:none;clip-path:none;filter:none}
+#tug.cu-tug .tg-front b{position:absolute;top:-5px;width:6px;height:18px;margin-left:-3px;background:#fff;border-radius:2px}
+#tug.cu-tug .tch .tch-plate{left:50%;right:auto;top:26px;width:110px;min-width:0;height:34px;padding:0;background:none;border:0;box-shadow:none;clip-path:none;filter:none}
 #tug.cu-tug .tch .tch-plate.tch-l{margin-left:-170px}
-#tug.cu-tug .tch .tch-plate.tch-r{margin-left:100px}
+#tug.cu-tug .tch .tch-plate.tch-r{margin-left:60px}
 #tug.cu-tug .tch .tch-plate::before,#tug.cu-tug .tch .tch-plate::after,#tug.cu-tug .tch .tch-plate :not(span){display:none}
-#tug.cu-tug .tch .tch-plate span{display:block;text-align:center;font:700 29px/34px Bahnschrift,sans-serif;color:var(--cu-ink);text-shadow:none;background:none;-webkit-text-stroke:0}
-#tug.cu-tug .tg-takt{position:absolute;left:50%;top:91px;width:280px;height:32px;margin-left:-140px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:0 0 9px 9px;box-shadow:var(--cu-shadow);pointer-events:auto}
-#tug.cu-tug .tg-takt i{inset:auto 12px 3px;height:4px;background:var(--cu-select);border-radius:2px}
-#tug.cu-tug .tg-takt s{font:700 16px/28px Bahnschrift,sans-serif;text-shadow:none;color:var(--cu-ink)}
-#tug.cu-tug .tg-goal{top:128px;padding:0;background:none;border:0;box-shadow:none;font-size:13px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;width:800px;max-width:800px}
-#tug.cu-tug .tg-say{top:152px}
-/* the buttons in the corners */
-#tug.cu-tug .tg-top button{position:absolute;top:8px;width:40px;height:34px;min-width:0;padding:0;font-weight:700;font-size:17px;border-radius:9px;pointer-events:auto}
-#tug.cu-tug .tg-top button:is([data-hud=pause],[data-hud=quit]){left:8px}
-#tug.cu-tug .tg-top button[data-hud=help]{right:96px}
-body.cu-tug #sn#sn#sn,body.cu-tug #optBtn#optBtn#optBtn{position:fixed!important;top:8px!important;bottom:auto!important;width:40px!important;height:34px!important;min-width:0!important;margin:0!important;transform:none!important;zoom:var(--cu-z,1)}
-body.cu-tug #optBtn#optBtn#optBtn{right:8px!important;left:auto!important}
-body.cu-tug #sn#sn#sn{right:52px!important;left:auto!important}
+#tug.cu-tug .tch .tch-plate span{display:block;text-align:center;font:700 31px/34px Bahnschrift,sans-serif;color:var(--cu-ink);text-shadow:none;background:none;-webkit-text-stroke:0}
+#tug.cu-tug .tg-takt{position:absolute;left:50%;top:104px;width:730px;height:18px;margin-left:-365px;pointer-events:auto;z-index:1}
+#tug.cu-tug .tg-takt i{left:170px;right:2px;top:auto;bottom:6px;height:6px;background:var(--cu-select);border-radius:2px}
+#tug.cu-tug .tg-takt s{display:block;text-align:left;font:700 14px/18px Bahnschrift,sans-serif;text-shadow:none;color:var(--cu-ink)}
+#tug.cu-tug .tg-goal{top:136px;padding:0;background:none;border:0;box-shadow:none;font-size:13px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;width:800px;max-width:800px}
+#tug.cu-tug .tg-say{top:158px}
+/* points at the kill and the series: smaller, the series stands beside the top box (tug-combo-hud.js) */
+#tug#tug.cu-tug .tch-num{font-size:30px}
+#tug#tug.cu-tug .tch-big .tch-num{font-size:52px}
+#tug#tug.cu-tug .tch-foe-pop .tch-num{font-size:22px}
+#tug#tug.cu-tug .tch-sub{font-size:15px}
+#tug#tug.cu-tug .tch-big .tch-sub{font-size:20px}
+#tug#tug.cu-tug .tch-x{font-size:17px;margin:-10px 0 0 -6px;padding:0 5px;border-width:2px;outline-width:2px}
+#tug#tug.cu-tug .tch-big .tch-x{font-size:24px;margin:-14px 0 0 -10px;padding:0 7px}
+#tug#tug.cu-tug .tch-pop .tch-bits{left:-55px;top:-36px;width:110px;height:72px}
+#tug#tug.cu-tug .tch-pop.tch-big .tch-bits{left:-100px;top:-65px;width:200px;height:130px}
+#tug#tug.cu-tug .tch-trail{border-top-width:3px!important}
+#tug#tug.cu-tug .tch-banner .tch-bits{display:none}
+#tug#tug.cu-tug .tch-bn{display:flex;align-items:center;gap:14px;min-width:0;padding:11px 18px;transform:none;zoom:var(--cu-z,1)}
+#tug#tug.cu-tug .tch-serie{font-size:28px}
+#tug#tug.cu-tug .tch-sum{font-size:34px;margin:0}
+/* the buttons in the corners: the size of the Classic (--cu-cz, classic-layout.js) */
+#tug.cu-tug .tg-top button{position:absolute;top:14px;width:38px;height:38px;min-width:0;padding:0;font-weight:700;font-size:16px;border-radius:9px;corner-shape:squircle;pointer-events:auto;zoom:var(--cu-cz,1)}
+#tug.cu-tug .tg-top button:is([data-hud=pause],[data-hud=quit]){left:14px}
+#tug.cu-tug .tg-top button[data-hud=help]{right:102px}
+body.cu-tug #sn#sn#sn,body.cu-tug #optBtn#optBtn#optBtn{position:fixed!important;top:14px!important;bottom:auto!important;width:38px!important;height:38px!important;min-width:0!important;margin:0!important;padding:0!important;transform:none!important;box-sizing:border-box;zoom:var(--cu-cz,1)}
+body.cu-tug #optBtn#optBtn#optBtn{right:14px!important;left:auto!important}
+body.cu-tug #sn#sn#sn{right:58px!important;left:auto!important}
 /* the overview bottom right */
-#tug.cu-tug .tg-map{position:absolute;left:auto;right:8px;top:auto;bottom:240px;width:288px;height:128px;margin:0;padding:8px;box-sizing:border-box;transform:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:74px 30px;gap:7px 6px;background:var(--cu-sheet),var(--cu-ground);border:1px solid var(--cu-edge);border-radius:11px;box-shadow:var(--cu-shadow)}
-#tug.cu-tug .tg-map canvas{grid-column:1/3;width:100%;height:74px;background:#151515;border:1px solid #000;border-radius:3px;box-sizing:border-box}
+#tug.cu-tug .tg-map{position:absolute;left:auto;right:8px;top:auto;bottom:calc(var(--bh) + 24px);width:300px;height:126px;margin:0;padding:8px;box-sizing:border-box;transform:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:72px 30px;gap:6px;background:var(--cu-sheet),var(--cu-ground);border:1px solid var(--cu-edge);border-radius:11px;box-shadow:var(--cu-shadow)}
+#tug.cu-tug .tg-map canvas{grid-column:1/3;width:100%;height:72px;background:#151515;border:1px solid #000;border-radius:3px;box-sizing:border-box}
 #tug.cu-tug .tg-map button{text-transform:none;letter-spacing:0;width:auto;height:30px;min-height:0;padding:0;font:700 15px Bahnschrift,sans-serif;display:flex;gap:7px;align-items:center;justify-content:center}
 #tug.cu-tug .tg-map button::after{content:'Folgen'}
 #tug.cu-tug:lang(en) .tg-map button::after{content:'Follow'}
@@ -51,28 +67,34 @@ body.cu-tug #sn#sn#sn{right:52px!important;left:auto!important}
 #tug.cu-tug .tg-map button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--cu-select),0 0 9px 3px rgba(255,170,30,.4);border-color:var(--cu-edge)}
 /* signs on the field and at the side */
 #tug.cu-tug :is(.tg-badge,.tg-tank,.tg-net,.tg-count,.tev-plate){background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;box-shadow:var(--cu-shadow);color:var(--cu-ink);font-family:Bahnschrift,sans-serif;text-shadow:none}
-#tug.cu-tug .tg-badge{left:8px;top:52px;right:auto}
-/* the band below */
-#tug.cu-tug .tg-bottom{display:block;left:0;bottom:0;transform:none;width:100%;max-width:none;height:232px;max-height:none;padding:0;border-width:1px 0 0;border-radius:0;overflow:visible}
-#tug.cu-tug .tg-guide,#tug.cu-tug .tg-guide:empty{position:absolute;left:140px;top:8px;width:312px;height:216px;display:block}
-#tug.cu-tug .tg-blocks{position:absolute;left:460px;right:8px;top:8px;height:216px;gap:7px;align-items:flex-start}
-#tug.cu-tug .tg-bk{gap:7px;flex:none;height:216px}
-#tug.cu-tug .tg-bkrow{flex:none;flex-direction:column;justify-content:flex-start;gap:5px}
-#tug.cu-tug .tg-head{display:flex;justify-content:center;height:22px;padding:0 9px;align-self:flex-start;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:6px;box-shadow:var(--cu-shadow);font:700 12px/20px Bahnschrift,sans-serif;letter-spacing:.09em;color:var(--cu-ink);box-sizing:border-box}
+#tug.cu-tug .tg-badge{left:8px;top:calc(58px * var(--cu-cz, 1) / var(--cu-z, 1));right:auto}
+/* the band below: --bh is the height of its contents; the tiers, house and strikes are named upright beside their cards */
+#tug.cu-tug{--bh:172px;--cw:82px;--ch:84px;--ih:46px;--side:124px}
+#tug.cu-tug.cu-one{--bh:134px;--ch:134px;--ih:84px;--side:154px}
+#tug.cu-tug .tg-bottom{display:block;left:0;bottom:0;transform:none;width:100%;max-width:none;height:calc(var(--bh) + 16px);max-height:none;padding:0;border-width:1px 0 0;border-radius:0;overflow:visible}
+#tug.cu-tug .tg-guide,#tug.cu-tug .tg-guide:empty{position:absolute;left:140px;top:7px;width:312px;height:var(--bh);display:block}
+#tug.cu-tug.cu-one .tg-guide,#tug.cu-tug.cu-one .tg-guide:empty{left:170px;width:318px}
+#tug.cu-tug .tg-blocks{position:absolute;left:460px;right:156px;top:7px;height:var(--bh);gap:8px;align-items:flex-start}
+#tug.cu-tug.cu-one .tg-blocks{left:496px;right:176px}
+#tug.cu-tug .tg-bk{flex:none;flex-direction:row;gap:3px;height:var(--bh)}
+#tug.cu-tug .tg-bkrow{flex:none;flex-direction:row;justify-content:flex-start;gap:3px}
 #tug.cu-tug .tg-head i{display:none}
-#tug.cu-tug .tg-bk.tg-eco{position:absolute;left:-452px;top:0;width:124px;gap:0}
-#tug.cu-tug .tg-eco>.tg-head{display:none}
-#tug.cu-tug .tg-eco .tg-bkrow{flex:1;gap:6px;height:216px}
-#tug.cu-tug .tg-purse{flex:none;width:124px;height:74px;box-sizing:border-box;align-items:flex-start;justify-content:center;gap:0;padding:0 8px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;box-shadow:var(--cu-shadow)}
+#tug.cu-tug .tg-eco>.tg-head,#tug.cu-tug .tg-moment>.tg-head,#tug.cu-tug .tg-troops>.tg-head{display:none}
+#tug.cu-tug .tg-bk.tg-eco{position:absolute;left:-452px;top:0;width:var(--side);gap:0}
+#tug.cu-tug.cu-one .tg-bk.tg-eco{left:-488px}
+#tug.cu-tug .tg-eco .tg-bkrow{flex-direction:column;gap:4px;height:var(--bh)}
+#tug.cu-tug .tg-purse{flex:none;width:var(--side);height:60px;box-sizing:border-box;align-items:flex-start;justify-content:center;gap:0;padding:0 8px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;box-shadow:var(--cu-shadow)}
 #tug.cu-tug .tg-purse .tg-rate{order:-1;font-size:11px;color:var(--cu-ink-soft)}
 #tug.cu-tug .tg-rate::before{content:'Geld · '}
 #tug.cu-tug:lang(en) .tg-rate::before{content:'Money · '}
-#tug.cu-tug .tg-money{font:700 27px/32px 'Bahnschrift SemiCondensed',Bahnschrift,sans-serif;color:var(--cu-ink)}
-#tug.cu-tug .tg-bottom button.tg-worker{width:124px;flex:1;min-height:0;gap:3px;padding:5px;border-radius:8px;corner-shape:round;background:var(--cu-plate)}
+#tug.cu-tug .tg-money{font:700 26px/30px 'Bahnschrift SemiCondensed',Bahnschrift,sans-serif;color:var(--cu-ink)}
+#tug.cu-tug .tg-bottom button.tg-worker{width:var(--side);flex:1;min-height:0;gap:3px;padding:5px;border-radius:8px;corner-shape:round;background:var(--cu-plate)}
 #tug.cu-tug .tg-bottom button.tg-worker>i{flex:1;width:100%;background-size:contain;background-repeat:no-repeat;background-position:center}
 #tug.cu-tug .tg-worker>span{height:auto;flex:none;flex-direction:column;line-height:normal;gap:4px}
-#tug.cu-tug .tg-worker>span::before{content:'+1 Arbeiter';font-size:12px}
+#tug.cu-tug .tg-worker>span::before{content:'+1 Arbeiter';font-size:12px;white-space:nowrap}
 #tug.cu-tug:lang(en) .tg-worker>span::before{content:'+1 worker'}
+#tug.cu-tug.cu-one .tg-bottom button.tg-worker{display:grid;grid-template-columns:52px 1fr;grid-template-rows:1fr 1fr;align-items:center;column-gap:4px}
+#tug.cu-tug.cu-one .tg-bottom button.tg-worker>i{grid-row:1/3;height:60px}
 #tug.cu-tug .tg-bottom button em,#tug.cu-tug .tg-bottom button.tg-no em,#tug.cu-tug .tg-bottom button.tg-blocked em{align-self:center;padding:0;background:none;box-shadow:none;color:var(--cu-ink);font:700 13px/17px 'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
 #tug.cu-tug .tg-bottom button.tg-no em,#tug.cu-tug .tg-bottom button.tg-blocked em{color:var(--cu-ink-soft)}
 #tug.cu-tug .tg-bottom button.tg-worker em{font-size:16px}
@@ -80,112 +102,119 @@ body.cu-tug #sn#sn#sn{right:52px!important;left:auto!important}
 #tug.cu-tug .tg-bottom button.tg-blocked{background:var(--cu-plate)}
 #tug.cu-tug .tg-bottom button:hover{outline:0;border-color:var(--cu-select)}
 /* the tiers and their tiles */
-#tug.cu-tug .tg-troops{flex:none;min-width:0}
-#tug.cu-tug .tg-sets{flex:none;gap:10px;height:216px}
-#tug.cu-tug .tg-set{flex:none;flex-direction:column;gap:7px}
-#tug.cu-tug .tg-set[data-tier="2"]{margin-left:-3px}
-#tug.cu-tug .tg-bottom .tg-stufe{flex:none;flex-direction:row;justify-content:flex-start;gap:6px;height:22px;padding:0;background:none;border:0;box-shadow:none;border-radius:6px;align-self:flex-start}
-#tug.cu-tug .tg-bottom .tg-stufe>b{display:flex;align-items:center;justify-content:center;gap:4px;align-self:stretch;margin:0;padding:0 9px;background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:6px;font:700 12px/20px Bahnschrift,sans-serif;letter-spacing:.09em;box-shadow:var(--cu-shadow)}
+#tug.cu-tug :is(.tg-troops,.tg-sets,.tg-set,.tg-row,.tg-troops>.tg-bkrow,.tg-house,.tg-blasts,.tg-house>.tg-bkrow,.tg-blasts>.tg-bkrow){flex:none;width:max-content;max-width:none;overflow:visible}
+#tug.cu-tug .tg-sets{height:var(--bh);gap:8px}
+#tug.cu-tug .tg-set{flex-direction:row;gap:3px;position:relative}
+#tug.cu-tug .tg-set[data-tier="2"]{margin-left:0}
+#tug.cu-tug .tg-bottom .tg-blocks button.tg-stufe.tg-stufe{display:flex;flex:none;flex-direction:column;width:24px;height:var(--bh);gap:0;padding:0;align-self:stretch;position:static;border:0!important;background:none!important;box-shadow:none!important;outline:0}
+#tug.cu-tug .tg-bottom .tg-stufe>b,#tug.cu-tug .tg-bk:is(.tg-house,.tg-blasts)>.tg-head{display:flex;flex:none;align-items:center;justify-content:center;gap:5px;width:24px;height:var(--bh);margin:0;padding:0;box-sizing:border-box;writing-mode:vertical-rl;rotate:180deg;background:var(--cu-plate);color:var(--cu-ink);border:1px solid var(--cu-edge);border-radius:6px;box-shadow:var(--cu-shadow);font:700 12px/22px Bahnschrift,sans-serif;letter-spacing:.06em;white-space:nowrap}
 #tug.cu-tug .tg-stufe>b::before{content:'STUFE'}
 #tug.cu-tug:lang(en) .tg-stufe>b::before{content:'TIER'}
-#tug.cu-tug .tg-stufe>b svg{width:11px;height:11px;fill:#f59a12;order:1}
-#tug.cu-tug .tg-one .tg-stufe>b::before{content:none}
-#tug.cu-tug .tg-bottom .tg-stufe em{align-self:stretch;padding:0 9px;background:var(--cu-head);color:#fff;border-radius:6px;font:700 12px/22px Bahnschrift,sans-serif}
-#tug.cu-tug .tg-bottom .tg-stufe.tg-no em{color:#fff}
-#tug.cu-tug .tg-one .tg-stufe{gap:3px}
-#tug.cu-tug .tg-one .tg-stufe>b,#tug.cu-tug .tg-one .tg-stufe em{padding:0 5px;letter-spacing:0}
-#tug.cu-tug .tg-row{flex:none;display:grid;grid-template-columns:repeat(var(--cols),var(--cw,82px));grid-auto-rows:89px;gap:5px 3px;padding:0}
-#tug.cu-tug .tg-card,#tug.cu-tug .tg-bottom .tg-house :is(.tg-keep,.tg-more),#tug.cu-tug .tg-bottom button.tg-blast,#tug.cu-tug .tg-bottom button.tg-part{position:relative;width:var(--cw,82px);height:89px;flex:none;box-sizing:border-box;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;corner-shape:round;box-shadow:var(--cu-shadow);overflow:hidden}
+#tug.cu-tug .tg-stufe>b svg{width:11px;height:11px;fill:#f59a12;order:1;rotate:90deg}
+#tug.cu-tug .tg-bottom .tg-blocks button.tg-stufe.tg-stufe em{position:absolute;left:calc(50% + 12px);translate:-50% 0;top:calc(var(--bh) / 2 - 14px);height:28px;z-index:5;display:flex;align-items:center;white-space:nowrap;padding:0 10px;border-radius:14px;background:var(--cu-head);color:#fff;font:700 13px/28px Bahnschrift,sans-serif;box-shadow:var(--cu-shadow)}
+#tug.cu-tug .tg-bottom .tg-stufe em::before{content:'🔓';margin-right:5px;font-size:11px}
+#tug.cu-tug .tg-set:not(.tg-locked) .tg-stufe em{display:none!important}
+#tug.cu-tug .tg-row{display:grid;grid-template-columns:repeat(var(--cols),var(--cw));grid-auto-rows:var(--ch);gap:4px 3px;padding:0}
+#tug.cu-tug.cu-one .tg-row{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:var(--ch);grid-auto-columns:var(--cw)}
+#tug.cu-tug .tg-card,#tug.cu-tug .tg-bottom .tg-house :is(.tg-keep,.tg-more),#tug.cu-tug .tg-bottom button.tg-blast,#tug.cu-tug .tg-bottom button.tg-part{position:relative;width:var(--cw);height:var(--ch);flex:none;box-sizing:border-box;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;corner-shape:round;box-shadow:var(--cu-shadow);overflow:hidden}
 #tug.cu-tug .tg-card.tg-shown{border-color:var(--cu-select);box-shadow:0 0 0 2.5px var(--cu-select),0 0 9px 3px rgba(255,170,30,.4)}
 #tug.cu-tug .tg-bottom .tg-card button.tg-buy{display:flex;flex-direction:column;align-items:center;position:absolute;inset:0;min-height:0;height:100%;padding:3px;border:0;background:none;box-shadow:none;gap:0}
-#tug.cu-tug .tg-bottom .tg-card button.tg-buy>i,#tug.cu-tug :is(.tg-keep,.tg-more,.tg-blast)>i{position:static;flex:none;width:100%;height:48px;border-radius:6px}
+#tug.cu-tug .tg-bottom .tg-card button.tg-buy>i,#tug.cu-tug :is(.tg-keep,.tg-more,.tg-blast)>i{position:static;flex:none;width:100%;height:var(--ih);border-radius:6px}
 #tug.cu-tug .tg-card i.tg-cut,#tug.cu-tug .tg-card i.tg-pic{background-size:contain,cover;background-position:center bottom,center}
 #tug.cu-tug .tg-card i.tg-cut.tg-foot{background-size:auto 190%,cover;background-position:50% 4%,center}
-#tug.cu-tug .tg-card .tg-name{display:block;font-size:11px;line-height:17px;white-space:nowrap;font-weight:400}
-#tug.cu-tug .tg-card .tg-buy>div{position:absolute;left:5px;right:auto;bottom:4px}
+#tug.cu-tug .tg-card .tg-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em;white-space:nowrap;font:400 11px/15px 'Bahnschrift SemiCondensed',Bahnschrift,sans-serif}
+#tug.cu-tug.cu-one .tg-card .tg-name{font-size:13px;line-height:20px}
+#tug.cu-tug .tg-card .tg-buy>div{position:absolute;left:5px;right:auto;bottom:3px}
 #tug.cu-tug .tg-bottom .tg-card .tg-buy>div em{padding:0;font-size:13px;line-height:17px;background:none}
+#tug.cu-tug.cu-one .tg-card .tg-buy>div{bottom:6px}
+#tug.cu-tug.cu-one .tg-bottom .tg-card .tg-buy>div em{font-size:15px;line-height:19px}
 #tug.cu-tug .tg-card .tg-buy>b{left:auto;right:3px;top:3px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:0 6px;background:var(--cu-select);color:#111;font:700 13px/18px Bahnschrift,sans-serif;z-index:2}
 #tug.cu-tug :is(.tg-buy,.tg-blast,.tg-part,.tg-keep,.tg-moment button) kbd{position:absolute;left:4px;right:auto;top:4px;z-index:2;min-width:16px;padding:0 4px;box-sizing:border-box;font:700 11px/15px Bahnschrift,sans-serif;background:#111c;border:1px solid #888;border-radius:4px;color:#fff;text-align:center;opacity:1}
-#tug.cu-tug .tg-bottom .tg-card button.tg-lvl{position:absolute;right:3px;bottom:3px;width:40px;height:19px;min-height:0;gap:2px;padding:0;border:0;background:none;box-shadow:none;border-radius:4px;color:#86db8f;z-index:1}
+#tug.cu-tug .tg-bottom .tg-card button.tg-lvl{position:absolute;right:3px;bottom:2px;width:40px;height:19px;min-height:0;gap:2px;padding:0;border:0;background:none;box-shadow:none;border-radius:4px;color:#86db8f;z-index:1}
+#tug.cu-tug.cu-one .tg-bottom .tg-card button.tg-lvl{bottom:7px}
 #tug.cu-tug .tg-bottom .tg-card button.tg-lvl.tg-no{color:#5d7c60}
 #tug.cu-tug .tg-card .tg-lvl .tg-ic{width:11px;height:11px}
 #tug.cu-tug .tg-card .tg-lvl .tg-pips{gap:2px}
 #tug.cu-tug .tg-card .tg-lvl .tg-pips b{width:5px;height:5px}
-#tug.cu-tug .tg-bottom .tg-card button.tg-less{left:4px;top:33px;width:19px;height:17px;opacity:1;pointer-events:auto;z-index:2;background:#111d;border:0;border-radius:5px;color:#fff;font:700 15px/16px Bahnschrift,sans-serif}
+#tug.cu-tug .tg-bottom .tg-card button.tg-less{left:4px;top:calc(var(--ih) - 15px);width:19px;height:17px;opacity:1;pointer-events:auto;z-index:2;background:#111d;border:0;border-radius:5px;color:#fff;font:700 15px/16px Bahnschrift,sans-serif}
 #tug.cu-tug .tg-locked .tg-card>.tg-buy>i,#tug.cu-tug .tg-locked .tg-buy>i{filter:grayscale(1) brightness(.85)}
 #tug.cu-tug .tg-locked :is(.tg-name,.tg-buy em){color:var(--cu-ink-soft)}
 #tug.cu-tug .tg-locked .tg-lvl{opacity:.5}
 #tug.cu-tug .tg-locked .tg-card::after{content:'🔒';position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:0 6px;background:#111d;font-size:10px;line-height:18px;text-align:center}
 /* house and strikes */
-#tug.cu-tug .tg-house,#tug.cu-tug .tg-blasts{align-items:flex-start}
+#tug.cu-tug :is(.tg-house,.tg-blasts)>.tg-bkrow{flex-direction:column;gap:4px}
+#tug.cu-tug.cu-one :is(.tg-house,.tg-blasts)>.tg-bkrow{flex-direction:row;gap:3px}
 #tug.cu-tug .tg-bottom .tg-house :is(.tg-keep,.tg-more),#tug.cu-tug .tg-bottom button.tg-blast{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:3px}
-#tug.cu-tug :is(.tg-keep,.tg-more)>b,#tug.cu-tug .tg-blast>span{font-size:11px;line-height:17px;font-weight:400;white-space:nowrap}
-#tug.cu-tug .tg-more>s{text-decoration:none;font-size:13px;line-height:15px}
+#tug.cu-tug :is(.tg-keep,.tg-more)>b,#tug.cu-tug .tg-blast>span,#tug.cu-tug .tg-bottom .tg-house :is(.tg-keep,.tg-more)>b{font:400 11px/15px 'Bahnschrift SemiCondensed',Bahnschrift,sans-serif;background:none;color:var(--cu-ink);white-space:nowrap}
+#tug.cu-tug.cu-one :is(.tg-keep,.tg-more)>b,#tug.cu-tug.cu-one .tg-blast>span,#tug.cu-tug.cu-one .tg-bottom .tg-house :is(.tg-keep,.tg-more)>b{font-size:13px;line-height:20px}
+#tug.cu-tug .tg-bottom .tg-house button.tg-keep em{font-size:13px;line-height:17px;background:none}
+#tug.cu-tug.cu-one .tg-bottom .tg-house button.tg-keep em,#tug.cu-tug.cu-one .tg-blast em{font-size:15px;line-height:19px}
+#tug.cu-tug .tg-more>s{text-decoration:none;font-size:13px;line-height:15px;background:none;color:var(--cu-ink)}
 #tug.cu-tug .tg-blast b{border-radius:8px}
-#tug.cu-tug .tg-parts{flex:none;width:698px;height:183px;margin-top:29px;flex-wrap:wrap;align-content:flex-start;gap:5px 3px}
+/* the defence parts take the place of the troops: same tiles */
+#tug.cu-tug .tg-parts{flex:none;height:var(--bh);flex-flow:column wrap;align-content:flex-start;gap:4px 3px}
 #tug.cu-tug .tg-bottom button.tg-part{padding:3px;gap:1px}
 #tug.cu-tug .tg-part>i{flex:1;width:100%;min-height:0}
 #tug.cu-tug .tg-part span{font-size:11px;line-height:13px}
 #tug.cu-tug .tg-part small{display:none}
-#tug.cu-tug .tg-partshead{position:absolute;top:0}
-/* save up and assault: the two big buttons */
-#tug.cu-tug .tg-moment{margin-left:auto;width:146px}
-#tug.cu-tug .tg-moment>.tg-head{display:none}
-#tug.cu-tug .tg-moment .tg-bkrow{gap:5px}
-#tug.cu-tug .tg-bottom .tg-moment button{width:146px;height:105px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:var(--cu-spawn);color:var(--cu-spawn-ink);border:1px solid var(--cu-edge);border-radius:9px;corner-shape:round}
-#tug.cu-tug .tg-moment button>b{font:700 21px Bahnschrift,sans-serif;letter-spacing:.04em;text-transform:uppercase!important;white-space:nowrap}
+#tug.cu-tug .tg-partshead{display:none}
+/* save up and assault */
+#tug.cu-tug .tg-moment{position:absolute;right:-148px;top:0;width:140px;margin:0}
+#tug.cu-tug.cu-one .tg-moment{right:-168px;width:160px}
+#tug.cu-tug .tg-moment .tg-bkrow{flex:none;flex-direction:column;gap:4px;width:100%;height:var(--bh)}
+#tug.cu-tug .tg-bottom .tg-moment button{width:100%;height:calc((var(--bh) - 4px) / 2);flex:none;display:flex;flex-flow:row wrap;align-content:center;align-items:center;justify-content:center;gap:4px 8px;background:var(--cu-spawn);color:var(--cu-spawn-ink);border:1px solid var(--cu-edge);border-radius:9px;corner-shape:round}
+#tug.cu-tug .tg-moment button>b{order:1;font:700 18px Bahnschrift,sans-serif;letter-spacing:.04em;text-transform:uppercase!important;white-space:nowrap}
 #tug.cu-tug .tg-bottom .tg-moment button kbd{position:static;order:5;opacity:1;background:#f5f5f5;color:#222;border:0;border-radius:6px;line-height:19px;padding:0 14px}
-#tug.cu-tug .tg-moment .tg-slots{align-self:center;gap:6px}
-#tug.cu-tug .tg-moment .tg-slots s{width:20px;height:20px;border:2px dashed #ddd9;border-radius:5px;box-sizing:border-box;flex:none}
-#tug.cu-tug .tg-bottom .tg-moment button.tg-rush{flex-flow:row wrap;align-content:center;column-gap:6px}
-#tug.cu-tug .tg-bottom .tg-moment button>i.tg-swords{flex:none;width:24px;height:24px}
-#tug.cu-tug .tg-swords svg{stroke:currentColor;height:24px;max-width:24px}
+#tug.cu-tug .tg-moment .tg-slots{order:2;align-self:center;gap:4px}
+#tug.cu-tug .tg-moment .tg-slots s{width:14px;height:14px;border:2px dashed #ddd9;border-radius:4px;box-sizing:border-box;flex:none}
+#tug.cu-tug .tg-bottom .tg-moment button>i.tg-swords{flex:none;width:22px;height:22px}
+#tug.cu-tug .tg-swords svg{stroke:currentColor;height:22px;max-width:22px}
 #tug.cu-tug .tg-rush .tg-meter{align-self:center;flex:none;width:112px;height:7px;margin:0 10px;border-radius:4px;background:#0007;box-shadow:none;order:4}
 #tug.cu-tug .tg-meter u{background:var(--cu-select)}
 #tug.cu-tug .tg-bottom .tg-moment button:is(.tg-on,.tg-go){box-shadow:0 0 0 2.5px var(--cu-select),0 0 9px 3px rgba(255,170,30,.4)}
 /* the window of the unit (tug-info.js) */
-#tug.cu-tug .tg-bottom .tg-info{position:relative;inset:auto;transform:none;box-sizing:border-box;width:312px;height:216px;padding:6px;display:grid;grid-template-columns:96px 1fr auto;grid-template-rows:26px 14px 14px 14px 24px 24px 1fr 28px;gap:4px 8px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;box-shadow:var(--cu-shadow);overflow:hidden}
+#tug.cu-tug .tg-bottom .tg-info{position:relative;inset:auto;transform:none;box-sizing:border-box;width:312px;height:var(--bh);padding:5px;display:grid;grid-template-columns:96px 1fr auto;grid-template-rows:26px 18px 18px 18px 28px 30px;align-content:space-between;gap:3px 7px;background:var(--cu-plate);border:1px solid var(--cu-edge);border-radius:8px;box-shadow:var(--cu-shadow);overflow:hidden}
 #tug.cu-tug .tg-bottom .tg-info[hidden]{display:grid;visibility:hidden}
 #tug.cu-tug .tg-info>i{align-self:stretch;grid-column:1;grid-row:1/-1;width:96px;height:auto;border-radius:6px}
 #tug.cu-tug .tg-info>i.tg-cut,#tug.cu-tug .tg-info>i.tg-cut.tg-foot{background-size:auto 112%,cover;background-position:center bottom,center}
-#tug.cu-tug .tg-info .tg-gwho{grid-column:2/4;grid-row:1;display:flex;align-items:center;flex-direction:row;justify-content:space-between;gap:6px;min-width:0;width:auto;padding:0 9px;background:var(--cu-head);color:var(--cu-head-ink);border-radius:7px}
+#tug.cu-tug .tg-info .tg-gwho{grid-column:2/4;grid-row:1;display:flex;align-items:center;flex-direction:row;justify-content:space-between;gap:6px;min-width:0;width:auto;padding:0 7px;background:var(--cu-head);color:var(--cu-head-ink);border-radius:7px}
 #tug.cu-tug .tg-info .tg-gwho h4{margin:0;font:700 15px Bahnschrift,sans-serif;white-space:nowrap;overflow:hidden;text-transform:none;color:inherit}
 #tug.cu-tug .tg-info .tg-gwho small{font-size:11px;white-space:nowrap;color:inherit;overflow:hidden}
 #tug.cu-tug .tg-info .tg-gvis{display:contents}
-#tug.cu-tug .tg-info .tg-gstats{grid-column:2/4;grid-row:2/5;display:grid;grid-template-columns:18px 1fr;grid-auto-rows:14px;gap:4px 5px;margin:0;font-size:13px}
+#tug.cu-tug .tg-info .tg-gstats{grid-column:2/4;grid-row:2/5;display:grid;grid-template-columns:18px 1fr;grid-auto-rows:18px;gap:3px 5px;margin:0;font-size:13px}
 #tug.cu-tug .tg-info .tg-gstats dd{display:flex;align-items:center;gap:3px;margin:0}
 #tug.cu-tug .tg-info .tg-gstats dd i{flex:1;height:8px;background:#0007;border-radius:2px;width:auto}
 #tug.cu-tug .tg-info .tg-gstats dd i.on{background:#ffd27a}
 #tug.cu-tug .tg-info .tg-gstats small{width:46px;text-align:right;font:700 13px Bahnschrift,sans-serif;color:var(--cu-ink)}
 #tug.cu-tug .tg-info .tg-grp{grid-column:2/4;grid-row:5;display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;margin:0;padding:0;border:0}
-#tug.cu-tug .tg-info .tg-upchip{grid-column:2/4;grid-row:6;justify-self:start}
+#tug.cu-tug .tg-info .tg-upchip{grid-column:3;grid-row:5;justify-self:end}
 #tug.cu-tug .tg-info .tg-chip{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 6px;background:#0004;border:1px solid #fff2;border-radius:5px;font-size:12px;white-space:nowrap}
 #tug.cu-tug .tg-info .tg-chip .tg-ic{width:13px;height:13px}
-#tug.cu-tug .tg-info :is(.tg-max,.tg-men){grid-column:2/4;grid-row:7;justify-self:start;align-self:center}
-#tug.cu-tug .tg-info .tg-end-grp{grid-column:2;grid-row:8;overflow:visible}
+#tug.cu-tug .tg-info :is(.tg-max,.tg-men){grid-column:2/4;grid-row:6;justify-self:start;align-self:center}
+#tug.cu-tug .tg-info .tg-end-grp{grid-column:3;grid-row:6;justify-self:start;overflow:visible}
 #tug.cu-tug .tg-info .tg-tierchip{position:absolute;left:6px;top:6px;background:#111c;color:#fff}
 #tug.cu-tug .tg-info .tg-cancel{height:24px;padding:0 6px;font-size:12px}
-#tug.cu-tug .tg-info .tg-iprice{grid-column:3;grid-row:8;align-self:center;background:none;padding:0;font:700 18px Bahnschrift,sans-serif;color:#ffd27a}
+#tug.cu-tug .tg-info .tg-iprice{grid-column:3;grid-row:6;justify-self:end;align-self:center;background:none;padding:0;font:700 18px Bahnschrift,sans-serif;color:#ffd27a}
 #tug.cu-tug .tg-bottom .tg-info .tg-iprice::after{content:''}
-#tug.cu-tug .tg-info .tg-grp[role=group][aria-label^="Stark"],#tug.cu-tug .tg-info .tg-grp[role=group][aria-label^="Strong"]{grid-row:7}
+#tug.cu-tug .tg-info .tg-grp[role=group][aria-label^="Stark"],#tug.cu-tug .tg-info .tg-grp[role=group][aria-label^="Strong"]{grid-column:2;grid-row:6}
 #tug.cu-tug .tg-info .tg-mini{width:24px;height:20px;overflow:hidden}
-#tug.cu-tug .tg-bottom .tg-info:not(:has(.tg-gstats)) .tg-gvis{display:flex;grid-column:2/4;grid-row:2/8;flex-wrap:wrap;align-content:flex-start;gap:5px;align-items:center}
+#tug.cu-tug .tg-bottom .tg-info:not(:has(.tg-gstats)) .tg-gvis{display:flex;grid-column:2/4;grid-row:2/7;flex-wrap:wrap;align-content:flex-start;gap:5px;align-items:center}
 #tug.cu-tug .tg-info:not(:has(.tg-gstats)) :is(.tg-grp,.tg-chip){grid-column:auto;grid-row:auto}
-/* zoom: the bar is drawn for 1600 x 900 and keeps its share of the width */
-#tug.cu-tug :is(.tg-bottom,.tg-frame,.tg-map,.tg-badge,.tg-goal,.tg-say,.tg-front,.tg-takt,.tg-clock,.tg-top button,.tch-plate){zoom:var(--cu-z,1)}
-#tug.cu-tug .tg-bottom .tg-house :is(.tg-keep,.tg-more)>b{font:400 11px/17px Bahnschrift,sans-serif;background:none;color:var(--cu-ink)}
-#tug.cu-tug .tg-bottom .tg-house button.tg-keep em{font-size:13px;line-height:17px;background:none}
-#tug.cu-tug .tg-bottom .tg-house button.tg-more>s{background:none;color:var(--cu-ink)}
-#tug.cu-tug .tg-bottom .tg-blocks button.tg-stufe.tg-stufe{border:0!important;background:none!important;box-shadow:none!important;outline:0}
-#tug.cu-tug .tg-bottom .tg-blocks button.tg-stufe.tg-stufe em{background:var(--cu-head);color:#fff;font:700 12px/22px Bahnschrift,sans-serif;padding:0 9px;align-self:stretch}
-#tug.cu-tug .tg-bottom .tg-blocks .tg-one button.tg-stufe.tg-stufe em{padding:0 5px}
-#tug.cu-tug .tg-moment button>b{order:1}
-#tug.cu-tug .tg-moment .tg-slots{order:2}
+/* zoom: tug-hud-pc.js */
+#tug.cu-tug :is(.tg-bottom,.tg-frame,.tg-map,.tg-badge,.tg-goal,.tg-say,.tg-front,.tg-takt,.tg-clock,.tch-plate){zoom:var(--cu-z,1)}
 #tug.cu-tug button.tg-tank.tg-hot{background:var(--cu-plate);border-color:var(--cu-edge);color:var(--cu-ink)}
 #tug.cu-tug .tg-tank.tg-tank.tg-tank{background:var(--cu-plate);border-color:var(--cu-edge);color:var(--cu-ink)}
 #tug.cu-tug .tg-info .tg-tierchip::before{content:'Stufe '}
 #tug.cu-tug:lang(en) .tg-info .tg-tierchip::before{content:'Tier '}
-#tug.cu-tug .tg-card .tg-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 #tug.cu-tug .tg-info .tg-gwho h4{flex:none}#tug.cu-tug .tg-info .tg-gwho small{min-width:0;text-overflow:ellipsis}
 /* the signs on the field grow with the bar; tug-view.js places them with a transform, so the type grows and not the zoom */
 #tug.cu-tug .tg-tank.tg-tank{font-size:calc(14px*var(--cu-z,1));padding:calc(4px*var(--cu-z,1)) calc(9px*var(--cu-z,1))}
+
+#tug.cu-tug .tg-info .tg-grp.tg-gears{grid-column:2;grid-row:5}
+#tug.cu-tug .tg-info .tg-end-grp:has(.tg-cancel) .tg-keychip{display:none}
+/* one row: the window is lower */
+#tug.cu-tug.cu-one .tg-bottom .tg-info{width:318px;padding:4px;grid-template-columns:84px 1fr auto;grid-template-rows:24px 13px 13px 13px 24px 25px;gap:2px 7px}
+#tug.cu-tug.cu-one .tg-info>i{width:84px}
+#tug.cu-tug.cu-one .tg-info .tg-gstats{grid-auto-rows:13px;gap:2px 5px;font-size:12px}
+#tug.cu-tug.cu-one .tg-info .tg-grp .tg-lbl{font-size:10px;line-height:11px}
+#tug.cu-tug.cu-one .tg-info .tg-tierchip{height:18px}

@@ -20,10 +20,6 @@
 #pick .fc-p{font-size:clamp(14px,1.05vw,18px);line-height:1.45;opacity:.92;text-align:left}
 #pick .fc-p .hl{font-weight:400}
 #pick .fc-p .hl-money{color:#7fd98a}#pick .fc-p .hl-oil{color:#f0b24a}#pick .fc-p .hl-scrap{color:#f08a4a}#pick .fc-p .hl-life{color:#ff6b6b}#pick .fc-p .hl-heal{color:#4fd1c5}#pick .fc-p .hl-speed{color:#6bb0ff}#pick .fc-p .hl-tun{color:#c08aff}
-#pick .fc-diff{display:flex;align-items:center;gap:5px}
-#pick .fc-diff i{width:11px;height:11px;border-radius:50%;border:1.5px solid #8a9aa6}
-#pick .fc-diff i.on{background:#f1c24a;border-color:#f1c24a;box-shadow:0 0 8px rgba(241,194,74,.55)}
-#pick .fc-diff em{font-style:normal;font-size:clamp(10px,.75vw,12px);letter-spacing:.1em;text-transform:uppercase;color:#cfd9e0;margin-left:3px}
 #pick .fc-s{display:flex;flex-direction:column;gap:5px;align-self:stretch;padding-top:clamp(6px,1.2vh,12px);border-top:1px solid color-mix(in srgb,var(--fc) 35%,transparent);text-align:left;font-size:clamp(12px,.9vw,15px);line-height:1.4}
 #pick .fc-s em{font-style:normal;text-transform:uppercase;font-size:clamp(10px,.75vw,12px);letter-spacing:.18em;color:var(--fc)}
 #pick .fc-l{display:flex;flex-direction:column;gap:3px}
@@ -95,7 +91,7 @@
 #pick .fc-lock .fc-go{border-style:dashed;background:none;color:inherit}
 #pick .fc-p .lore-style,#pick .fc-p .lore-style .hl{font-weight:700}
 
-/* the same lines of all cards lie side by side (subgrid: logo, name, tag, difficulty, text, advantages, resource, building, button) */
+/* the same lines of all cards lie side by side (subgrid: logo, name, tag, text, advantages, resource, building, button) */
 #pick .fc-row{grid-auto-rows:auto}
 #pick .fc-s{justify-self:stretch}
 #pick .fc-s.fc-empty{border-top:0;padding:0}
@@ -159,7 +155,6 @@
 /* one card below the other (phone): the logo moves under the units here too */
 @media (max-width:1100px){#pick .fc-b .fc-logo{margin-top:62%}}
 /* V591 (Bene 22.12.2026): the card tells the playstyle in two blocks, economy and units, as short lists */
-#pick .fc-b{grid-row:span 6}
 #pick .fc-k{font-weight:700;color:#fff}
 #pick .fc-ul{gap:clamp(1px,.35vh,5px)}
 #pick .fc-ul>span{position:relative;padding-left:13px;text-wrap:pretty}

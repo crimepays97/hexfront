@@ -1,7 +1,7 @@
 // xp.js - the commander level and the levels of the unit types in the new "Classic" (Bene 26.12.2026). Pure numbers and rules, without imports.
-// All units of a player collect XP into ONE pot. It lifts the player as commander; every commander level gives a point, and a point plus money lifts one unit type by a level. The tiers cost money only (type-levels.js, Bene 28.12.2026).
+// All units of a player collect XP into ONE pot. It lifts the player as commander; every commander level gives a point; a point plus money lifts one unit type by a level, a point alone buys a stage of the research star (research-star.js). The tiers cost money only (type-levels.js, Bene 28.12.2026).
 export const XP = {
-  steps: [0, 5e5, 1.7e6, 3.2e6, 5.1e6, 7.4e6, 10.2e6, 13.5e6], // $ of destroyed worth for commander level 1, 2, 3 ...: slow on purpose (Bene: levelling must not go fast; numbers by the AI); the first one earlier, because a match starts with Tier I only (Bene 27.12.2026); less steep after level 2 (Bene 29.12.2026, before 2.3, 4.2, 6.4, 9, 12, 15.5 million)
+  steps: [0, 5e5, 1.7e6, 3.2e6, 5.1e6, 7.4e6, 10.2e6, 13.5e6, 17e6, 20.5e6, 24e6, 27.5e6, 31e6], // 13 levels = 12 points, enough for four full strands of the research star; $ of destroyed worth for commander level 1, 2, 3 ...: slow on purpose (Bene: levelling must not go fast; numbers by the AI); the first one earlier, because a match starts with Tier I only (Bene 27.12.2026); less steep after level 2 (Bene 29.12.2026, before 2.3, 4.2, 6.4, 9, 12, 15.5 million)
   gain: 1.1, // everything that counts is worth 10 % more (Bene 29.12.2026)
   per: 100, // $ of worth shown as 1 XP
   loss: 0.25, // part of the worth of an own lost unit that counts too, so that the winner does not run away (Bene)

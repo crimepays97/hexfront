@@ -21,9 +21,10 @@
 #start :is(.mb-t,.mb-i,.mb-f,#stName):focus-visible{outline:2px solid #ffe9a8;outline-offset:-3px}
 #start .mb-go:focus-visible{outline-color:#1a1206}
 .mb-acc{border-right:0;padding:0 clamp(12px,1.2vw,24px)}
-.mb-acc .mb-x b{max-width:calc(100vw - 110px)}/* a name has up to 20 characters (NAME_LENGTH) and stands there in full, the box grows with it (Bene 01.01.2027) */
+.mb-acc .mb-x{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}/* only the picture, no name (Bene 02.01.2027); the name stays for screen readers */
+.mb-t.mb-acc[data-drop]::after{content:none}
 /* the frame of the commander badge in the match (Bene 31.12.2026): gold edge, the lower outer corner cut */
-.mb-av{flex:none;width:34px;height:33px;box-sizing:border-box;padding:2px;background:linear-gradient(#6d5630,#c39a52);clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%);color:#f3e6c4;font-size:16px;font-weight:700}
+.mb-av{flex:none;width:42px;height:41px;box-sizing:border-box;padding:2px;background:linear-gradient(#6d5630,#c39a52);clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%);color:#f3e6c4;font-size:16px;font-weight:700}
 .mb-av>span{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;background:#1d170f;clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,0 84%)}
 .mb-av img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .mb-drop{position:absolute;z-index:5;top:100%;left:0;right:0;display:grid;background:rgba(22,17,10,.97);border:1px solid rgba(227,190,110,.55);border-top:0;box-shadow:0 16px 34px rgba(0,0,0,.5)}
@@ -76,7 +77,7 @@ html:root body:has(#start) #fps{display:none}
   .mb{flex-wrap:wrap}
   .mb-t{height:clamp(50px,10vh,64px)}
   .mb-nav{order:3;flex:0 0 100%;grid-template-columns:1.25fr 1fr 1fr 1fr;border-left:0;border-top:1px solid var(--mb-line)}
-  .mb-av{width:34px;height:34px;font-size:16px}
+  .mb-av{width:42px;height:42px;font-size:18px}
   .mb-ad{right:0}
 }
 @media (max-width:760px){
@@ -113,8 +114,6 @@ html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMe
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button.sel{color:#ffd98e;font-weight:700;background:rgba(227,190,110,.14);box-shadow:inset 3px 0 var(--tb-gold)}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button.sel:not(:focus-visible){outline:0}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) :is(#gfxMenu,#langMenu) button:hover{color:#1a1206;background:#d9a64e}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #colReset{min-height:36px;padding:0 16px;font:600 14px/1 var(--tb-font);color:var(--tb-ink);background:none;border:1px solid var(--tb-edge);box-shadow:none}
-html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #colReset:hover{color:#1a1206;background:#d9a64e}
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #help.panel{padding:16px 20px;font-size:15px;line-height:1.55}
 /* the music player: track on top, three buttons, two sliders */
 html:root[data-skin] body:has(:is(#start,#vs,#pick,#wwait)) #radio{box-sizing:border-box;width:min(300px,calc(100vw - 16px));margin-top:0;padding:16px 20px 18px;gap:14px}
@@ -154,7 +153,6 @@ html:root[data-skin] body #start#start .st-rkb button:focus-visible{outline:2px 
 @media (max-width:420px){.mb-nav>.mb-t:not(.mb-go){font-size:11px}}
 /* headings only, centred in their boxes (Bene 22.12.2026) */
 .mb-t .mb-x{text-align:center;align-content:center}
-.mb-acc .mb-x{text-align:left}
 
 /* wiki and duel simulator hang below the bar of the main menu instead of taking the whole window (Bene 23.12.2026) */
 body:has(#start) :is(#units,#duel,#stage,#changes){top:var(--mb-h,92px)}

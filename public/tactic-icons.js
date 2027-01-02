@@ -11,7 +11,7 @@ export const TAC_PATHS = [
   'M8 1.5L13.5 3.5V8c0 3.3-2.3 5.6-5.5 6.5C4.8 13.6 2.5 11.3 2.5 8V3.5z', // defensive stance: the yellow shield
   'M1.9 1H3.1V11H4.4L2.5 15L0.6000000000000001 11H1.9z M7.4 1H8.6V11H9.9L8 15L6.1 11H7.4z M12.9 1H14.1V11H15.4L13.5 15L11.6 11H12.9z', // retreat: three long thin pink arrows down (Bene 28.12.2026)
 ];
-export const TAC_COLORS = ['#f4f4f2', '#6fd08c', '#ff4d42', '#d9a978', '#ff9a3c', '#6fb0ff', '#f2c230', '#ff6fc4']; // filled, the same as the stance_* symbols (Bene 23.12.2026)
+export const TAC_COLORS = ['#f4f4f2', '#6fd08c', '#ff4d42', '#6fd08c', '#ff9a3c', '#6fb0ff', '#f2c230', '#ff6fc4']; // filled, the same as the stance_* symbols (Bene 23.12.2026)
 
 /** Inline SVG of one mode symbol; '' for an unknown mode. */
 export function tacIcon(mode, size = 16) {

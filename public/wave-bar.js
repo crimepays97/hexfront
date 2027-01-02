@@ -62,11 +62,15 @@ export function waveCenter(units, w) {
   return { x, y, r: Math.max(...best.map((u) => Math.hypot(u.x - x, u.y - y))) };
 }
 
-export function createWaveBar({ lang = 'de', onPick, onJump, onMode, onAgain }) {
+/** The crown of the VIP: on his button above the waves and on the mark over him at the base. */
+export const CROWN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.500 7L21 7l-2 11H5zM5 19.500h14V21H5z"/></svg>';
+
+export function createWaveBar({ lang = 'de', onPick, onJump, onMode, onAgain, onVip }) {
   const el = document.createElement('div');
   el.id = 'wavebar'; el.hidden = true; el.setAttribute('role', 'group');
   let sig = '', waves = [], last = null;
   el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-vip]')) { onVip?.(); return; }
     const b = e.target.closest('[data-wt]');
     if (!b) return;
     const w = waves.find((x) => x.t === +b.dataset.wt);
@@ -104,17 +108,17 @@ export function createWaveBar({ lang = 'de', onPick, onJump, onMode, onAgain }) 
   return {
     el,
     hovered() { const t = el.querySelector('.wv:hover')?.dataset.wt; return t === undefined ? null : waves.find((w) => w.t === +t) ?? null; }, // the wave under the mouse (wave-info.js)
-    update(list, sel, lg, stay = false) { // stay: the bar is there from the first second, before any wave is out (new Classic, Bene 26.12.2026)
+    update(list, sel, lg, stay = false, vip = null) { // vip: { title, wait } while the player's VIP lives: his gold button stands above the waves (Bene 02.01.2027) // stay: the bar is there from the first second, before any wave is out (new Classic, Bene 26.12.2026)
       const L = lg === 'en' ? 'en' : 'de', T = TXT[L]; L0 = L; alt = stay; // the new Classic has two strategies more
-      const s = `${L}|${stay}|` + list.map((w) => `${w.t}:${w.n}:${Math.round((100 * w.alive) / w.total)}:${w.mode}:${waveSelState(w, sel)}:${Math.round(w.left * 100)}`).join(',');
+      const s = `${L}|${stay}|${vip?.title}|${vip?.wait}|` + list.map((w) => `${w.t}:${w.n}:${Math.round((100 * w.alive) / w.total)}:${w.mode}:${waveSelState(w, sel)}:${Math.round(w.left * 100)}`).join(',');
       if (s === sig) return;
       sig = s; waves = list;
-      el.hidden = !list.length && !stay;
-      el.innerHTML = !list.length ? `<span class="wv-none">${T.none}</span>` : list.map((w) => {
+      el.hidden = !list.length && !stay && !vip;
+      el.innerHTML = (vip ? `<button type="button" class="wv wv-vip${vip.wait ? ' wv-wait' : ''}" data-vip="1" title="${vip.title}" aria-label="${vip.title}">${CROWN}<b>VIP</b></button>` : '') + (!list.length ? `<span class="wv-none">${T.none}</span>` : list.map((w) => {
         const f = Math.max(0, Math.min(1, w.alive / w.total)), hue = Math.round(f * 110), st = waveSelState(w, sel);
         const mi = w.mode > 0 ? `<i class="wv-m">${uiStance(w.mode, 12)}</i>` : '';
         return `<button type="button" class="wv${st === 2 ? ' wv-on' : st === 1 ? ' wv-part' : ''}" data-wt="${w.t}" ${stay ? 'aria-label' : 'title'}="${T.wave(w.num)} · ${T.units(w.n)} · ${Math.round(f * 100)} %${w.left === null ? '' : ` · ${T.left(Math.round(w.left * RT.lifeCycles * 20))}`}&#10;${T.tip}${stay ? ` · ${T.again}` : ''}">${GLYPH}<b class="wv-n">${w.num}</b>${mi}<span class="wv-hp" aria-label="${T.hp}"><span style="width:${Math.round(f * 100)}%;background:hsl(${hue} 70% 46%)"></span></span>${w.left === null ? '' : `<span class="wv-life" aria-label="${T.life}"><span style="width:${Math.round(w.left * 100)}%"></span></span>`}</button>`;
-      }).join('');
+      }).join(''));
     },
   };
 }

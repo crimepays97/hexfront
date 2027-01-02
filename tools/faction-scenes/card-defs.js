@@ -18,11 +18,11 @@ const tierFor = (key, c) => c.tier ?? (key.startsWith('worker') ? 1 : c.k && /^(
  *  palm at each edge of the picture. Sized after the distance D of the camera. */
 function shore(scene, mid, D, back = 0, sea = '#7fcdbd', dusk = 0) {
   const edge = mid.z - D * (0.75 + back), add = (geo, col, x, y, z) => { const m = new THREE.Mesh(geo, A.lam(col)); m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
-  add(new THREE.PlaneGeometry(D * 60, D * 30), sea, mid.x, -0.38, edge - D * 15).rotation.x = -Math.PI / 2;
-  add(new THREE.BoxGeometry(D * 8, D * 0.016, D * 0.02), '#fff1ea', mid.x, -0.4 + D * 0.008, edge);
+  add(new THREE.PlaneGeometry(D * 60, D * 30), sea, mid.x, 0.02, edge - D * 15).rotation.x = -Math.PI / 2;
+  add(new THREE.BoxGeometry(D * 8, D * 0.016, D * 0.02), '#fff1ea', mid.x, D * 0.008, edge);
   for (const side of [-1, 1]) {
-    const x = mid.x + side * D * 0.37, z = edge + D * 0.04, h = D * (side < 0 ? 0.3 : 0.24), top = V(x - side * h * 0.1, -0.4 + h, z);
-    const trunk = add(new THREE.CylinderGeometry(h * 0.018, h * 0.032, h, 7), '#c9a184', x - side * h * 0.05, -0.4 + h / 2, z); trunk.rotation.z = side * 0.1;
+    const x = mid.x + side * D * 0.37, z = edge + D * 0.04, h = D * (side < 0 ? 0.3 : 0.24), top = V(x - side * h * 0.1, h, z);
+    const trunk = add(new THREE.CylinderGeometry(h * 0.018, h * 0.032, h, 7), '#c9a184', x - side * h * 0.05, h / 2, z); trunk.rotation.z = side * 0.1;
     for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, leaf = add(new THREE.ConeGeometry(h * 0.055, h * 0.42, 4), dusk ? (i % 2 ? '#1d3a34' : '#152c2a') : i % 2 ? '#4fae8f' : '#3f9d84', top.x + Math.cos(a) * h * 0.17, top.y - h * 0.035, top.z + Math.sin(a) * h * 0.17); leaf.rotation.set(Math.sin(a) * 1.85, 0, -Math.cos(a) * 1.85); leaf.scale.z = 0.3; }
   }
 }
@@ -67,7 +67,7 @@ U.bun = { f: 'cartel', k: 'bun', a: 0.75, do: 'none' }; U.bsv = { f: 'cartel', k
 for (const f of ['aegis', 'krasny', 'freedom']) U['bsv-' + f] = { f, k: 'bsv', w: '@' + f, a: 1.15, do: 'none' }; // turned towards the camera: the wiki shows the middle of the picture only; the cars of the other VIPs (vip.js)
 for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const c = upright(key, c0);
-  const F = FAC[c.f], W = A.W, H = A.H, floor = F.villa ? -0.4 : 0, M = moodOf(c.f, tierFor(key, c)); A.current.own = F.own;
+  const F = FAC[c.f], W = A.W, H = A.H, floor = 0, M = moodOf(c.f, tierFor(key, c)); A.current.own = F.own;
   const scene = moodScene(M, c.base || key, V(14, 24, 24), floor, WIDE);
   const sol = c.from !== undefined && !key.startsWith('worker'), y = c.air ? 30 : 0, ex = { tg: 1, ...c.ex };
   let o;
@@ -86,10 +86,12 @@ for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
   const cut = all.filter((v) => v.y >= lo + h * (c.from || 0) && v.y <= lo + h * (c.to || 1)), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 4000), mid = new THREE.Box3().setFromPoints(cut).getCenter(V(0, 0, 0)), dir = V(0, GOLD(26), 1).normalize();
   let room = c.room ? c.room : c.do === 'run' ? [0.4, 0.93] : c.do === 'none' || c.do === 'heal' || c.do === 'radar' ? [0.05, 0.95] : c.do === 'flame' ? [0.02, 0.68] : c.do === 'cannon' ? [0.03, 0.93] : sol ? [0.03, 0.8] : [0.04, 0.9], top = c.top ?? { launch: 0.1, salvo: 0.3, bottle: 0.2, bombs: 0.08, heal: 0.24, radar: 0.16 }[c.do] ?? (sol ? 0.12 : 0.1), bot = sol && c.from ? 1.02 : 0.80; let D = h * 3;
   if (window.__wiki) { room = sol ? [0.05, c.do === 'flame' ? 0.74 : 0.86] : [0.0, 1.0]; top = c.wtop ?? (c.do === 'salvo' || c.do === 'launch' ? 0.2 : c.do === 'bombs' ? 0.1 : c.air ? 0.14 : 0.08); bot = c.wbot ?? (sol && c.from ? 0.74 : 0.7); }
+  const feet = all.filter((v) => v.y < lo + h * 0.03);
   for (let i = 0; i < 40; i++) {
     cam.position.copy(mid).addScaledVector(dir, D); cam.lookAt(mid); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
     const b = [9, 9, -9, -9]; for (const p of cut) { const q = p.clone().project(cam), x = (q.x + 1) / 2, yy = (1 - q.y) / 2; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], yy); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], yy); }
-    const s = Math.max((b[2] - b[0]) / (room[1] - room[0]), (b[3] - b[1]) / (bot - top)), vh = 2 * Math.tan(13 * Math.PI / 180) * D, vw = vh * W / H;
+    let s = Math.max((b[2] - b[0]) / (room[1] - room[0]), (b[3] - b[1]) / (bot - top)); if (window.__wiki && sol) s = Math.max(s, (Math.max(...feet.map((v) => (1 - v.clone().project(cam).y) / 2)) - b[1]) / (0.76 - top)); // the boots stay above the name and the price
+    const vh = 2 * Math.tan(13 * Math.PI / 180) * D, vw = vh * W / H;
     mid.x += ((b[0] + b[2]) / 2 - (room[0] + room[1]) / 2) * vw * 0.8; mid.y -= ((b[1] + b[3]) / 2 - (sol && c.from ? top + (b[3] - b[1]) / 2 : (top + bot) / 2)) * vh * 0.8; D *= 1 + (s - 1) * 0.7;
   }
   const u = D * 0.03, far = (x, yy, z) => mid.clone().add(V(x * D * 0.5, 0, 0)).setY(yy).add(V(0, 0, -z)); // u: a length that looks the same on every card
@@ -111,7 +113,7 @@ for (const [key, c0] of Object.entries(U)) SCENES[key] = () => {
     case 'rocket': { const e = mz.clone().addScaledVector(fwd, u * 4.4).add(V(0, u * (c.rise ? 2.2 : 0.5), 0)); A.trail(scene, mz.clone(), e, { n: 22, r: u * 0.55, head: '#ffb84a' }); A.sprite(scene, A.glowTex, mz, u * 6, '#ff9a3a', 0.7); for (let i = 0; i < 7; i++) A.sprite(scene, A.puffTex, base.clone().setY(mz.y).addScaledVector(fwd, -best * (0.7 + i * 0.22)).add(V(0, 0, -u)), u * (1.6 + i * 0.4), '#e6dcc8', 0.55, false); break; }
     case 'cruise': { const d = o.dyn.daria, t = d.tube(0); o.group.updateMatrixWorld(true); const a = d.inner.localToWorld(t.mouth.clone()), e = o.shot.localToWorld(V(-o.shot.position.x * 0, 0, 0)), tail = a.clone().lerp(e, 0.45), back = d.inner.localToWorld(t.rear.clone()); A.trail(scene, a, tail, { n: 16, r: u * 0.55, head: '#ffb84a' }); A.sprite(scene, A.glowTex, tail, u * 7, '#ff9a3a', 0.8); for (let i = 0; i < 12; i++) A.sprite(scene, A.puffTex, back.clone().add(V(R(-2.2, 1) * u, R(-2.5, 0.8) * u, R(-1.5, 1.5) * u)), u * R(2, 3.6), '#efe0c8', 0.6, false); break; }
     case 'salvo': for (let i = 0; i < 4; i++) { const a = V(mid.x, lo + h * 0.85, mid.z).addScaledVector(fwd, u * (i * 1.4 - 1)), d = fwd.clone().add(V(0, 0.75, 0)).normalize(), e = a.clone().addScaledVector(d, u * (3 + i * 3)).add(V(0, 0, (i % 2 ? 1 : -1) * u)); A.trail(scene, a, e, { n: 24, r: u * 0.45, head: '#ffb84a' }); } break;
-    case 'launch': A.sprite(scene, A.glowTex, V(base.x, u * 1.5, base.z).addScaledVector(fwd, -best * 0.8), u * 12, '#ff8a2a', 0.9); for (let i = 0; i < 14; i++) A.sprite(scene, A.puffTex, V(base.x + R(-1, 1) * best * 0.6, u * R(0.4, 2), base.z).addScaledVector(fwd, -best * R(0.4, 1.3)), u * R(2.5, 4.5), '#efe0c8', 0.5, false); break;
+    case 'launch': A.sprite(scene, A.glowTex, V(base.x, u * 1.5, base.z).addScaledVector(fwd, -best * 0.8), u * 9, '#ff8a2a', 0.35); for (let i = 0; i < 12; i++) A.sprite(scene, A.puffTex, V(base.x + R(-1, 1) * best * 0.5, u * R(0.3, 1.6), base.z).addScaledVector(fwd, -best * R(0.9, 1.6)).add(V(0, 0, -u * 2)), u * R(2, 3.6), '#a8927a', 0.34, false); break; // behind the truck and dim: it must stay readable (Bene 02.01.2027)
     case 'bombs': for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(u * 0.42, u * 1.2, 4, 10), A.lam('#2c3228')); m.position.copy(mid).add(V(-u * (i * 1.3 - 1), -u * (3 + i * 1.7), h)); if (window.__wiki) m.scale.setScalar(0.5); m.rotation.z = Math.PI / 2 - 0.5 - i * 0.12; scene.add(m); } break;
     case 'heal': { const cr = (x, yy, s, op) => { for (const [w, hh] of [[1, 0.32], [0.32, 1]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w * s, hh * s), new THREE.MeshBasicMaterial({ color: '#58f08a', transparent: true, opacity: op })); m.position.copy(mid).add(V(x * D, yy * D, 0)); m.material.depthTest = false; m.renderOrder = 20; scene.add(m); } }; cr(-0.17, 0.15, u * 2.4, 0.95); cr(0.16, 0.17, u * 1.8, 0.85); cr(0.02, 0.2, u * 1.3, 0.7); break; }
     case 'radar': for (let i = 1; i < 5; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(u * 1.7 * i, u * 0.16, 6, 60, 1.6), A.bas('#7fe0ff', 0.8 - i * 0.13, true)); m.position.set(mid.x, lo + h * 0.85, mid.z); m.rotation.z = 0.8; m.material.depthTest = false; scene.add(m); } break;
@@ -209,10 +211,10 @@ window.CARD_KEYS = Object.keys(SCENES);
    1 town control: a line stands in front of the houses, 2 attack: a charge with a tank, 3 man defences: soldiers fire from behind sandbags, 4 hold: a squad stands still behind a white line, weapons ready, nobody fires, 5 take the centre: a squad around a monument on a paved square, 6 defensive stance: a line of kneeling soldiers takes aim, 7 retreat: a squad runs towards the viewer, explosions behind it. ---------- */
 if (window.__strat) {
   const SOL = { aegis: ['ak', 'ak', 'gl'], cartel: ['uzi0', 'sic', 'uzi1'], krasny: ['eli', 'rek0', 'eli'], freedom: ['gue', 'gue', 'rsn'] }, TANK = { aegis: 'kol', cartel: 'shm', krasny: 'zar', freedom: 'plz' };
-  const house = (s, x, z, w, hh, col, trim) => { A.box(s, w, hh, w * 0.8, col, x, -0.4, z); A.box(s, w * 1.06, hh * 0.05, w * 0.86, trim, x, hh - 0.4, z); for (const fx of [-0.28, 0.02, 0.3]) for (const fy of [0.2, 0.62]) A.box(s, w * 0.13, hh * 0.2, 0.1, '#4c6a78', x + fx * w, hh * fy, z + w * 0.4); };
+  const house = (s, x, z, w, hh, col, trim) => { A.box(s, w, hh, w * 0.8, col, x, 0, z); A.box(s, w * 1.06, hh * 0.05, w * 0.86, trim, x, hh, z); for (const fx of [-0.28, 0.02, 0.3]) for (const fy of [0.2, 0.62]) A.box(s, w * 0.13, hh * 0.2, 0.1, '#4c6a78', x + fx * w, hh * fy, z + w * 0.4); };
   const strat = (mode, f) => () => {
     const M = moodOf(f, 2), F = { ...FAC[f], ...M }; A.current.own = F.own;
-    const floor = F.villa ? -0.4 : 0, s = moodScene(M, 'strat' + mode + f, V(-14, 24, 24), floor, WIDE);
+    const floor = 0, s = moodScene(M, 'strat' + mode + f, V(-14, 24, 24), floor, WIDE);
     const at = (w, x, z, a, o = {}) => { const m = man3(s, w, V(0, 0, 0), a, o.mv || 0, o.tg ?? 1, o.tac); m.group.position.set(x * h, 0, z * h); m.group.updateMatrixWorld(true); return m; };
     const probe = man3(s, SOL[f][0], V(0, 0, 0), 0, 0, 1), bx = []; verts(probe, (v) => bx.push(v.clone())); const ys = sample(bx).map((v) => v.y), h = Math.max(...ys) - Math.min(...ys); s.remove(probe.group);
     const D = h * [4.7, 5.2, 5.6, 4.5, 4.4, 6.4, 3.9, 5.0][mode], cy = h * [1.0, 1.05, 1.15, 1.0, 0.95, 1.4, 0.72, 1.0][mode], cam = A.camera(V(0, cy, D), V(0, cy - D * GOLD(26), 0), 26), u = h * 0.12;

@@ -4,7 +4,7 @@ export const PT_MAX = 5000, PT_BYTES = 8000;
 /** So long the answers of the other one stay covered while the own sheet of the same match is missing (everybody fills it in alone first). */
 export const PT_COVER = 24 * 3600 * 1000;
 const TAGS = ["fehler", "unklar", "balance", "idee"];
-const TEXTS = ["lead", "strong", "weak", "dull", "unclear"];
+const TEXTS = ["plan", "lead", "strong", "weak", "dull", "unclear"];
 
 export type PtRow = { id: number; ts: number; uid: string; who: string; kind: string; match: string; ver: number; data: string; done: number };
 const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");

@@ -28,7 +28,7 @@ SC.sitLeucht = () => { team(TERRA, NUNCA); const scene = night([40, 220]); stree
 
 /* 4 Sprengfalle: the house goes up as the men rush in */
 SC.sitFalle = () => { team(KRASNY); const scene = dusk(); street(scene, -16, { x: -10 }); bld(scene, 0.6, -7.5, 9, 7, 6, { wall: '#c4ad84', tank: false, broken: true });
-  A.boom(scene, V(0.6, 2.2, -4.2), 3); A.sprite(scene, A.glowTex, V(0.6, 3, -3.8), 9, '#ff9030', 0.7); A.smoke(scene, V(1.4, 7, -7), { n: 20, r: 2, h: 13, op: 0.6, drift: 3 }); light(scene, V(0.6, 3, -1.5), '#ff9a40', 40, 18);
+  A.boom(scene, V(0.6, 2.4, -4.1), 2.1); A.sprite(scene, A.glowTex, V(0.6, 3, -4.8), 8, '#ff9030', 0.4); A.smoke(scene, V(1.4, 7, -7), { n: 20, r: 2, h: 13, op: 0.6, drift: 3 }); light(scene, V(0.6, 3, -1.5), '#ff9a40', 24, 18);
   for (let i = 0; i < 46; i++) { const a = R(0, 6.28), d = R(1.5, 6), c = cube(scene, R(0.15, 0.7), R(0.12, 0.45), R(0.15, 0.5), ['#b89c70', '#8a7250', '#5a4632'][i % 3], 0.6 + Math.cos(a) * d, Math.max(0.1, 2.8 + Math.sin(a) * d * 0.7), R(-4, 0)); c.rotation.set(R(0, 3), R(0, 3), R(0, 3)); }
   for (const [x, z, a, l] of [[-3.8, 0.6, 2.9, 0.5], [4.6, 0.7, 0.25, 0.55], [-5.6, -0.6, 3.0, 0.3]]) { const m = soldier(scene, x, z, a, 'gue', { s: 13, mv: 100, ...IDLE }); m.dyn.up.rotation.z = -l; }
   rubble(scene, 40); return out(scene, cam(2.1, 12.5, -0.05, 40), '#ffa860', 0.18, 0.5); };

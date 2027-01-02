@@ -277,7 +277,7 @@ export function enterBoss(b, u, k) {
   b.units = b.units.filter((o) => o !== u);
   const sh = simUnit(b, { id: b.nid++, t: "bun", team, own: u.own, x: (bb[0] + bb[1]) / 2, y: (bb[2] + bb[3]) / 2, a: team === 0 ? 0 : Math.PI }, 0);
   sh.rz = top;
-  if (u.w !== "bos") sh.vf = b.factions[pl]; // whose look it has (vip.js)
+  if (u.w !== "bos") sh.vfac = b.factions[pl]; // whose look it has (vip.js)
   if (h.mem[k].some((i) => b.city[i]?.up?.pool)) sh.pool = 1; // the pool belongs to the house: a hideout that moves in here later has it too
   b.units.push(sh);
   u.x = sh.x; u.y = sh.y; u.bk = k; u.bin = 1;
@@ -316,7 +316,7 @@ function bossMove(b, team, k) { // team: the player
     x = (old[0] + old[1]) / 2 + (side === 0 ? -1 : 1) * ((old[1] - old[0]) / 2 + 70); y = (old[2] + old[3]) / 2;
   }
   let car = b.units.find((o) => o.t === "bsv" && own(o) === team && o.bid === boss.id && !o.dead && o.hp > 0 && !o.cargo);
-  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team: side, own: boss.own, x: x ?? boss.x, y: y ?? boss.y, a: side === 0 ? 0 : Math.PI }, 0); if (boss.w !== "bos") car.vf = b.factions[team]; b.units.push(car); }
+  if (!car) { car = simUnit(b, { id: b.nid++, t: "bsv", team: side, own: boss.own, x: x ?? boss.x, y: y ?? boss.y, a: side === 0 ? 0 : Math.PI }, 0); if (boss.w !== "bos") car.vfac = b.factions[team]; b.units.push(car); }
   if (waiting) { delete boss.wait; delete car.haz; car.est = 1; } // out of the courtyard, through the gate and along the country road (estate.js), the same way he once drove out of the barracks
   else { car.x = x; car.y = y; car.a = side === 0 ? 0 : Math.PI; }
   const guards = b.units.filter((o) => own(o) === team && o.esc === boss.id && !o.dead && !o.home && o.hp > 0).slice(0, BOSS.guards);

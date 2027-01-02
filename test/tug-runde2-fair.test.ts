@@ -55,7 +55,7 @@ describe("Runde 2: Endless and Classic compute as on 8dbab6bf", () => {
   const REF: [string, any, string][] = [
     ["endless", {}, "9404aea2e6ea945a890e046c0abff9c50060236d"],
     ["classic", { probe: true }, "9404aea2e6ea945a890e046c0abff9c50060236d"],
-    ["classicAlt", { probe: true, alt: true }, "a5311e19ff6e8ae81408165ef59d9151725c1834" /* 01.01.2027: whole km/h for every unit (V828) and the income bonus needs more than half of the houses (before: more than the enemy); before that ranges in metres, sight, the open lattice of the towers; 31.12.2026: the new map "Sand Canyon", radio masts with a small circle in 10 s */],
+    ["classicAlt", { probe: true, alt: true }, "5b60aeb683b856ad49b3a177af3f1d4b664e21c9" /* 02.01.2027: the same base income of 1,000 $/s for every faction (V836; with the old numbers per faction the value before came out again); 01.01.2027: whole km/h for every unit (V828) and the income bonus needs more than half of the houses (before: more than the enemy); before that ranges in metres, sight, the open lattice of the towers; 31.12.2026: the new map "Sand Canyon", radio masts with a small circle in 10 s */],
   ];
   it.each(REF)("%s", (name, opts, want) => {
     (rules as any).RT.fog = true; onTestFinished(() => { (rules as any).RT.fog = true; }); // the old code had fog; it is out of the game for now (nebel-aus.test.ts)

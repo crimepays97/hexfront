@@ -6,8 +6,31 @@ import { roadNet } from './road-net.js';
 /** link: houses this close belong together; most: houses of a block; side: its longest edge; lone: how far a single house looks for a block to join. The lengths grow with the
  *  houses of the map (their typical longest side), so that the slabs of Vostokgorod form blocks like the cottages of a town. */
 export const BLOCK = { link: 320, most: 8, side: 1500, lone: 800 };
+/** Since 02.01.2027 (Bene) neighbouring blocks are joined into residential areas: which ones depends on how the houses stand, not on a grid. reach: how far apart two parts may be (a street between them is no
+ *  border any more); most, side: how large an area gets. Never across the middle of the field, and never so that its rectangle covers the middle of another part (they are drawn and clicked). */
+export const DISTRICT = { reach: 700, most: 26, side: 2800 };
 const GROW = { link: 1.4, side: 3, lone: 2 };
-const BLOCKS = new WeakMap(); // b.hz.bb -> { list, of }
+const BLOCKS = new WeakMap();
+
+const mid = (q) => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2];
+const inside = (q, p) => p[0] > q[0] && p[0] < q[1] && p[1] > q[2] && p[1] < q[3];
+function join(bb, parts, half, grow) {
+  const list = parts.map((ks) => ({ ks: [...ks], q: boxOf(bb, ks) }));
+  const side = Math.max(DISTRICT.side, grow * 2), reach = Math.max(DISTRICT.reach, grow);
+  for (;;) {
+    let best = null;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], c = list[j], d = gap(a.q, c.q);
+      if (d > reach || a.ks.length + c.ks.length > DISTRICT.most || (best && d > best.d) || mid(a.q)[0] < half !== mid(c.q)[0] < half) continue;
+      const u = union(a.q, c.q), n = longest(u);
+      if (n > side || (best && d === best.d && n >= best.n) || list.some((o) => o !== a && o !== c && inside(u, mid(o.q)))) continue;
+      best = { i, j, d, n, u };
+    }
+    if (!best) return list.map((p) => p.ks);
+    list[best.i] = { ks: [...list[best.i].ks, ...list[best.j].ks], q: best.u };
+    list.splice(best.j, 1);
+  }
+} // b.hz.bb -> { list, of }
 
 const gap = (p, q) => Math.hypot(Math.max(p[0] - q[1], q[0] - p[1], 0), Math.max(p[2] - q[3], q[2] - p[3], 0));
 const union = (a, q) => [Math.min(a[0], q[0]), Math.max(a[1], q[1]), Math.min(a[2], q[2]), Math.max(a[3], q[3])];
@@ -55,7 +78,7 @@ function build(b, houses) {
     }
     if (best && lone.length) { best.push(lone[0]); lone.length = 0; }
   }
-  const list = parts.filter((p) => p.length).map((ks) => ({ ks: ks.sort((a, c) => a - c), q: boxOf(bb, ks) })).sort((a, c) => a.ks[0] - c.ks[0]);
+  const list = join(bb, parts.filter((p) => p.length), b.w / 2, size.side).map((ks) => ({ ks: ks.sort((a, c) => a - c), q: boxOf(bb, ks) })).sort((a, c) => a.ks[0] - c.ks[0]);
   const of = new Map();
   list.forEach((bl, i) => bl.ks.forEach((k) => of.set(k, i)));
   return { list, of };

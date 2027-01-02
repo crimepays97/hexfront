@@ -287,6 +287,8 @@ html:root body.ui2 #scorebox#scorebox.sc-alt .sc-clock{margin-top:-4px;padding:0
 #unitbox#unitbox.sheet .mi-sub{padding-left:1em}
 #unitbox#unitbox.sheet .mi-sub>span{color:#9da2a9}
 #unitbox#unitbox.sheet .mi-neg{color:#ff8f88}
+#unitbox#unitbox.sheet .mi-gold{font-style:normal;font-weight:700;color:#ffc933}
+html:root body.cu:not(.cu-night) #unitbox#unitbox.sheet .mi-gold{color:#8f6400}
 
 /* the clock of the win by K.O. (ko.js): blinks under the score box while one side holds every house */
 html:root body.ui2 #koT{position:absolute;left:50%;top:calc(100% + 42px);transform:translateX(-50%);padding:5px 16px 6px;border:1px solid #c39a52;background:rgba(20,16,9,.92);color:#ffd23f;font-size:20px;font-weight:700;line-height:24px;white-space:nowrap;font-variant-numeric:tabular-nums;animation:koBlink 1s steps(1,end) infinite}
@@ -391,3 +393,10 @@ html:root #unitbox#unitbox.sheet .mi-top>i>s{display:block;width:100%;height:100
 #unitbox .im .tw-up{background:linear-gradient(#8a6d3b,#5f4820);border-color:#d9b566}
 #unitbox .im :is(.tw-go,.tw-up):hover:not(:disabled){filter:brightness(1.18)}
 #unitbox .im .tw-up2{display:flex;justify-content:space-between;align-items:baseline}#unitbox .im .tw-up2>div{display:flex;gap:.7em}#unitbox .im .tw-up2 em{font-style:normal;font-weight:700}
+
+/* A building or post under the pointer (Bene 02.01.2027): a long row breaks into two lines instead of being cut off. */
+#unitbox#unitbox.sheet .ub-col:has(>.mi-p) .ct-row{white-space:normal}
+#unitbox#unitbox.sheet .ub-col:has(>.mi-p) .ct-row>span{white-space:normal;overflow:visible}
+
+/* several chosen units: the upright pictures of the cards, the unit whole in the flat tile (Bene 02.01.2027: the wide ones cut the figures off on the left) */
+.ub-tile.tall i{background-position:50% 12%}

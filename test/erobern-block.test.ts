@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createRt, rtApply, rtStep } from "../public/rt.js";
 import { simUnit } from "../public/sim.js";
 import { blockGoalOf, blocks, houseGoalAt, plainHouse } from "../public/conquer.js";
-import { BLOCK } from "../public/blocks.js";
-import { roadNet } from "../public/road-net.js";
+import { DISTRICT } from "../public/blocks.js";
 
 // "Conquer" goes to a block of houses (new "Classic", Bene 31.12.2026): soldiers and vehicles share out its houses.
 const world = () => { const b = createRt(5, { probe: true, alt: true, factions: ["aegis", "krasny"] }); rtStep(b, []); b.units = []; b.oil = [1e7, 1e7]; return b; };
@@ -14,13 +13,13 @@ const send = (b, us, to) => rtApply(b, 0, { type: "tac", ids: us.map((u) => u.id
 const pick = (b) => blocks(b).list.map((bl, i) => ({ ...bl, i })).filter((bl) => bl.q[0] < b.w / 2).sort((a, c) => c.ks.length - a.ks.length)[0];
 
 describe("conquer: house blocks", () => {
-  it("every ordinary house is in exactly one block of a sensible size, no road runs through a block", () => {
+  it("every ordinary house is in exactly one residential area of a sensible size, none reaches across the middle", () => {
     const b = world(), list = blocks(b).list, all = list.flatMap((bl) => bl.ks).sort((a, c) => a - c);
     expect(all).toEqual(b.hz.bb.map((_, k) => k).filter((k) => plainHouse(b, k)));
-    expect(Math.max(...list.map((bl) => bl.ks.length))).toBeLessThanOrEqual(BLOCK.most);
-    expect(list.filter((bl) => bl.ks.length === 1).length).toBeLessThan(list.length / 4);
-    const net = roadNet(b), on = (x, y) => net.at[Math.floor(x / net.size) * net.rows + Math.floor(y / net.size)] >= 0;
-    expect(list.filter((bl) => { const [x0, x1, y0, y1] = bl.q; return on((x0 + x1) / 2, y0 + 1) && on((x0 + x1) / 2, y1 - 1); }).length).toBe(0);
+    expect(Math.max(...list.map((bl) => bl.ks.length))).toBeLessThanOrEqual(DISTRICT.most);
+    expect(list.filter((bl) => bl.ks.length === 1).length).toBeLessThanOrEqual(6); // the outlying huts of this map
+    for (const bl of list) expect(new Set(bl.ks.map((k) => b.hz.bb[k][0] + b.hz.bb[k][1] < b.w)).size).toBe(1);
+    expect(list.filter((bl) => bl.ks.length > 8).length).toBeGreaterThan(6); // larger areas, not the small blocks of before
   });
   it("a house stands for its block; the single house can no longer be ordered", () => {
     const b = world(), bl = pick(b), k = bl.ks[0], q = b.hz.bb[k];

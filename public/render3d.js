@@ -1515,7 +1515,7 @@ export function createRenderer(cv, opts) {
         if (PERF.on && u.rc) u.rc = 0; // performance mode (Bene 18.12.2026): no recoil animation when a unit fires (rc is only drawn)
         const en = u.team !== ME;
         let e = unitMap.get(u);
-        const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') + (u.vf ? '@' + u.vf : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
+        const wk = isWall(u.t) ? wallLook(u, wix) : u.t === 'bun' ? (u.pool ? 'pool' : '') + (u.vfac ? '@' + u.vfac : '') : u.t === 'wrb' ? recruitLook(u, Q * USC, roofLift(u.rz || 0)) : skinOf(u) + (MANNED.has(u.t) ? '@' + (fac?.[u.own ?? u.team] || '') : ''), kind = u.t + (wk || '') + (u.ghost ? '+g' : ''); // a tunnel end that is not built yet is drawn as a ghost
         if (!e || e.en !== en || e.k !== kind || e.cv !== cver) { const was = e; if (e) { unitFade(e, 1); dyn.remove(e.group); freeUnit(e); /* the old picture (a new level, say) gives back what was its own */ } SKIN_ROLL.seed = u.id; SKIN_ROLL.n = 0; e = buildUnit(u.t, en, !!u.ghost, u.t !== 'sol' || !!u.w, wk); SKIN_ROLL.seed = null; onePass(e.group); if (!u.ghost && !isWall(u.t) && !DEAD_THINGS.has(u.t)) glowUnit(e, en ? 1 : 0); e.en = en; e.k = kind; e.cv = cver; dyn.add(e.group); e.group.scale.setScalar(usc(u.t)); unitMap.set(u, e); shot.rig(e, u.t, u.w);
           e.xl = u.xl || 1; if (was && e.xl > (was.xl || 1)) { for (const p of ['lx', 'ly', 'vx', 'vy', 'mv', 'mvs', 'dist', 'gait', 'la', 'yr', 'lmv', 'acc', 's1', 's2', 'gv']) if (was[p] !== undefined) e[p] = was[p]; // it keeps running in step
             const s = Q * WS * USC, big = u.t !== 'sol'; levelFx.rise(e, e.xl, { r: (big ? 27 : 10) * s, h: (big ? 26 : 19) * s }, now); } }
@@ -1683,7 +1683,7 @@ export function createRenderer(cv, opts) {
       syncLobbed(S.ph === 'bat' && !lobNew ? S.na || [] : [], S.ph !== 'bat' ? [] : lobNew ? (S.mi || []).filter((o) => o.sting) : S.mi || [], (a, c, q) => { beam(glowBeams, a, c, 7 * q * WS, rgb('255,160,60')); beam(coreBeams, a, c, 2.6 * q * WS); }, stinger);
       crateFx(S.ph === 'bat' ? st.drop : null, st.ctick || 0, now); // the supply crate of Classic (probe.js)
       empFx3(S.ph === 'bat' ? st.emps : null, st.ctick || 0);
-      tacNewFx(S.ph === 'bat' ? st.tacs : null, st.ctick || 0, ME);
+      tacNewFx(S.ph === 'bat' ? st.tacs : null, st.ctick || 0, ME, S.ph === 'bat' ? st.lend : null);
       strikeFx(S.ph === 'bat' ? st.air : null, ME, (a, c) => { beam(glowBeams, a, c, 9 * WS, rgb('255,140,40')); beam(coreBeams, a, c, 3.5 * WS); });
       { const age = nukeFx(S.ph === 'bat' ? st.nukes : null, st.tick), L = nukeLight(roomSt || finT !== null ? -1 : age); glare = L.dusk; flash = L.flash; flashCol = L.col; } glareOn();
       falloutFx(S.ph === 'bat' ? st.fallout : null, st.tick, now);
@@ -1762,7 +1762,7 @@ export function createRenderer(cv, opts) {
   const shaderGate = { t0: 0, done: false, live: false, queue: null };
   /** The scene cut into pieces of a few objects (a piece is compiled in well under a frame): big groups are split up to two levels deep. */
   const shaderChunks = (o, d) => (d < 2 && o.children.length > 6 ? o.children.flatMap((c) => shaderChunks(c, d + 1)) : [o]).filter((c) => c.visible);
-  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: takenHouses });
+  const simView = createSimView({ renderer, scene, camera, parent: ZG, f2w, flashLights: () => LIGHTS.map((s) => s.l).concat(ZG.children.filter((o) => o.userData.hqfx)), units: () => unitMap.values(), houses: () => takenHouses(true) });
 
   const flatView = createFlatView({ scene, camera, parent: ZG, f2w });
   sideMarks = () => { crews.forEach((g, i) => { g.userData.team = i === (seat & 1) ? 0 : 1; }); yardCrew?.teams.forEach((T, i) => { T.g.userData.team = (i & 1) === (seat & 1) ? 0 : 1; }); flatView.reset(); }; sideMarks();
@@ -1786,7 +1786,7 @@ export function createRenderer(cv, opts) {
     hqBases(basesG, false);
     return warm(pairs, (on, list) => { for (const { material: m } of list) put(m, on); });
   }
-  function takenHouses() { return (cityG ?? mapG?.scene.town)?.owned() ?? []; }
+  function takenHouses(free) { return (cityG ?? mapG?.scene.town)?.owned(free) ?? []; }
   const drawModel = (k) => { if (simDark) simView.draw(k, vw, vh); else drawWhite(k); };
   /** The model view at the end of a match (Bene 31.12.2026): the look of the style Flat White, through the composer so that it has the soft shade in the corners, over the
    *  left part (reveal) of the picture already on the screen. The houses of a taken complex wear the colour of who holds them. */

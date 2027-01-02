@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barColor, DEFAULTS, fromHsl, fromHsv, shiftHex, teamShades, toHsl, toHsv, ui, uiShift, zoneTint } from "../public/colors.js";
+import { barColor, DEFAULTS, fromHsl, shiftHex, teamShades, toHsl, ui, uiShift, zoneTint } from "../public/colors.js";
 
 const near = (a: string, b: string, tol = 1) => [1, 3, 5].every((i) => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) <= tol);
 
@@ -15,10 +15,9 @@ describe("player colours", () => {
     expect(barColor("#2f78ff", true)).toBe("#3b82f6");
     expect(barColor("#ff3b3b", false)).toBe("#ef4444");
   });
-  it("wheel maths round-trips (HSV and HSL)", () => {
+  it("HSL maths round-trips", () => {
     for (const hex of ["#2cc4e6", "#ff3b3b", "#2f78ff", "#3dff5e", "#808080", "#000000", "#ffffff", "#e0b04a"]) {
-      const v = toHsv(hex), l = toHsl(hex);
-      expect(near(fromHsv(v.h, v.s, v.v), hex)).toBe(true);
+      const l = toHsl(hex);
       expect(near(fromHsl(l.h, l.s, l.l), hex)).toBe(true);
     }
   });

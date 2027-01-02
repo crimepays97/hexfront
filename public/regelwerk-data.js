@@ -601,7 +601,7 @@ async function tabelleTaktik() {
     HOLD: ['hold', 'Nur im neuen Classic. Die Einheit bewegt sich nicht und schießt auf Ziele in Reichweite. Fahrzeuge verbrauchen dabei nur halb so viel Öl. Der erste Treffer beendet den Befehl, danach kämpft sie neutral weiter.'],
     GUARD: ['guard', `Nur im neuen Classic und nur für Infanterie zu Fuß. Der Soldat kniet, bewegt sich nicht und hat ${num(tac.GUARD_RANGE)} mehr Reichweite. Er zielt in seine letzte Laufrichtung und dreht sich nur zu Gegnern in Reichweite. Ein Treffer beendet die Haltung nicht.`],
     FLEE: ['flee', 'Nur im neuen Classic. Die Einheit dreht um und läuft mit Marschtempo zur eigenen Basis. Sie schießt nicht und nimmt keine Häuser ein, bis sie eine andere Strategie bekommt.'],
-    TAKE: ['take', 'Nur im neuen Classic. Der Spieler wählt ein Ziel, das ihm nicht gehört: ein Häuserblock (Klick auf ein Haus darin, ohne Pfeil; Blöcke enden an Straßen und haben höchstens 8 Häuser), Stadtplatz, Krankenhaus, Basarhalle, Tankstelle' + (rt.RT.fog ? ', Funkmast' : '') + ' oder einen angekündigten Vorratsabwurf. Die Einheit geht dorthin, schießt unterwegs auf Ziele in Reichweite und nimmt keine anderen Häuser ein. Wird sie getroffen, unterbricht sie und geht auf den Angreifer los, bis er tot oder nicht mehr zu sehen ist, sie 8 s lang nicht mehr trifft oder weiter als 2250 weg ist; danach geht sie von selbst zu ihrem Ziel weiter. Soldaten und Bodenfahrzeuge nehmen das Ziel ein und teilen sich die Häuser eines Blocks. Gehört das Ziel der eigenen Seite oder ist der Abwurf weg, kämpft sie neutral weiter. Lufteinheiten fliegen mit, nehmen aber nichts ein.'],
+    TAKE: ['take', 'Nur im neuen Classic. Der Spieler wählt ein Ziel, das ihm nicht gehört: ein Wohngebiet (alle sind umrandet, ein Klick hinein genügt; benachbarte Häuser bilden nach ihrer Lage ein Gebiet mit höchstens 26 Häusern), Stadtplatz, Krankenhaus, Basarhalle, Tankstelle' + (rt.RT.fog ? ', Funkmast' : '') + ' oder einen angekündigten Vorratsabwurf. Die Einheit geht dorthin, schießt unterwegs auf Ziele in Reichweite und nimmt keine anderen Häuser ein. Wird sie getroffen, unterbricht sie und geht auf den Angreifer los, bis er tot oder nicht mehr zu sehen ist, sie 8 s lang nicht mehr trifft oder weiter als 2250 weg ist; danach geht sie von selbst zu ihrem Ziel weiter. Soldaten und Bodenfahrzeuge nehmen das Ziel ein und teilen sich die Häuser eines Gebiets. Gehört das Ziel der eigenen Seite oder ist der Abwurf weg, kämpft sie neutral weiter. Lufteinheiten fliegen mit, nehmen aber nichts ein.'],
   };
   for (const [key, mode] of Object.entries(tac.TAC)) {
     const [id, effect] = strat[key] ?? [key.toLowerCase(), 'Neu im Spiel, hier noch nicht beschrieben.'];
@@ -674,7 +674,6 @@ async function tabelleFraktionen() {
   const columns = [
     col('name', 'Fraktion', 'text', 'Name der Partei, die man vor der Partie wählt.', false),
     col('tag', 'Art', 'text', 'Kurzbezeichnung aus dem Spiel.', false),
-    col('diff', 'Schwierigkeit', 'text', 'Wie schwer die Fraktion laut Spiel zu spielen ist.', false),
     col('style', 'Spielstil', 'long', 'So beschreibt das Spiel die Spielweise.', false),
     col('desc', 'Beschreibung', 'long', 'Der Hintergrundtext, den Spieler im Spiel lesen.', false),
     col('hp', 'Leben-Bonus', 'num', 'So viel mehr Leben haben alle eigenen Einheiten.', false, '%'),
@@ -716,7 +715,7 @@ async function tabelleFraktionen() {
     return {
       id, group: F.de.name, color: F.color,
       c: {
-        name: F.de.name, tag: F.de.tag, diff: fac.DIFF_TXT.de[lore.diff] || 'ungeprüft',
+        name: F.de.name, tag: F.de.tag,
         style: cut >= 0 ? text.slice(cut + 'Spielstil: '.length) : 'ungeprüft', desc: cut >= 0 ? text.slice(0, cut).trim() : text,
         hp: pct(m.hp), startWorkers: m.startWorkers, workers: m.noWorkers ? 'nein' : 'ja',
         workerStep: m.noWorkers ? null : Math.round(((m.workerStep || RT.workerStep) - 1) * 1000) / 10,
@@ -883,7 +882,7 @@ function layout(t, { icon, show = [], only, ...extra }) {
 }
 // Fraktionen stehen nebeneinander; die Eigenschaften darunter in diesen Gruppen.
 const SECTIONS = {
-  Auftreten: ['tag', 'diff'], Kampf: ['hp', 'unitCount', 'units'],
+  Auftreten: ['tag'], Kampf: ['hp', 'unitCount', 'units'],
   'Arbeiter und Geld': ['startWorkers', 'workers', 'workerStep', 'workerPay', 'workerOil', 'baseIncome', 'extraIncome'],
   'Öl und Rohstoffe': ['oilStart', 'oilMax', 'oilSell', 'chips', 'chipMul', 'resource'],
   'Bauen und Forschung': ['nuke', 'worksPrice', 'buildings', 'research', 'researchSum'],

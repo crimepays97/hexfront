@@ -5,12 +5,12 @@ import { kmh, metres } from './metres.js';
 import { ALT_RES } from './squad.js';
 import { WALL_CARDS, isWall } from './wall.js';
 import { RT, workerPrice, oilSellOf } from './rt.js';
-import { FACTION_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, facMods, logoSvg } from './factions.js';
+import { FACTION_IDS, FACTION_SOON, FACTIONS, facMods, logoSvg } from './factions.js';
 import { researchTree, researchClick, drawLines, mountModel } from './research-view.js';
 import { createCardModel } from './card-model.js';
-import { cardTip, cardStats, fortPrice, levelSwitch, buildTip, unitLevels, levelMark } from './card-tip.js';
+import { cardTip, fortPrice, levelSwitch, buildTip, unitLevels, levelMark } from './card-tip.js';
 import { FORT_KINDS } from './sim.js';
-import { statTag, initStatHint, statIcon } from './stat-icons.js';
+import { initStatHint, statIcon } from './stat-icons.js';
 import { GUNSHIP, NUKE, UNITS, BOSS, speedAlt } from './sim.js';
 import { bossShare } from './houses.js';
 import { VIP_W, vipText } from './vip.js';
@@ -86,14 +86,16 @@ function cascadeSound(times) {
 
 // quiet recordings of Bene's (31.12.2026) when the mouse moves onto a faction, or onto "Für alle", "Lagekarten" or "Werkstatt" (the sound of the buttons bottom left in the main menu, start.js)
 const hoverBufs = {};
-function hoverClip(file, level) {
+let cardSnd = null, cardAt = 0; // the running sound of a card: the next card fades it out, so a sweep over many cards does not pile up
+function hoverClip(file, level, card = false) {
   let vol = 1;
   try { const v = localStorage.getItem('wf_vol_fx'); if (v !== null && !Number.isNaN(+v)) vol = Math.max(0, Math.min(1, +v)); } catch { /* private mode */ }
   if (!vol) return;
   try {
     sndCtx ??= new (window.AudioContext || window.webkitAudioContext)();
     const ac = sndCtx; if (ac.state === 'suspended') ac.resume();
-    const play = (buf) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = level * vol; s.connect(g); g.connect(ac.destination); s.start(); };
+    const mine = card ? ++cardAt : 0;
+    const play = (buf) => { if (card && mine !== cardAt) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = level * vol; s.connect(g); g.connect(ac.destination); s.start(0, card ? 0.065 : 0); /* the file of the card begins with 75 ms of silence */ if (card) { cardSnd?.g.gain.setTargetAtTime(0, ac.currentTime, 0.03); cardSnd?.s.stop(ac.currentTime + 0.2); cardSnd = { s, g }; } };
     (hoverBufs[file] ??= fetch(file).then((r) => r.arrayBuffer()).then((a) => ac.decodeAudioData(a))).then(play).catch(() => { delete hoverBufs[file]; });
   } catch { /* no audio */ }
 }
@@ -139,25 +141,24 @@ export function openUnits(lang, back) {
   const unitsOf = (f) => WIKI_CARDS.filter((k) => cardIn(k, f));
   // a unit type with levels has the same switch as an emplacement: mark, picture, numbers and price of level II and III
   const kcBody = (key, fac, lv) => {
-    const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
+    // only name and price (and the level switch) on the picture: the numbers come on hover (info) and on a click in the show room (Bene 02.01.2027)
+    const ch = unitChips(key, fac, ALT_RES), // prices and numbers as in "Classic Alternativ"; Krasny Vektor needs no microchips
     sc = unitScrap(key, fac, ALT_RES);
-    const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}${lv > 1 ? `<div class="lv-mark um-lv">${levelMark(lv)}</div>` : ''}${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${VIP_W.has(key) ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${VIP_W.has(key) ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, { ...ALT_RES, ul: { [key]: lv || 1 } }) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div>${st ? row(t.hp, K(Math.round(st.hp)), 'hp') + (st.armorVal ? row(t.armor, K(st.armorVal), 'armor') : '') /* without armour only the hover window and the show room name it (Bene 26.12.2026) */ + (st.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : '') + (st.range ? row(t.range, metres(st.range, l), 'range') : '') : ''}</article>`;
+    return `<div class="um-pic"></div>${MONEY_UNITS.has(key) ? usdMark : ''}${lv > 1 ? `<div class="lv-mark um-lv">${levelMark(lv)}</div>` : ''}${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${cardName(key, l).replace(/­/g, '')}${VIP_W.has(key) ? '<span class="um-vip">VIP</span>' : ''}</div><div class="um-kp">${VIP_W.has(key) ? (l === 'de' ? 'Von Beginn an' : 'From the start') : `${(unitPrice(key, fac, { ...ALT_RES, ul: { [key]: lv || 1 } }) / 1000).toLocaleString(l)} K`}${ch ? `<i>${chipTag(ch)}</i>` : ''}${sc ? `<i>${sc} ${t.scrap}</i>` : ''}</div></article>`;
   };
   const kc = (key, fac) => { const lv = unitLevels(key) ? 1 : 0; return `<article class="um-k um-show" data-k="${key}"${fac ? ` data-fac="${fac}"` : ''}${lv ? ' data-lv="1"' : ''} tabindex="0" role="button">${kcBody(key, fac, lv)}</article>`; };
   // the worker is no unit card but leads the Tier I row, as in the unit bar; La Familia hires none (Bene 24.12.2026)
   const workerCtx = (p) => ({ alt: true, faction: p, workers: facMods(p).startWorkers, free: facMods(p).startWorkers });
   const workerKc = (p) => {
     const m = facMods(p); if (m.noWorkers) return '';
-    const de = l === 'de', row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`;
-    return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp"><small class="um-from">${de ? 'ab' : 'from'}</small> ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div>${m.workerOil ? row(de ? 'Öl' : 'Oil', `+${Math.round(m.workerOil * 100)} %`, 'oil') : row(de ? 'Lohn' : 'Pay', `+${(RT.altWorkerPay[p] ?? RT.workerPay).toLocaleString(l)} $/s`, 'money')}${m.startWorkers ? row(de ? 'Zum Start' : 'At start', m.startWorkers, 'men') : ''}${row(de ? 'Höchstens' : 'At most', RT.maxWorkers, 'cap')}</article>`;
+    const de = l === 'de';
+    return `<article class="um-k um-show" data-k="worker" data-fac="${p}" tabindex="0" role="button"><div class="um-pic"></div>${usdMark}<div class="um-kn">${yardText(l).worker}</div><div class="um-kp"><small class="um-from">${de ? 'ab' : 'from'}</small> ${(workerPrice(0, p, true) / 1000).toLocaleString(l)} K<i>${de ? 'kein Bestellplatz' : 'no order slot'}</i></div></article>`;
   };
   // an emplacement and the boss SUV: the same card as a unit, the numbers slide over the picture (Bene 29.12.2026). An emplacement with upgrades (artillery, MG nest, anti-tank) has the switch for level 1 to 3
   const isFort = (key) => FORT_CARDS.includes(key) || isWall(key) || EXTRA.includes(key);
   const fortBody = (key, fac, lv) => {
-    const st = cardStats(key, ALT_RES, fac, lv || 1), K = (n) => (n >= 1000 ? Math.round(n / 100) / 10 + ' K' : String(n)), k = (n) => (n / 1000).toLocaleString(l) + ' K', up = lv > 1 ? fortPrice(key, lv) : null;
-    const row = (lab, v, ic) => `<span><em>${statTag(ic, l, lab)}</em><b>${v}</b></span>`, hp = key === 'wire' || key === 'tun' ? 0 : key === 'bsv' ? UNITS.bsv.hp : st?.hp; // wire and tunnel: their length counts, it stands in the window
-    return `<div class="um-pic">${FORT_FACTION[key] ? facsOf([FORT_FACTION[key]]) : ''}</div>${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${key === 'bsv' ? vipText(fac, l).car : cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${key === 'bsv' ? OWN[l].noCard : `${up ? '+' : ''}${k(up ? up.up : priceIn(key, true))}`}${up ? `<i>${l === 'de' ? 'gesamt' : 'total'} ${k(up.total)}</i>` : ''}</div>${hp ? row(t.hp, K(Math.round(hp)), 'hp') : ''}${st?.armorVal ? row(t.armor, K(st.armorVal), 'armor') : ''}${st?.dmg ? row(t.dmg, K(Math.round(st.dmg)), 'dmg') : ''}${st?.range ? row(t.range, metres(st.range, l), 'range') : ''}`;
+    const k = (n) => (n / 1000).toLocaleString(l) + ' K', up = lv > 1 ? fortPrice(key, lv) : null;
+    return `<div class="um-pic">${FORT_FACTION[key] ? facsOf([FORT_FACTION[key]]) : ''}</div>${lv ? levelSwitch(lv, l, true) : ''}<div class="um-kn">${key === 'bsv' ? vipText(fac, l).car : cardName(key, l).replace(/\u00ad/g, '')}</div><div class="um-kp">${key === 'bsv' ? OWN[l].noCard : `${up ? '+' : ''}${k(up ? up.up : priceIn(key, true))}`}${up ? `<i>${l === 'de' ? 'gesamt' : 'total'} ${k(up.total)}</i>` : ''}</div>`;
   };
   const fortCard = (key, fac) => {
     const f = typeof fac === 'string' ? fac : undefined, lv = FORT_KINDS.has(key) ? 1 : 0;
@@ -165,7 +166,6 @@ export function openUnits(lang, back) {
   };
   const extraTip = (key, fac) => `<div class="ct-name">${vipText(fac, l).car}</div><div class="ct-desc">${OWN[l][key](vipText(fac, l).who)}</div>${row(statIcon('hp', 13) + t.hp, n(UNITS[key].hp))}${UNITS[key].s ? row(statIcon('speed', 13) + OWN[l].tempo, kmh(speedAlt(UNITS[key].s), l)) : ''}`;
   const keys = Object.keys(RT.research);
-  const diff = (f) => (LORE[f].diff ? `<span class="um-diff" title="${DIFF_TXT[l][LORE[f].diff]}">${[1, 2, 3].map((n) => `<i class="${n <= LORE[f].diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[l][LORE[f].diff]}</em></span>` : '');
 
   // the pages: the five factions, then "for everyone" (emplacements and tactics)
   // then the situation cards (sit-wiki.js), and last the workshop (fits.js, its own tab: Bene 31.12.2026)
@@ -240,7 +240,7 @@ export function openUnits(lang, back) {
     const vip = of(p, 'vip').map((k) => kc(k, p)).join(''); // the VIP has a row of his own above Tier I, not among Tier II (Bene 01.01.2027); the rules keep his tier
     const tiers = (vip && `<div class="um-tr"><div class="um-tl"><b>VIP</b></div><div class="um-cards">${vip}</div></div>`) + ROMAN.map((r, i) => { const ks = of(p, i + 1); return ks.length ? `<div class="um-tr"><div class="um-tl"><b>${t.tier} ${r}</b><small>${t.place(TIER_PLACES[i + 1])}</small></div><div class="um-cards">${i ? '' : workerKc(p)}${ks.map((k) => kc(k, p)).join('')}</div></div>` : ''; }).join('');
     const props = propsOf(p); // every faction page: properties, units, own emplacements and buildings, research (Ben 19.12.2026)
-    return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${{ aegis: o.tech, krasny: o.oilco }[p] ?? FACTIONS[p][l].tag}</p>${diff(p)}${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}${sitesHtml(p)}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree" data-fac="${p}">${researchTree(wikiTree(p))}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
+    return `<div class="um-banner um-f-${p}"><div class="um-ph"><div class="um-pl">${logo(p)}</div><div class="um-pn"><h2>${FACTIONS[p][l].name}</h2><p class="um-tag">${{ aegis: o.tech, krasny: o.oilco }[p] ?? FACTIONS[p][l].tag}</p>${FACTION_SOON.includes(p) ? `<em class="um-soon">${t.lock}</em>` : ''}</div></div>${props.length ? `<h3>${o.props}</h3><div class="um-props">${props.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}</div><h3>${o.units}</h3>${tiers || `<p class="um-empty">${t.nothing}</p>`}${sitesHtml(p)}<h3>${o.own}</h3>${ownHtml(p)}${own.length ? `<h3>${t.research}</h3><div class="um-rtree" data-fac="${p}">${researchTree(wikiTree(p))}</div>` : ''}`; // the same research tree as in the head quarters (Bene 19.12.2026)
   };
   // only logo and name (Bene 19.12.2026); the factions on big tiles with a picture of theirs, other ones than in the faction pick (Bene 23.12.2026, img/wiki/)
   const ART = ['aegis', 'cartel', 'krasny', 'freedom'];
@@ -248,7 +248,7 @@ export function openUnits(lang, back) {
   const tab = (p) => `<button type="button" class="um-tab um-f-${p}" data-go="${p}" style="--fc:${colorOf(p)}" title="${label(p)}" aria-label="${label(p)}">${logo(p)}</button>`;
   el.innerHTML = `<header><button type="button" class="um-back" hidden>‹ ${t.back}</button><nav class="um-tabs" hidden>${PAGES.map(tab).join('')}</nav></header><div class="um-stage"><div class="um-page um-land"><div class="um-tiles">${PAGES.map(tile).join('')}</div></div><button type="button" class="um-arrow um-prev" hidden aria-label="‹"><i>‹</i><span></span></button><button type="button" class="um-arrow um-next" hidden aria-label="›"><i>›</i><span></span></button></div><div class="um-bottom"><button type="button" class="um-duel">⚔ ${l === 'de' ? 'Duell-Simulator' : 'Duel simulator'}</button><button type="button" class="um-duel um-flag" title="${l === 'de' ? 'Gestalte dein eigenes Logo für Fahnen und Häuser' : 'Design your own emblem for your flags and houses'}">⚑ ${l === 'de' ? 'Flaggen-Designer' : 'Flag designer'}</button></div>`;
   const start = matchMedia(PC_QUERY).matches && document.getElementById('stLst') ? document.getElementById('start') : null;
-  const pc = start && dressUnitsPc(el, start, { lang: l, label, logo, colorOf, isFac, diff, props: propsOf, tags: [o.tech, o.oilco], tagOf: (p) => ({ aegis: o.tech, krasny: o.oilco })[p] ?? FACTIONS[p][l].tag, research: t.research, pages: PAGES, draw: (rt) => drawLines(rt) });
+  const pc = start && dressUnitsPc(el, start, { lang: l, label, logo, colorOf, isFac, props: propsOf, tags: [o.tech, o.oilco], tagOf: (p) => ({ aegis: o.tech, krasny: o.oilco })[p] ?? FACTIONS[p][l].tag, research: t.research, pages: PAGES, draw: (rt) => drawLines(rt) });
   const stage = el.querySelector('.um-stage');
   const $ = (s) => el.querySelector(s);
   let cur = -1, land = $('.um-land'), first = true;
@@ -398,10 +398,11 @@ export function openUnits(lang, back) {
     else if (e.target.closest('.um-next')) step(1);
     else if (e.target.closest('.um-back')) go(-1);
   });
-  el.addEventListener('mouseover', (e) => info(e.target.closest('.um-k')));
+  let under = null; // the card under the mouse: its sound (Bene 02.01.2027) comes once per entry, not again when a level switch redraws it
+  el.addEventListener('mouseover', (e) => { const k = e.target.closest('.um-k'); if (k && k !== under) hoverClip('/audio/unit-hover.mp3', 0.35, true); under = k; info(k); });
   el.addEventListener('mouseover', (e) => { const f = e.target.closest('.um-tile, .um-row, .um-tab, .um-fpick'); if (!f || f.contains(e.relatedTarget)) return; if (isFac(f.dataset.go ?? f.dataset.fpick)) hoverClip('/audio/faction-hover.mp3', 0.45); else if (['common', 'tac', 'cards', 'shop'].includes(f.dataset.go) || f.dataset.do) hoverClip('/audio/menu-hover-foot.mp3', 0.5); }); // once per entry, not for every child
   el.addEventListener('focusin', (e) => { const k = e.target.closest('.um-k'); if (k) info(k); });
-  el.addEventListener('mouseleave', () => info(null));
+  el.addEventListener('mouseleave', () => { under = null; info(null); });
   el.classList.add('um-home'); // the overview: the slideshow of the menu stays behind it, blurred (menu-bar.css)
   document.body.appendChild(el);
   initStatHint();

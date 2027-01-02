@@ -63,8 +63,8 @@ export function guess(hex, soft) {
   let k = BY_HEX.get(hex);
   if (k === undefined) {
     _c.set('#' + hex).getHSL(_h); const { h, s, l } = _h;
-    if (h > 0.45 && h < 0.7 && s > 0.2 && s < 0.5 && l < 0.27) k = 'glass';
-    else if (s < 0.12) k = l < 0.2 ? 'rubber' : l < 0.62 ? 'steel' : 'paint'; // black trim, bare metal, light paint
+    if (!soft && h > 0.45 && h < 0.7 && s > 0.2 && s < 0.5 && l < 0.27) k = 'glass'; // not on a man: jeans and dark suits shone like lacquer (Bene 02.01.2027); his goggles are named in HEX
+    else if (s < 0.12) k = l < 0.2 ? 'rubber' : l < (soft ? 0.3 : 0.62) ? 'steel' : 'paint'; // a man's light grey is a snow suit // black trim, bare metal, light paint
     else if (s > 0.6) k = 'paint'; // team colours, warning paint
     else if (h > 0.03 && h < 0.135) k = l < 0.42 ? 'wood' : 'cloth'; // browns and sand tones: wood, leather, bags, earth, skin
     else k = 'paint'; // olive, khaki and the muted team shades on a machine

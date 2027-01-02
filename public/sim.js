@@ -3,6 +3,7 @@
 // Math.sin/cos/atan2/hypot may differ between JavaScript engines.
 
 import { XP } from "./xp.js";
+import { starVal } from "./research-star.js";
 import { inside, nearest, toField } from "./tilt.js";
 import { comboStats, fitFx, tugRush } from "./tug-gear.js"; // fitFx: the one of fits.js, smaller for gear drawn in "Tauziehen"
 import { HELIS } from "./heli-sway.js";
@@ -199,7 +200,9 @@ for (const k in UNITS) UNITS[k].pen = DURCHSCHLAG[k] ?? 0;
 export const penOf = (t) => UNITS[t]?.pen ?? 0;
 const PEN_BY_ID = new WeakMap(); // per battle and tick: unit id -> the unit (looked up only when the target has Panzerung or in the new "Classic")
 /** The Durchschlag behind a damage source: a unit's id, or a bomb ("bomb<team>:<bomber id>"); tactic strikes and anything else 0. */
-function penetration(b, src) { const u = shooterBy(b, src); return u ? UNITS[u.t].pen + sitPen(b, u) + (u.ft ? fitFx(u.ft).pen : 0) : 0; }
+function penetration(b, src) { const u = shooterBy(b, src); return u ? UNITS[u.t].pen + sitPen(b, u) + (u.ft ? fitFx(u.ft).pen : 0) + starOf(b, u, "pen") : 0; }
+/** What the research star of its player gives this unit on a strand (new "Classic"; emplacements and buildings get nothing). */
+const starOf = (b, u, key) => (b.research?.[own(u)]?.st && !UNITS[u.t]?.immobile && !UNITS[u.t]?.bld ? starVal(b.research[own(u)], key) : 0);
 /** The unit behind a damage source, if there is one. */
 function shooterBy(b, src) {
   const id = typeof src === "number" ? src : typeof src === "string" && src.startsWith("bomb") ? +src.slice(src.indexOf(":") + 1) : -1;
@@ -459,6 +462,14 @@ function farStats(d, up) {
   if (!o || o.r !== d.r + up) RANGEUP.set(d, (o = { ...d, r: d.r + up }));
   return o;
 }
+const STARRED = new WeakMap(); // stats object -> "range:speed" -> the same with the research star (kept stable, as RANGED)
+function starStats(d, r, s) {
+  if (!r && !s) return d;
+  let m = STARRED.get(d); if (!m) STARRED.set(d, (m = new Map()));
+  const k = r + ":" + s;
+  let o = m.get(k); if (!o) m.set(k, (o = { ...d, r: d.r + r, s: d.s + s }));
+  return o;
+}
 export const TANKS = new Set(["kol", "zar", "plz", "shm", "mini", "mas", "lob"]); // battle, clearance and minigun tanks; not the carriers (BTR-97, Panzerkarre, Búfalo)
 /** Only in the new Classic: how much faster the shells and bullets of the tanks (TANKS) fly (Bene 30.12.2026); the Lobster's jet has no flight. */
 export const SHOT_ALT = { all: 2.5, tank: 1.5, sniper: 1.25, lob: 2 }; // all: every bullet and tank shell, on top of the other two; lob: hand and rifle grenades, Molotovs (both doubled by Bene 30.12.2026). Not: the artillery (Bene), rockets and missiles, the PaK's rocket shot too
@@ -527,6 +538,7 @@ function statsNow(b, u) {
     d = fortStats(d, u.lv, alt || FORT_STATS[u.t], alt ? FORTY_ALT : FORTY);
   }
   if (b.research?.[own(u)]?.spot) { const up = rangeUp(u); if (up) d = farStats(d, up); } // after the level of an emplacement: its extra range stays
+  { const m = starOf(b, u, "rng"), k = starOf(b, u, "spd"); if (m || k) d = starStats(d, d.r > 0 ? m * 34 : 0, d.s ? k * KMH : 0); }
   if (u.roof !== undefined || u.gar !== undefined) d = { ...d, r: d.r + HUP.roofRange }; // high ground
   const r = b.research?.[own(u)];
   if (!r) return d;
@@ -645,7 +657,7 @@ function directHit(b, x, y, core, ok) {
   if (!b.alt) return null;
   let hit = null, bd = Infinity;
   for (const o of b.units) {
-    if (o.dead || o.home || UNITS[o.t].wire || !ok(o)) continue;
+    if (o.dead || o.home || UNITS[o.t].wire || o.ib || !ok(o)) continue;
     const d = len(o.x - x, o.y - y), r = UNITS[o.t].rad;
     if (d < bd && d <= Math.max(r, core + r * 0.5)) { bd = d; hit = o; }
   }
@@ -1260,7 +1272,7 @@ function target(b, u, only) { // only: is this one a target for it, too, that it
   let best = null;
   let bd = 1e18;
   const look = (e) => {
-    if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || e.safe || UNITS[e.t].wire) return; // safe: on a house in "Tauziehen"
+    if (e.team === u.team || e.dead || e.home || e.hid || e.ghost || e.safe || UNITS[e.t].wire || e.ib) return; // safe: on a house in "Tauziehen"
     if ((e.away || e.est !== undefined) && (e.x < 0 || e.x > b.w)) return; // over its own airfield, behind the end line: out of reach
     const bare = bareWall(e);
     if (bare && u.wbk !== e.id) return;
@@ -1522,12 +1534,13 @@ function researchHit(b, o, amount, src) {
 export { fire as shoot, roll }; // for the riders of the drive-by (tac-new.js)
 export { damage as hurt }; // for the situation card "Sprengfalle" (houses.js)
 function damage(b, o, amount, src, raw) {
-  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost || o.safe) return;
+  if (o.hp <= 0 || UNITS[o.t].wire || o.ghost || o.safe || o.ib) return; // ib: the artillery of a base cannot be hurt
   if (typeof src === "number" && !raw && (o.ic || isWall(o.t)) && shield(b, o, amount, src)) return;
   if (b.research) amount = researchHit(b, o, amount, src);
   const lv = b.stat[src]?.lv; if (lv) amount *= 1 + XP.dmg * (lv - 1); // levels of the new "Classic" (probe-army.js); only there is it ever set
+  if (b.alt) { const by = shooterBy(b, src); if (by) amount *= 1 + starOf(b, by, "dmg"); } // research star: damage dealt
   if (b.alt && !raw) amount *= sitHit(b, o, shooterBy(b, src)); // situation cards "Leuchtraketen", "Blutrache"
-  let pz = raw ? 0 : (o.wg > b.tick ? SIT.cards.keil.armor : 0) + (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t) + (o.ft ? fitFx(o.ft).pz : 0);
+  let pz = raw ? 0 : (o.wg > b.tick ? SIT.cards.keil.armor : 0) + (UNITS[o.t].pz ?? WEAPON_PZ[o.w] ?? 0) + paxArmor(b.research?.[own(o)], o.t) + (o.ft ? fitFx(o.ft).pz : 0) + starOf(b, o, "arm");
   if (pz) pz = Math.max(0, pz - penetration(b, src)); // Durchschlag of the shooter cancels Panzerung
   if (pz) amount = Math.max(Math.min(amount, 1), amount - pz); // Panzerung: pz less per hit, at least 1 (a hit that is below 1 anyway stays as it is) // nothing hurts a barricade (nor a tunnel end that is only a ghost): only a heavy vehicle takes it away
   if (b.tug) return void b.tug.hits.push([o.id, amount, src]); // "Tauziehen": applied together at the end of the tick (tug.js)
@@ -2012,7 +2025,7 @@ function sideGuns(b, u, dt, ev) {
 function narGuns(b, u, dt, ev) {
   const sk = b.research?.[own(u)]?.killer ? 1 : 0; // research 'killer': Sicarios in the pickup (the model shows them): 15 damage every 0.25 s, range 750
   if ((u.sk ?? 0) !== sk) u.sk = sk;
-  const S = sk ? NARK : NAR, reach = (S.r + (b.research?.[own(u)]?.spot ? rangeUp(u) : 0)) * (eventRules(b).range ?? 1);
+  const S = sk ? NARK : NAR, reach = (S.r + (b.research?.[own(u)]?.spot ? rangeUp(u) : 0) + starOf(b, u, "rng") * 34) * (eventRules(b).range ?? 1);
   u.sg ??= [0, 0];
   u.na ??= [undefined, undefined];
   for (let k = 0; k < 2; k++) {

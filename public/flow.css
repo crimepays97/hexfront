@@ -55,7 +55,7 @@ body:has(#vs,#pick,#loadscreen:not([hidden])) :is(#console,#bars,#scorebox){visi
 
 /* ---- "Opponent found" (Ben 19.12.2026): cards slam in from both sides, VS lands with shock rings; accepting draws a ring round the avatar and stamps READY on the card;
    when both have accepted the cards rush together, VS blows up and a flash covers the screen before the loading screen takes over. ---- */
-#vs{overflow:hidden;--t-me:#5b9bff;--t-foe:#ff6a5c;--gold:#ffe9a8}
+#vs{overflow:hidden;--t-me:var(--tx-own,#5b9bff);--t-foe:var(--tx-foe,#ff6a5c);--gold:#ffe9a8}
 #vs>*{position:relative;z-index:1}
 #vs>.vs-sweep,#vs>.vs-flash{position:absolute;z-index:0;pointer-events:none}
 #vs .vs-sweep{inset:-20% -40%;background:linear-gradient(100deg,transparent 42%,rgba(255,233,168,.16) 50%,transparent 58%);transform:translateX(-80%);animation:vs-sweep 1.1s ease-out .15s both}

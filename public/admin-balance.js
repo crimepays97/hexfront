@@ -2,14 +2,16 @@
 // Everything that builds HTML is a pure function (test/admin-balance.test.ts); init() is the only part that touches the page.
 import { nodesOf, researchOpen } from './research-tree.js';
 import { fortCards } from './rt-cards.js';
+import { STAR } from './research-star.js';
 
 const RESEARCH = Object.fromEntries(nodesOf(null).map((n) => [n.k, n.nm[0]]));
+const STRANDS = Object.fromEntries(STAR.list.map((s) => [s.key, s.de]));
 export const BUILD = { oil: 'Ölbohrturm', chip: 'Chipfabrik', lab: 'Forschungszentrum', sat: 'Satellitenstation', meth: 'Drogenlabor', fact: 'Waffenfabrik', air: 'Flugplatz', worker: 'Arbeiter', workerup: 'Arbeiter verbessert', tier2: 'Stufe 2', tier3: 'Stufe 3', tier4: 'Stufe 4', lvl2: 'Karte auf Stufe 2', lvl3: 'Karte auf Stufe 3' };
 export const POWER = { strike: 'Luftschlag', nuke: 'Atombombe', gunship: 'Gunship', emp: 'EMP', para: 'Fallschirmabwurf', recon: 'Radaraufklärung', drive: 'Drive-by-Überfall', mines: 'Minenfeld', trench: 'Brandgraben' };
 /** The game modes of the filter (`mode` of the request); a new one the server knows is one more line here. */
 export const MODES = [['alt', 'Classic'], ['classic', 'Endless Spawn'], ['duo', '2 gegen 2'], ['tug', 'Tauziehen']];
-export const TYPE = { faction: 'Fraktion', unit: 'Einheit', research: 'Forschung', building: 'Gebäude', power: 'Sonderschlag', loadout: 'Loadout' };
-export const TABS = [['faction', 'Fraktionen', 'factions'], ['unit', 'Einheiten', 'units'], ['research', 'Forschung', 'research'], ['building', 'Gebäude', 'buildings'], ['power', 'Sonderschläge', 'powers'], ['loadout', 'Loadout', 'loadouts']];
+export const TYPE = { faction: 'Fraktion', unit: 'Einheit', research: 'Forschung', star: 'Forschungsstern', building: 'Gebäude', power: 'Sonderschlag', loadout: 'Loadout' };
+export const TABS = [['faction', 'Fraktionen', 'factions'], ['unit', 'Einheiten', 'units'], ['research', 'Forschung', 'research'], ['star', 'Forschungsstern', 'star'], ['building', 'Gebäude', 'buildings'], ['power', 'Sonderschläge', 'powers'], ['loadout', 'Loadout', 'loadouts']];
 const VERDICT = { strong: '▲ zu stark', weak: '▼ zu schwach', even: '● im Rahmen', unused: '○ spielt keiner', unclear: 'noch nicht aussagekräftig' };
 const FORTS = new Set(fortCards(true));
 const RANK = { strong: 0, weak: 0, unused: 1, even: 2, unclear: 3 };
@@ -25,6 +27,7 @@ export function nameOf(type, key, names) {
   if (type === 'faction') return names.fac[key] ?? key;
   if (type === 'unit') return names.card[key] ?? key;
   if (type === 'research') return RESEARCH[key] ?? key;
+  if (type === 'star') return STRANDS[key] ?? key;
   if (type === 'building') return BUILD[key] ?? key;
   if (type === 'power') return POWER[key] ?? key;
   const [unit, choice] = String(key).split(':');
@@ -43,8 +46,9 @@ export function queryOf(s, now = Date.now()) {
 
 const isTug = (d) => d.filters?.mode === 'tug';
 const baseOf = (d) => d.baseline ?? 0.5;
-/** The tabs a mode has: Tauziehen knows no factions and no research, and its one special strike is the fire trench. */
-export const tabsOf = (d) => (isTug(d) ? TABS.filter(([t]) => t !== 'faction' && t !== 'research').map(([t, l, f]) => [t, t === 'power' ? 'Brandgraben' : l, f]) : TABS);
+/** The tabs a mode has: Tauziehen knows no factions and no research, and its one special strike is the fire trench.
+ *  The research star has a tab only where matches with it are counted (the new Classic). */
+export const tabsOf = (d) => (isTug(d) ? TABS.filter(([t]) => t !== 'faction' && t !== 'research' && t !== 'star').map(([t, l, f]) => [t, t === 'power' ? 'Brandgraben' : l, f]) : TABS.filter(([t]) => t !== 'star' || d.star?.length));
 
 /* scale 20 % to 80 %, the line at --mid is what a rate is compared with; values outside sit at the edge (the number beside it is exact).
    A comparison line near or beyond those ends (players winning most matches against the computer) gets the whole 0 % to 100 %. */
@@ -95,13 +99,13 @@ export function sortItems(list, how, names, base = 0.5) {
 }
 
 function tableRow(x, names, facRate) {
-  const fac = x.type !== 'faction' && x.faction ? (names.fac[x.faction] ?? x.faction) + (facRate[x.faction] === undefined ? '' : ` (${facRate[x.faction]})`) : '–';
+  const fac = x.stages ? x.stages.map(num).join(' · ') : x.type !== 'faction' && x.faction ? (names.fac[x.faction] ?? x.faction) + (facRate[x.faction] === undefined ? '' : ` (${facRate[x.faction]})`) : '–';
   const use = x.useRate ?? x.pickRate;
   const last = x.type === 'faction' ? num(x.mirrors) : x.avgCount === null || x.avgCount === undefined ? '–' : String(x.avgCount).replace('.', ',');
   const when = x.medianSec === null || x.medianSec === undefined ? '' : `Erstmals im Mittel bei Spielminute ${mmss(x.medianSec)}`;
   const usedOf = x.eligible === undefined ? `${num(x.games)} Partien gespielt` : `in ${num(x.used)} von ${num(x.eligible)} Gelegenheiten`;
   const v = x.verdict;
-  return `<div class="bl-tr ${v === 'unclear' ? 'un' : ''}" title="${when}"><span class="bl-name"><b>${esc(nameOf(x.type, x.key, names))}</b><span class="bl-phone">${num(x.n)} Partien · ${pc(use)} genutzt</span></span><span class="bl-x bl-dim">${esc(fac)}</span>${interval(x)}<span class="bl-r">${pc(x.rate)}</span><span class="bl-r bl-x">${num(x.n)}</span>` +
+  return `<div class="bl-tr ${v === 'unclear' ? 'un' : ''}" title="${when}"><span class="bl-name"><b>${esc(nameOf(x.type, x.key, names))}</b><span class="bl-phone">${num(x.n)} Partien · ${pc(use)} genutzt${x.stages ? ` · bis Stufe 1/2/3: ${x.stages.map(num).join(' / ')}` : ''}</span></span><span class="bl-x bl-dim">${esc(fac)}</span>${interval(x)}<span class="bl-r">${pc(x.rate)}</span><span class="bl-r bl-x">${num(x.n)}</span>` +
     `<span class="bl-u bl-x" title="${usedOf}"><span class="bl-use grey"><i style="width:${(use ?? 0) * 100}%"></i></span><span class="bl-pc">${pc(use)}<small>${x.eligible === undefined ? `${num(x.games)} Partien` : `${num(x.used)} von ${num(x.eligible)}`}</small></span></span><span class="bl-r bl-x">${last}</span><span><span class="bl-tag ${v === 'strong' ? 's' : v === 'weak' ? 'w' : v === 'unused' ? 'n' : ''}">${VERDICT[v] ?? ''}</span></span></div>`;
 }
 
@@ -116,13 +120,13 @@ export function details(d, names, ui) {
   if (ui.fac && type !== 'faction') list = list.filter((x) => (x.faction ? x.faction === ui.fac : type !== 'research' || researchOpen(x.key, ui.fac)));
   if (type === 'faction') list = list.map((x) => ({ ...x, faction: x.key }));
   const tabs = own.map(([t, l, f]) => `<button type="button" data-tab="${t}" class="${t === type ? 'on' : ''}" aria-pressed="${t === type}">${l} <em>${(d[f] ?? []).length || 'noch leer'}</em></button>`).join('');
-  const facSel = type === 'faction' ? '' : `<select id="blFac" aria-label="Fraktion"><option value="">alle Fraktionen</option>${(d.factions ?? []).map((f) => `<option value="${esc(f.key)}"${ui.fac === f.key ? ' selected' : ''}>${esc(names.fac[f.key] ?? f.key)}</option>`).join('')}</select>`;
+  const facSel = type === 'faction' || type === 'star' ? '' : `<select id="blFac" aria-label="Fraktion"><option value="">alle Fraktionen</option>${(d.factions ?? []).map((f) => `<option value="${esc(f.key)}"${ui.fac === f.key ? ' selected' : ''}>${esc(names.fac[f.key] ?? f.key)}</option>`).join('')}</select>`;
   const sort = `<select id="blSort" aria-label="Sortierung">${[['auto', 'Auffälligstes zuerst'], ['use', 'Nutzung'], ['n', 'Partien']].map(([v, l]) => `<option value="${v}"${ui.sort === v ? ' selected' : ''}>Sortierung: ${l}</option>`).join('')}</select>`;
   const empty = type === 'loadout' && !tug ? 'Noch leer: Loadouts werden gezählt, sobald man sie in der Lobby wählen kann.' : 'Nichts in dieser Auswahl.';
   let html = `<div class="bl-tabs">${tabs}</div>`;
   if (!list.length) return html + `<p class="bl-none">${empty}</p>`;
   html += `<div class="bl-tools">${facSel}${sort}<span class="bl-dim">Punkt = Siegquote, Strich = 95-%-Spanne, Mittellinie = ${tug ? `${pc(baseOf(d))} (so oft gewinnen Spieler insgesamt)` : '50 %'}</span></div>` +
-    HEAD(label, type === 'faction' ? '' : tug ? 'Fraktion' : 'Fraktion (deren Quote)', type === 'faction' ? 'Spiegel' : 'Ø Anzahl', baseOf(d)) + sortItems(list, ui.sort, names, baseOf(d)).map((x) => tableRow(x, names, type === 'faction' ? {} : facRate)).join('');
+    HEAD(label, type === 'faction' ? '' : type === 'star' ? 'Bis Stufe 1 · 2 · 3' : tug ? 'Fraktion' : 'Fraktion (deren Quote)', type === 'faction' ? 'Spiegel' : type === 'star' ? 'Ø Stufe' : 'Ø Anzahl', baseOf(d)) + sortItems(list, ui.sort, names, baseOf(d)).map((x) => tableRow(x, names, type === 'faction' ? {} : facRate)).join('');
   if (type === 'faction' && d.matchups?.length) {
     html += '<h3>Fraktion gegen Fraktion <small>Siegquote der erstgenannten</small></h3>' + d.matchups.map((m) =>
       `<div class="bl-row"><div class="bl-nm"><b>${esc(names.fac[m.a] ?? m.a)}</b><span>gegen ${esc(names.fac[m.b] ?? m.b)}</span></div>${interval({ ...m, verdict: !m.enough ? 'unclear' : m.lo > 0.5 ? 'strong' : m.hi < 0.5 ? 'weak' : 'even' })}<div class="bl-v"><b>${pc(m.rate)}</b><span>${num(m.n)} Partien${m.enough ? '' : ' · noch nicht aussagekräftig'}</span></div></div>`).join('');

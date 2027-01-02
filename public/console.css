@@ -358,6 +358,8 @@ body.laycl #dropGot{top:144px}
 .ft-spw.off{color:#a39c8a;border-color:#6d685c}
 .ft-up{color:#ffd98a;border-color:#ffd98a}
 .ft-res{color:#9fe8ff;border-color:#9fe8ff}
+.ft-vip{color:#ffd45e;border-color:#ffd45e}
+html:root body.cu .ftag.ft-vip:not(:hover,:focus-visible){color:#ffd45e;border-color:#ffd45e}
 .ft-up.off{color:#a39c8a;border-color:#6d685c}
 @media (hover:none){.ftag{height:34px;min-width:34px;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.ftag span{transition:none}}
@@ -457,6 +459,9 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 .vm{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
 .vm i{position:absolute;left:-17px;bottom:0;width:34px;height:46px;display:grid;place-items:center;font:normal 900 46px/46px Bahnschrift,"Arial Black",system-ui,sans-serif;color:#ffc933;-webkit-text-stroke:5px #17120a;paint-order:stroke fill;animation:vm-bob .7s ease-in-out infinite alternate}
 .vm-own i{color:#ff5240}
+.vm[data-kind=scan] i{bottom:46px}/* above the golden arrow */
+.vm .va{left:-18px;width:36px;height:40px;animation-duration:.45s}
+.va svg{width:36px;height:40px;overflow:visible;fill:#ffc933;stroke:#17120a;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke}
 @keyframes vm-bob{from{transform:translateY(-9px) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.vm i{animation:none}}
 #alerts#alerts .al-seen{border-color:#ff5240}
@@ -470,6 +475,7 @@ body:has(#sitveil.on) #alerts{visibility:hidden}
 .po::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);opacity:.45}
 .po-r circle{fill:none;stroke:var(--t);stroke-width:4}
 .po-both::after{border-color:#ffd21f;opacity:1}
+.po-an .po-cash::before{content:'$';position:absolute;right:-9px;top:-9px;z-index:1;width:20px;height:20px;border-radius:50%;background:#ffc933;color:#1a1206;font:700 15px/20px Bahnschrift,system-ui,sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .mi-post,#alerts .al .al-po{display:grid;place-items:center;background:#1c1d1f}
 .mi-post svg{width:64px;height:64px;fill:#e9e4d6}
 #alerts .al .al-po svg{width:30px;height:30px;fill:#e9e4d6}
@@ -513,3 +519,15 @@ body.goalpick #cv{cursor:crosshair!important}
 @keyframes pr-hit{from{opacity:0;transform:scale(3.2)}}
 @media (max-width:700px){#promo{gap:16px;padding:10px 18px 10px 14px}.pr-face{width:76px;height:76px}.pr-face img{inset:4px;width:68px;height:68px}.pr-txt strong{font-size:30px}.pr-face b{min-width:32px;height:32px;font-size:21px}}
 @media (prefers-reduced-motion:reduce){#promo,#promo *{animation:none!important}.pr-rays{display:none}}
+
+/* larger labels of the situation cards and larger alerts (Bene 02.01.2027) */
+#sitpick .sk-n,#sitnote .sk-n{font-size:20px;line-height:23px;bottom:34px;text-shadow:0 1px 3px #000}
+.sitdock .sd{width:150px}.sitdock .sd .sk-n{font-size:14px;line-height:16px;bottom:26px}
+.sitdock.sd-many{grid-template-columns:112px 112px}.sitdock.sd-many .sd{width:112px}.sitdock.sd-many .sd .sk-n{font-size:12px;line-height:14px}
+#alerts#alerts .al{min-width:430px}
+#alerts#alerts .al i{width:104px;min-height:72px}
+#alerts#alerts .al span{gap:4px;padding:9px 20px 9px 16px}
+#alerts#alerts .al b{font-size:22px;line-height:25px}
+#alerts#alerts .al small{font-size:17px;line-height:20px}
+#alerts#alerts .al .al-po svg{width:40px;height:40px}
+@media (max-width:700px){#alerts#alerts .al{min-width:min(330px,calc(100vw - 24px))}#alerts#alerts .al i{width:72px;min-height:56px}#alerts#alerts .al b{font-size:17px;line-height:20px}#alerts#alerts .al small{font-size:14px;line-height:17px}}

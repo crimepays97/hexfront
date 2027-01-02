@@ -1,32 +1,18 @@
-// classic-daynight.js - the new Classic surface follows the day of the map: at night body.cu gets cu-night (the night values live in classic-tokens.css).
-// Looks only. It reads the night share the sky is painted with (day-cycle.js SKYU.uNight, 0 by day and on maps or views without the cycle).
-export const NIGHT_AT = 0.25; // share of night at which the surface turns, about 20:36 on the map: one switch, no grey mix in between
+// classic-daynight.js - the new surface light or dark (options, Graphics "Light/dark"): dark is body.cu with cu-night (the night values live in classic-tokens.css).
+// Only the player decides (Bene 02.01.2027: no "automatic" that follows the time of day on the map any more). Without a choice it is dark, like the menu.
+const KEY = 'wf_uistyle';
+export const styleOf = (saved) => (saved === 'light' ? 'light' : 'dark');
+export const UI_STYLE = { mode: (() => { try { return styleOf(localStorage.getItem(KEY)); } catch (e) { return 'dark'; } })() };
 
-/** Options, Graphics "Light/dark": 'auto' (also without a choice) follows the map in a match and is dark outside it, 'light' and 'dark' hold everywhere. */
-export const UI_STYLE = { mode: (() => { try { return localStorage.getItem('wf_uistyle') || 'auto'; } catch (e) { return 'auto'; } })() };
+/** el: the page (body) or a surface of its own (the map editor). */
+export const applyNight = (el, mode) => { el.classList.toggle('cu-night', el.classList.contains('cu') && mode === 'dark'); };
 
-export function applyNight(body, night, mode = 'auto') {
-  body.classList.toggle('cu-night', body.classList.contains('cu') && (mode === 'dark' || (mode !== 'light' && night >= NIGHT_AT)));
-}
-
-/** A surface outside a match (the map editor): there is no time of day to follow, 'auto' is dark. */
-export const applyOutside = (el, mode) => applyNight(el, 1, mode);
-
-let sky = null;
-const paint = () => applyNight(document.body, sky ? sky.uNight.value : 0, UI_STYLE.mode);
+const paint = () => applyNight(document.body, UI_STYLE.mode);
 
 export function setUiStyle(mode) {
-  UI_STYLE.mode = mode;
-  try { localStorage.setItem('wf_uistyle', mode); } catch (e) {}
+  UI_STYLE.mode = styleOf(mode);
+  try { localStorage.setItem(KEY, UI_STYLE.mode); } catch (e) {}
   paint();
 }
 
-if (typeof document !== 'undefined') {
-  let asked = false;
-  setInterval(() => {
-    const body = document.body;
-    // loaded only once the new surface is up: day-cycle.js pulls in three.js, which the menu must not wait for
-    if (!asked && body.classList.contains('cu')) { asked = true; import('./day-cycle.js').then((m) => { sky = m.SKYU; }, () => { asked = false; }); }
-    paint();
-  }, 500);
-}
+if (typeof document !== 'undefined') setInterval(paint, 500); // the surface comes and goes with the match

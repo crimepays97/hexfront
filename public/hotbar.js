@@ -124,7 +124,7 @@ export function hotbarClick(ctx, el, right) {
   const card = el?.closest ? el.closest('[data-card]') : el;
   const key = card?.dataset?.card;
   if (!ctx.live || !UNIT_CARDS.includes(key)) return null;
-  if (ctx.squad) return ctx.once && !right ? { type: 'deploy', units: { [key]: 1 } } : { type: 'squad', key, d: right ? -1 : 1 }; // Ctrl + click: at once, past the queue; // what does not fit is refused with its reason by the rules (rt.js deployCheck)
+  if (ctx.squad) return { type: 'squad', key, d: right ? -1 : 1 }; // what does not fit is refused with its reason by the rules (rt.js deployCheck)
   if (ctx.once && ctx.now) return right && !ctx.now.count[key] ? null : { type: 'now', key, d: right ? -1 : 1 }; // what does not fit is refused with its reason by the simulation
   if (!right && needsJunta(key, ctx.faction, ctx.research)) return null;
   if (right) return (ctx.queue?.[key] || 0) > 0 ? { type: 'queue', key, d: -1 } : null; // with Shift the caller takes five

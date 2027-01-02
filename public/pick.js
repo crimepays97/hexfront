@@ -3,7 +3,7 @@
 import { VIP, vipText } from './vip.js';
 import { BOSS } from './sim.js';
 import { bossShare } from './houses.js';
-import { FACTION_IDS, PLAYABLE_IDS, FACTION_SOON, FACTIONS, LORE, DIFF_TXT, loreHtml, logoSvg } from './factions.js';
+import { FACTION_IDS, PLAYABLE_IDS, FACTION_SOON, FACTIONS, loreHtml, logoSvg } from './factions.js';
 
 const T = {
   de: { bot: 'Bot spielt', lot: 'Zufall', style: 'Spielstil', eco: 'Wirtschaft', army: 'Einheiten', head: 'Wähle deine Fraktion', sub: 'Sie bestimmt, wie du dieses Spiel spielst.', go: 'Wählen', soon: 'Folgt noch', lock: 'Bald verfügbar', perks: 'Vorteile', units: 'Spezialeinheiten', res: 'Eigene Ressource', bld: 'Eigene Gebäude', wait: 'Gewählt. Warte auf den Gegner …', rnd: 'Ohne Wahl entscheidet das Los.', s: 's', col: 'Deine Farbe', own: 'Eigene Mischung', first: 'Erst die Farbe wählen, dann die Fraktion. Im Spiel bleibt sie fest.', turn: 'Du bist dran', theirs: (n) => `${n} wählt …`, drawnYou: 'Ausgelost: Du wählst zuerst.', drawnFoe: (n) => `Ausgelost: ${n} wählt zuerst.`, both: 'Beide Fraktionen stehen', next: 'Gleich geht es weiter.', taken: (n) => `Wahl von ${n}`, foe: 'Gegner' },
@@ -12,12 +12,12 @@ const T = {
 /** Where the new "Classic" (room with `alt`) counts differently: these economy lines replace the ones above (test/pick-texts.test.ts). */
 export const ALT_ECO = {
   krasny: {
-    de: ['Ölverkaufspreis: 400 %, Grundeinkommen 1.000 $/s', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Gazprom-Aktien: Einkommen je Bohrturmstufe'],
-    en: ['Oil selling price: 400%, base income 1,000 $/s', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'],
+    de: ['Ölverkaufspreis: 400 %', 'Arbeiter steigern Ölproduktion', 'Exklusiv: Bohrturm Lvl. 7', 'Gazprom-Aktien: Einkommen je Bohrturmstufe'],
+    en: ['Oil selling price: 400%', 'Workers raise oil production', 'Exclusive: oil tower level 7', 'Gazprom shares: income per oil tower level'],
   },
   cartel: {
-    de: ['Keine Arbeiter, Grundeinkommen 500 $/s', 'Erpresser kassieren 200 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +10 bis 30 % Einkommen', 'Exklusiv: Drogenlabor'],
-    en: ['No workers, base income 500 $/s', 'Extortioners collect 200 $/s in held houses', 'Cartel boss in a house: +10 to 30% income', 'Exclusive: drug lab'],
+    de: ['Keine Arbeiter', 'Erpresser kassieren 200 $/s in gehaltenen Häusern', 'Kartellboss im Haus: +10 bis 30 % Einkommen', 'Exklusiv: Drogenlabor'],
+    en: ['No workers', 'Extortioners collect 200 $/s in held houses', 'Cartel boss in a house: +10 to 30% income', 'Exclusive: drug lab'],
   },
 };
 /** In the new "Classic" every faction has a VIP (vip.js); La Familia names hers among the economy lines above. */
@@ -77,8 +77,7 @@ const card = (id, lang, i, alt) => {
   const F = FACTIONS[id], t = F[lang], x = T[lang];
   const sec = (head, body) => (body ? `<span class="fc-s"><em>${head}</em>${body}</span>` : '<span class="fc-s fc-empty"></span>'); // an empty one keeps its row: the same lines of all cards lie side by side
   const lock = FACTION_SOON.includes(id), st = STYLE[id]?.[lang] && { ...STYLE[id][lang], ...(alt && ALT_ECO[id] ? { eco: ALT_ECO[id][lang] } : {}), ...(alt && id !== 'cartel' && VIP[id] ? { army: [...STYLE[id][lang].army, vipLine(id, lang)] } : {}) }, list = (a) => `<span class="fc-l fc-ul">${a.map((v) => `<span>${v}</span>`).join('')}</span>`;
-  const lore = LORE[id], dots = lore?.diff ? `<span class="fc-diff" title="${DIFF_TXT[lang][lore.diff]}">${[1, 2, 3].map((n) => `<i class="${n <= lore.diff ? 'on' : ''}"></i>`).join('')}<em>${DIFF_TXT[lang][lore.diff]}</em></span>` : '<span class="fc-diff"></span>';
-  return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span>${dots}` +
+  return `<button type="button" class="fc-b${lock ? ' fc-lock' : ''}" role="radio" data-fac="${id}"${lock ? ' disabled' : ''} style="--fc:${F.color}">${lock ? `<span class="fc-ribbon">${x.lock}</span>` : ''}${logoSvg(id)}<span class="fc-n">${t.name}</span>` +
     (st ? sec(x.style, `<b class="fc-k">${x.eco}:</b>${list(st.eco)}`) + sec(x.army, list(st.army)) : sec(x.style, `<span class="fc-soon">${x.soon}</span>`) + sec('', '')) +
     `<span class="fc-go">${lock ? x.lock : `${x.go} <kbd>${i + 1}</kbd>`}</span></button>`;
 };

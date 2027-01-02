@@ -49,7 +49,8 @@ describe.each([["alt", true], ["classic", false]])("balance lists (%s)", (_, alt
     });
     it("researches and strikes: can be ordered", () => {
       for (const k of RESEARCH_LIST.filter((x) => researchOpen(x, fac))) {
-        expect(NEVER, k).not.toContain(rtApply(fresh(fac, alt), 0, { type: "research", key: k }));
+        const got = rtApply(fresh(fac, alt), 0, { type: "research", key: k });
+        if (alt) expect(got, k).toBe("bad"); else expect(NEVER, k).not.toContain(got); // the new "Classic" has the research star instead
         const need = (NEEDS_BUILD as Record<string, [string, number]>)[k];
         if (need) expect(BUILDING_KEYS, k).toContain(need[0]);
       }

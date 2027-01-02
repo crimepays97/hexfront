@@ -2,6 +2,7 @@
 // Three times a match three cards lie on the table. Both sides see the same three, each picks one unseen, then both are turned over.
 // Only runs in a match with b.probe. Everything it knows is in b.sit; the orders replace objects instead of changing them (rtPreview works on a shallow copy).
 import { FORT_KINDS, FORT_LV, UNITS } from "./sim.js";
+import { tacPlace } from "./tac-new.js";
 import { COMEBACK, LOOK, foot, look, moment, ownWeight, wheels, worth } from "./sit-look.js";
 import { cityBox } from "./city.js";
 import { pointsMult } from "./probe.js";
@@ -144,6 +145,29 @@ export function sitApply(b, t, a) {
   return null;
 }
 
+/** "Leihgabe": wait: seconds to name the place (then they come from the base as before); fall: seconds on the parachute. */
+export const LEND = { wait: 20, fall: 4 };
+/** The order "lend": where the vehicles of the side's card come down. Not near the enemy's end, like the parachute drop. */
+export function lendApply(b, t, a) {
+  const l = b.sit?.lend, i = l ? l.findIndex((e) => e.t === t && e.x === undefined) : -1;
+  if (i < 0) return "bad";
+  const x = Math.max(200, Math.min(b.w - 200, tacPlace("para", t, a.x, b.w))), y = Math.max(120, Math.min(b.ch - 120, Math.round(a.y)));
+  b.sit = { ...b.sit, lend: l.map((e, n) => (n === i ? { ...e, x, y, land: b.tick + LEND.fall * S } : e)) };
+  return null;
+}
+function lendStep(b, ev, act) {
+  const s = b.sit;
+  if (!s.lend?.length) return;
+  s.lend = s.lend.filter((e) => {
+    if (e.x === undefined ? b.tick < e.by : b.tick < e.land) return true;
+    const until = b.tick + e.secs * S;
+    act.loan(e.t, e.units, until, e.x === undefined ? null : { x: e.x, y: e.y });
+    s.on[e.t].leih = until;
+    if (e.x !== undefined) ev.push({ k: "touch", x: e.x, y: e.y, team: e.t });
+    return false;
+  });
+}
+
 /** One tick, after the wave has appeared. `act` = the hands of rt.js: rearm(t), wave(t, order); for the new "Classic" bring(t, units), loan(t, units, until), away(u), shells(list). */
 export function sitStep(b, ev, act) {
   const s = b.sit;
@@ -151,6 +175,7 @@ export function sitStep(b, ev, act) {
   redraw(b, ev);
   if (s.play) { const keys = s.play; delete s.play; playBoth(b, keys, act); }
   if (b.alt) altStep(b, ev, act);
+  lendStep(b, ev, act);
   if (s.n < SIT.at.length && !s.open && (b.alt ? due(b) : b.tick === SIT.at[s.n] * S)) {
     const at = sitNow(b), end = at + SIT.think * real(b);
     s.n++; s.open = { ...deal(b), at, end, picks: [null, null] }; ev.push({ k: "sitopen" });
@@ -231,7 +256,9 @@ export function play(b, t, key, act) {
     if (key === "chef") on.pt = (on.pt ?? 0) + C.points;
     if (key === "rache") on.rage = 0;
     if (key === "wette") { on.stake = Math.min(C.stake, Math.max(0, b.money[t])); b.money[t] -= on.stake; }
-    if (key === "leih") act.loan(t, LOAN[b.factions?.[t]] ?? LOAN.aegis, till);
+    // the vehicles are dropped where the player says (Bene 02.01.2027): they wait for the order "lend", see lendStep
+    if (key === "leih" && b.alt) b.sit.lend = [...(b.sit.lend ?? []), { t, units: LOAN[b.factions?.[t]] ?? LOAN.aegis, secs: C.secs, by: b.tick + LEND.wait * S }];
+    else if (key === "leih") act.loan(t, LOAN[b.factions?.[t]] ?? LOAN.aegis, till);
     if (key === "trommel" && b.city?.length) act.shells(barrage(b));
     on[key] = till || true;
   }

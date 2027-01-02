@@ -1,8 +1,9 @@
 // @ts-nocheck
-// The tiers of the new "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are bought in order with money alone, points are for unit levels only (Bene 28.12.2026); La Familia's Tier III hangs on the research alone.
+// The tiers of the new "Classic" (Bene 27.12.2026): a match starts with Tier I, the others are bought in order with money alone, points are for unit levels only (Bene 28.12.2026); La Familia's vehicles wait for Tier III like everybody's.
 import { describe, expect, it } from "vitest";
 import { createRt, deployCheck, rtApply, rtEntry, rtPreview, rtValid } from "../public/rt.js";
 import { UNIT_CARDS, cardIn, tierIn, tierShut } from "../public/rt-cards.js";
+import { botPlan } from "../public/rt-bot.js";
 import { commander, tierInfo } from "../public/type-levels.js";
 import { XP } from "../public/xp.js";
 import { hotbar } from "../public/hotbar.js";
@@ -14,7 +15,7 @@ const bar = (b, f = "aegis") => hotbar({ faction: f, research: b.research[0], la
 
 describe("tiers of the new Classic", () => {
   it("starts with Tier I only, for every faction", () => {
-    for (const f of ["aegis", "krasny", "cartel", "freedom"]) { const b = make(f); for (const k of UNIT_CARDS) if (k !== "bos" && cardIn(k, f) && !["apc", "shm", "hal"].includes(k)) expect(deployCheck(b, 0, { [k]: 1 }), k).toBe(tierIn(k, true) === 1 ? null : "tier"); }
+    for (const f of ["aegis", "krasny", "cartel", "freedom"]) { const b = make(f); for (const k of UNIT_CARDS) if (k !== "bos" && cardIn(k, f)) expect(deployCheck(b, 0, { [k]: 1 }), k).toBe(tierIn(k, true) === 1 ? null : "tier"); }
   });
   it("opens II, III, IV in this order for money alone, on commander level 1: 150,000, 350,000, 700,000 $", () => {
     const b = make(), m = b.money[0]; let paid = 0;
@@ -29,11 +30,16 @@ describe("tiers of the new Classic", () => {
     const b = make(); lift(b, 2); expect(rtApply(b, 0, { type: "lvup", key: "jav" })).toBe("tier"); expect(rtApply(b, 0, { type: "lvup", key: "ak" })).toBeNull(); expect(commander(b, 0).points).toBe(0); expect(up(b)).toBeNull(); expect(rtApply(b, 0, { type: "lvup", key: "jav" })).toBe("point");
     const c = make(); lift(c, 4); expect([up(c), up(c), up(c), up(c)]).toEqual([null, null, null, "bad"]); expect(commander(c, 0).points).toBe(3);
   });
-  it("La Familia: Tier III hangs on Narco-Junta alone; no money can go into a tier without units", () => {
-    const b = make("cartel"); expect(deployCheck(b, 0, { apc: 1 })).toBe("junta");
-    b.research[0].junta = true; for (const k of ["apc", "shm", "hal"]) expect(deployCheck(b, 0, { [k]: 1 })).toBeNull(); expect(deployCheck(b, 0, { nar: 1 })).toBe("tier");
-    lift(b, 8); b.research[0].junta = false; expect(rtApply(b, 0, { type: "lvup", key: "apc" })).toBe("junta"); expect(up(b)).toBeNull(); expect(deployCheck(b, 0, { nar: 1 })).toBeNull(); expect(up(b)).toBe("bad"); expect(commander(b, 0).points).toBe(7);
+  it("La Familia: the vehicles wait for Tier III like everybody's, artillery has no tier; no money can go into a tier without units", () => {
+    const b = make("cartel"); for (const k of ["apc", "shm", "hal"]) expect(deployCheck(b, 0, { [k]: 1 }), k).toBe("tier"); expect(tierShut("mor", b.research[0])).toBe(false);
+    lift(b, 2); expect(rtApply(b, 0, { type: "lvup", key: "apc" })).toBe("tier");
+    expect([up(b), deployCheck(b, 0, { apc: 1 })]).toEqual([null, "tier"]); expect(up(b)).toBeNull(); for (const k of ["apc", "shm", "hal"]) expect(deployCheck(b, 0, { [k]: 1 }), k).toBeNull(); expect(up(b)).toBe("bad");
     const r = make("freedom"); lift(r, 8); expect([up(r), up(r), up(r)]).toEqual([null, null, "bad"]);
+  });
+  it("the bot orders nothing that is locked", () => {
+    const b = make("cartel"); let sent = 0;
+    for (let i = 0; i < 12; i++) for (const o of botPlan(b, 0, () => (i % 12) / 12, "hard")) { const err = rtApply(b, 0, o); expect(["tier", "junta"], o.type).not.toContain(err); if (o.type === "deploy" && !err) sent++; }
+    expect(sent).toBeGreaterThan(0);
   });
   it("the order passes the server check, the preview does not touch the match, other modes have no lock", () => {
     const b = make(); lift(b, 2); expect(rtValid({ type: "tierup" })).toBe(true); expect(rtEntry(5, 0, { type: "tierup", x: 1 })).toEqual({ tick: 5, team: 0, a: { type: "tierup" } });

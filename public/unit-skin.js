@@ -36,7 +36,7 @@ const COLOR_F = (soft) => `
     float hue = ch < 0.004 ? 0.0 : mx == usG.r ? mod((usG.g - usG.b) / ch, 6.0) : mx == usG.g ? (usG.b - usG.r) / ch + 2.0 : (usG.r - usG.g) / ch + 4.0; hue /= 6.0;
     int k; bool brown = hue > 0.02 && hue < 0.14;
     if (hue > 0.45 && hue < 0.72 && sa > 0.37 && li < 0.3) k = 7; // glass is clearly blue-green (0.40 and more, measured on the linear colour); the anthracite paint of the Tigr (0.33) is not
-    else if (sa < 0.13) k = li < 0.19 ? ${soft ? 8 : 5} : li < 0.6 ? 4 : ${soft ? 1 : 3};
+    else if (sa < ${soft ? '0.09' : '0.13'}) k = li < 0.19 ? ${soft ? 8 : 5} : li < 0.6 ? 4 : ${soft ? 1 : 3};
     else if (sa > 0.62 && li > 0.3) k = 9;
     else if (brown && li < 0.31 && sa > 0.62) k = ${soft ? 10 : 6};
     else if (brown && li < 0.36 && sa > 0.28) k = 6;

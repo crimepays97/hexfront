@@ -16,9 +16,10 @@ import { postAreas, makePosts, postOil, postStep } from "./outpost.js";
 import { depotOf, houseUpBook, houseUpCheck, houseUpStep, isRoofKey, UP } from "./house-up.js";
 import { conquerStep, goalId, targetOf } from "./conquer.js";
 import { dropStep, pointsMult, PROBE } from "./probe.js";
-import { foot } from "./sit-look.js"; import { levelUp, sitApply, sitDoor, sitDry, sitHold, sitNow, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
+import { foot } from "./sit-look.js"; import { levelUp, sitApply, lendApply, sitDoor, sitDry, sitHold, sitNow, sitOil, sitSquare, sitTax, sitLife, sitPlaces, sitPost, sitStart, sitStep } from "./situation.js";
 import { nowApply, nowWave, vetStep } from "./probe-army.js";
-import { gain, hasLevels, levelBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
+import { gain, hasLevels, levelBuy, starBuy, tierBuy, toLevel, takeGain } from "./type-levels.js";
+import { STAR_KEYS, starVal } from "./research-star.js";
 import { XP } from "./xp.js";
 import { TAC_NEW, isTacNew, tacNewStep, tacPlace } from "./tac-new.js";
 import { FIT, fitFx, matchFits } from "./fits.js";
@@ -57,7 +58,7 @@ export const RT = {
   bonus: 0.1,
   start: 250_000,
   altStart: 100_000, // the new "Classic" (Bene 26.12.2026, before 50.000)
-  altIncome: { aegis: 1000, krasny: 1000, freedom: 500, cartel: 500 }, // Classic Alternativ: $/s of a faction without workers, research or bonus, in place of income + its own (Bene 26.12.2026; Krasny Vektor 500 more since 28.12.2026)
+  altIncome: 1000, // the new "Classic": base income in $/s, the same for every faction (Bene 02.01.2027; La Familia and the rebels had 500), in place of income + its own
   altOilRate: { krasny: [0, 2, 5, 10, 18, 30, 45, 60] }, altOilSell: { krasny: 4 }, altOilCost: { krasny: [50_000, 60_000, 100_000, 180_000, 320_000, 500_000, 600_000], all: [100_000, 160_000, 240_000, 320_000, 600_000, 1_000_000, 1_500_000] /* every other faction: only building it is cheaper than in oilCost (Bene 29.12.2026) */ }, // Classic: oil per second by tower level and the factor on the oil price, in place of oilRate and oilSell (100 $ per oil since 26.12.2026, before 250); with them its altIncome counts although it has `noIncome` (Bene 26.12.2026)
   altWorkerCost: 20_000, // the first worker in the new "Classic", every faction (Bene 26.12.2026); the other modes keep workerCost
   altWorkerPay: { aegis: 200, freedom: 200 }, // the new "Classic": what a worker brings here instead of workerPay (Bene 26.12.2026)
@@ -187,6 +188,7 @@ export function hpFactor(r, u) {
   let f = u.t === "sol" && r.kevlar ? 1.2 : 1;
   const k = ukey(u);
   for (const key in HP_BY) if (r[key]) for (const [c, v] of HP_BY[key]) if (c === k) f *= v;
+  if (r.st?.hp && !UNITS[u.t]?.immobile && !UNITS[u.t]?.bld) f *= 1 + starVal(r, "hp"); // research star of the new "Classic": units only
   return Math.min(u.t === "tun" ? 4 : 1.75, f); // the tunnel entrance (stuetz) is the one exception
 }
 /** Health from research, once per step: a unit grows by the ratio of the new to the old factor (u.rf), so a later research also lifts the units already in the field. Done here, not in the order, so the preview never touches units. */
@@ -228,7 +230,7 @@ const WALZE = new Set(["zar", "btr", "lob", "bab"]);
 /** Oil use of a vehicle with the research: Sparsame Motoren −20 %, Ölwalze +25 % for its four vehicles. */
 const fuelMul = (r, u) => (r?.walze && WALZE.has(u.t) ? 1.25 : 1);
 /** All the oil of one unit per second. */
-const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team], b.research?.[team]) * fuelMul(b.research?.[team], u) * (u.ft ? fitFx(u.ft).fuel : 1) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
+const fuelNow = (b, team, u) => (fuelOf(u.t, b.factions?.[team], b.research?.[team]) * fuelMul(b.research?.[team], u) * (u.ft ? fitFx(u.ft).fuel : 1) + (u.lit > b.tick ? (WEAPONS[u.w] ?? UNITS[u.t]).burn : 0)) * (1 - starVal(b.research?.[team], "oil")) * (u.tac === TAC.HOLD && UNITS[u.t].fuel ? RT.holdFuel : 1);
 export const oilDemand = (b, team) => b.units.reduce((a, u) => a + (own(u) === team && !u.dead && !u.home && !u.empty && !u.loan /* lent: brings its own oil */ ? fuelNow(b, team, u) : 0), 0); // lit: a flamethrower that is shooting // home: gone (reached the enemy base, a revived wreck whose time is up)
 /** Price of the next level of the oil tower, or null at the highest one. */
 export const oilNext = (b, team) => (b.oilLv[team] < facMods(b.factions?.[team]).oilMax ? oilCostOf(b.factions?.[team], b.alt)[b.oilLv[team]] ?? null : null);
@@ -396,13 +398,13 @@ export function createRt(seed, opts = {}) { // opts.alt: "Classic Alternativ" (s
 
 /** The Cartel boss is no card any more (Bene 21.12.2026): he stands in his hacienda from the start of the match in front of his parked SUV, his five Elite Sicarios round him,
  *  and waits for the player's order to a house (`bossmove`, houses.js). He is the only unit the player commands. Once dead he never comes back. Neither he nor his gang ever run out.
- *  In the new "Classic" every faction has such a VIP (vip.js): the same rules, another man, other guards; `vf` on his car (and on his hideout, enterBoss) only says whose look it has. */
+ *  In the new "Classic" every faction has such a VIP (vip.js): the same rules, another man, other guards; `vfac` on his car (and on his hideout, enterBoss) only says whose look it has. */
 function startBoss(b, team) {
   const st = estatePts(team, b.w, b.ch, b.duo, homeMid(b, team), b.factions[team])[0], vip = vipOf(b.factions[team]), side = sideOf(team), fwd = side === 0 ? 1 : -1;
   const car = simUnit(b, { id: b.nid++, t: "bsv", ...mark(b, team), x: st.x, y: st.y, a: side === 0 ? 0 : Math.PI }, 0);
   const boss = simUnit(b, { id: b.nid++, ...spawnOf(vip.w), ...mark(b, team), x: st.x + fwd * 170, y: st.y }, 0);
   boss.card = "bos"; boss.wait = 1; boss.haz = 1; // haz: stands in the hacienda behind the end line, the field edge does not push him in
-  if (vip.w !== "bos") car.vf = b.factions[team];
+  if (vip.w !== "bos") car.vfac = b.factions[team];
   car.empty = true; car.bid = boss.id; car.left = 0; car.haz = 1;
   b.units.push(car, boss);
   for (let i = 0; i < BOSS.guards; i++) {
@@ -418,7 +420,10 @@ const mobile = (u) => !u.dead && !u.home && !u.empty && !UNITS[u.t].bld && !UNIT
 /** Roof emplacements that are booked but not yet standing (house-up.js). */
 const roofPending = (b, team, key) => (b.hup ?? []).filter((o) => own(o) === team && isRoofKey(o.key) && (!key || o.key === key)).length;
 /** Emplacements of a side: on the field AND on the roofs of houses (Ben 17.12.2026: the roof guns count to the limit). */
-const fortCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].bld && !UNITS[u.t].block && u.t !== "mgx").length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
+/** The artillery of a base: price, how many, where (a little in front of the own end line, at these fractions of the width of the field). */
+export const BASE_GUN = { cost: 50000, max: 3, in: 90, rows: [0.14, 0.86, 0.32] };
+export const baseGuns = (b, team) => b.units.filter((u) => u.ib && own(u) === team && !u.dead);
+const fortCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].bld && !UNITS[u.t].block && u.t !== "mgx" && !u.ib).length + roofPending(b, team); // the start nests are not placed, they do not use up the limit
 const kindCount = (b, team, key) => b.units.filter((u) => own(u) === team && !u.dead && u.t === key).length + roofPending(b, team, key);
 
 const wallCount = (b, team) => b.units.filter((u) => own(u) === team && !u.dead && UNITS[u.t].block).length;
@@ -578,7 +583,7 @@ export function rtApply(b, team, a) { // team: the player (one against one the s
   return err;
 }
 /** Orders that show up as marks on the time axis of the statistics page. */
-const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", para: "para", recon: "recon", drive: "drive", mines: "mines", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss" };
+const EVENT_KIND = { strike: "strike", nuke: "nuke", gunship: "gunship", emp: "emp", para: "para", recon: "recon", drive: "drive", mines: "mines", research: "research", build: "build", upgrade: "upgrade", gnss: "gnss", star: "star" };
 function applyOne(b, team, a) {
   if (b.over) return "over";
   if (b.tug) return tugApply(b, team, a);
@@ -588,6 +593,7 @@ function applyOne(b, team, a) {
   if (a?.type === "speed") { if (!b.alt) return "bad"; b.spd = a.v; return null; } // noted by the server, so that the cards wait real seconds at any speed
   if (a?.type === "sit" || a?.type === "sitnew") return sitApply(b, team, a); // situation cards and the instant order: only in Classic
   if (a?.type === "now") return nowApply(b, team, a);
+  if (a?.type === "lend") return b.alt ? lendApply(b, team, a) : "bad";
   if (a?.type === "deploy") return deploy(b, team, a);
   if (a?.type === "lvup") return levelBuy(b, team, a.key);
   if (a?.type === "tierup") return tierBuy(b, team);
@@ -625,6 +631,17 @@ function applyOne(b, team, a) {
     q[a.key] = (q[a.key] ?? 0) + 1;
     qlogOf(b, team); // the new card is the last one in the order
     b.st = { ...b.st, bought: bumpKey(b.st.bought, team, a.key, 1) };
+    return null;
+  }
+  if (a?.type === "basegun") { // artillery for the own base: never hurt, never counted as an emplacement (Bene 02.01.2027, docs/features/basis-artillerie-844.md)
+    if (!b.alt) return "bad";
+    const n = baseGuns(b, team).length;
+    if (n >= BASE_GUN.max) return "kind";
+    if (b.money[team] < BASE_GUN.cost) return "money";
+    b.money[team] -= BASE_GUN.cost;
+    const side = sideOf(team), gun = simUnit(b, { id: b.nid++, t: "mor", ...mark(b, team), x: side ? b.w - BASE_GUN.in : BASE_GUN.in, y: Math.round(b.ch * BASE_GUN.rows[n]) }, b.rng() * 0.5);
+    gun.card = "mor"; gun.ib = 1; gun.paid = BASE_GUN.cost; gun.cons = RT.buildTicks;
+    b.units.push(gun);
     return null;
   }
   if (a?.type === "fort") {
@@ -719,7 +736,9 @@ function applyOne(b, team, a) {
     b.emps = [...b.emps.filter((e) => (b.tick - e.tick) * DT < EMP.delay + EMP.secs), { id: b.nid++, ...mark(b, team), x: a.x, y: a.y, tick: b.tick }];
     return null;
   }
+  if (a?.type === "star") return starBuy(b, team, a.key); // the research star, new "Classic" only (research-star.js)
   if (a?.type === "research") {
+    if (b.alt) return "bad"; // the new "Classic" has the research star instead
     if (!Object.hasOwn(RT.research, a.key)) return "bad"; // since 18.12.2026 no research building: the head quarters orders it
     if (!researchOpen(a.key, b.factions?.[team])) return "faction"; // a research for other factions' units
     const fac = b.factions?.[team];
@@ -856,7 +875,7 @@ function applyOne(b, team, a) {
   if (a?.type === "demolish") { // tear down an own emplacement: gone with the next step, the team gets RT.demolishBack of its price
     let u = b.units.find((q) => q.id === a.id);
     if (u?.t === "tux") u = b.units.find((q) => q.id === u.pair); // either end tears the whole tunnel down
-    if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || !fortCards(true).includes(u.t) || u.roof !== undefined) return "bad";
+    if (!u || own(u) !== team || u.dead || u.home || !UNITS[u.t].bld || u.t === "mgx" || u.ib || !fortCards(true).includes(u.t) || u.roof !== undefined) return "bad";
     if ((b.raze ?? []).includes(u.id)) return "bad";
     b.raze = [...(b.raze ?? []), u.id]; // a new array: rtPreview works on a shallow copy and must not touch the real state
     return null;
@@ -1240,11 +1259,11 @@ export function researchIncome(b, team) {
 }
 // Classic Alternativ (research.spot, squad.js) pays 100 instead of 250, its research in the same proportion (140 instead of 350)
 export const extortPer = (b, team) => { const r = b.research?.[team]; return Math.round((r?.erpresserring ? 350 : EXT.rate) * (r?.spot ? EXT.alt : 1)); };
-export const baseIncome = (b, team) => (b.alt ? RT.altIncome[b.factions?.[team]] : undefined) ?? RT.income + (b.fac?.[team]?.income ?? 0);
+export const baseIncome = (b, team) => b.alt ? RT.altIncome : RT.income + (b.fac?.[team]?.income ?? 0);
 export const bossIncome = (b, team) => BOSS.income * bossGain(b, team);
 /** The share of income a side gets on top: the square, and in the new "Classic" more than half of the houses; both add up. */
 export const incomeMore = (b, side) => (b.bonusOf[side] ? sitSquare(b, RT.bonus) : 0) + (halfOf(b, side) ? RT.bonus : 0);
-export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (1 + incomeMore(b, sideOf(team))) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team) + boonCash(b, sideOf(team))); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
+export const rate = (b, team) => (b.alt && sitDry(b, team) ? 0 : ((b.fac?.[team]?.noIncome ? (b.alt ? baseIncome(b, team) : 0) : baseIncome(b, team) + b.workers[team] * workerPay(b, team) * (b.research?.[team]?.stim ? 1.25 : 1)) + researchIncome(b, team)) * (1 + incomeMore(b, sideOf(team))) * (bossIn(b, team) ? 1 + bossIncome(b, team) : 1) + extortRate(b, team, extortPer(b, team)) - (b.meth?.[team] ? RT.methUpkeep[b.methLv[team] || 1] : 0) + sitTax(b, team) + boonCash(b, sideOf(team)) + starVal(b.research?.[team], "inc")); // the racketeers' take is part of the income (no bonus on it); the drug lab only costs its upkeep (it makes diamond shards)
 
 /** One tick of construction: emplacements become ready, finished yard buildings start to work. */
 function construct(b, ev) {
@@ -1381,7 +1400,8 @@ export function rtStep(b, ev = []) {
   if (b.probe) { vetStep(b, ev); sitStep(b, ev, { rearm: (t) => { for (const key of Object.keys(b.queue[t])) while (b.queue[t][key] > 0) takeBack(b, t, key, 10); }, wave: (t, order) => spawnQueue(b, t, ev, order),
     // the new "Classic": units a card brings (free, from the base), vehicles on loan, their leaving, shells
     bring: (t, all) => { let room = SQUAD.cap - fieldCount(b, t); const units = {}; for (const [k, n] of Object.entries(all)) { const each = fieldPoints(b, t, k), m = Math.min(n, Math.floor(room / each)); if (m > 0) { units[k] = m; room -= m * each; } } if (Object.keys(units).length) b.calls = [...(b.calls ?? []), { team: t, units, line: null, gift: 1 }]; },
-    loan: (t, units, until) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch, b.pad)), from = b.nid; for (const s of squadSpots(units, l0, l1)) putCard(b, t, s.key, t ? b.w - RT.inset : RT.inset, s.y, ev, { n: 0, p: 0 }); for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
+    loan: (t, units, until, at) => { const [l0, l1] = squadLine(b.spawnY[t], b.spawnY[t], spawnRange(t, b.duo, b.ch, b.pad)), from = b.nid, spots = squadSpots(units, l0, l1), mid = spots.reduce((a, s) => a + s.y, 0) / (spots.length || 1); // at: where the parachutes come down
+      for (const s of spots) { const p = at ? cityFreeNear(b, UNITS[s.key].huge ? 2 : 1, at.x, Math.max(60, Math.min(b.ch - 60, at.y + s.y - mid))) : { x: t ? b.w - RT.inset : RT.inset, y: s.y }; putCard(b, t, s.key, p.x, p.y, ev, { n: 0, p: 0 }); } for (const u of b.units) if (u.id >= from) { u.loan = until; u.xpd = 1; u.sitSeen = 1; u.sd = 1; } }, // no XP, no bounty, no salvage, no scrap for what was never paid
     away: (u) => { beamAway(b, ev, u); b.units = b.units.filter((q) => q !== u); },
     shells: (l) => { b.bombs = [...b.bombs.slice(b.bomb), ...l].sort((p, q) => p.tick - q.tick); b.bomb = 0; },
   }); }
@@ -1461,12 +1481,14 @@ export function rtValid(a, max = WIDEST) {
   if (a?.type === "queue") return (UNIT_CARDS.includes(a.key) || TUG_NEW.includes(a.key)) && /* TUG_NEW: the units that exist in "Tauziehen" only; rtApply refuses them elsewhere */ (a.d === 1 || a.d === -1) && (a.n === undefined || (Number.isInteger(a.n) && a.n >= 1 && a.n <= 1000));
   if (a?.type === "deploy") return isUnits(a.units) && (a.y1 === undefined ? a.y2 === undefined : [a.y1, a.y2].every((y) => Number.isFinite(y) && y >= 0 && y <= max.h));
   if (a?.type === "man") return [a.id, a.w].every((i) => Number.isInteger(i) && i >= 0);
+  if (a?.type === "basegun") return true;
   if (a?.type === "unman") return Number.isInteger(a.id) && a.id >= 0;
   if (a?.type === "fort") return fortCards(true).includes(a.key) && Number.isFinite(a.x) && Number.isFinite(a.y) && (a.key !== "tun" || (Number.isFinite(a.x2) && Number.isFinite(a.y2)));
   if (a?.type === "build") return a.key !== "lab" && (Object.hasOwn(YARD, a.key) || a.key === "fact" || a.key === "air");
   if (a?.type === "strike") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h && (a.x2 === undefined || (Number.isFinite(a.x2) && a.x2 >= 0 && a.x2 <= max.w && Number.isFinite(a.y2) && a.y2 >= 0 && a.y2 <= max.h));
-  if (a?.type === "emp" || isTacNew(a?.type)) return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
+  if (a?.type === "emp" || a?.type === "lend" || isTacNew(a?.type)) return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "research") return Object.hasOwn(RT.research, a.key);
+  if (a?.type === "star") return STAR_KEYS.includes(a.key);
   if (a?.type === "gunship") return true;
   if (a?.type === "nuke") return Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
   if (a?.type === "shot") return (a.gun === 0 || a.gun === 1) && Number.isFinite(a.x) && a.x >= 0 && a.x <= max.w && Number.isFinite(a.y) && a.y >= 0 && a.y <= max.h;
@@ -1507,6 +1529,8 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     fort: () => ({ type: "fort", key: a.key, x: Math.round(a.x), y: Math.round(a.y), ...(a.key === "wire" ? { r: (a.r | 0) & 3 } : {}), ...(a.key === "tun" ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     queue: () => ({ type: "queue", key: a.key, d: a.d, ...(a.n > 1 ? { n: a.n } : {}) }),
     man: () => ({ type: "man", id: a.id, w: a.w }), unman: () => ({ type: "unman", id: a.id }),
+    basegun: () => ({ type: "basegun" }),
+    lend: () => ({ type: "lend", x: Math.round(a.x), y: Math.round(a.y) }),
     sit: () => ({ type: "sit", i: a.i }), sitnew: () => ({ type: "sitnew" }), speed: () => ({ type: "speed", v: a.v }), now: () => ({ type: "now", key: a.key, d: a.d }),
     deploy: () => ({ type: "deploy", units: { ...a.units }, ...(a.y1 === undefined ? {} : { y1: Math.round(a.y1), y2: Math.round(a.y2) }) }),
     keep: () => ({ type: "keep", ...(a.dir ? { dir: a.dir } : {}) }), breaker: () => ({ type: "breaker" }), seal: () => ({ type: "seal" }),
@@ -1530,6 +1554,7 @@ export function rtEntry(tick, team, a, max) { // max: {w, h} of a match on anoth
     emp: () => ({ type: "emp", x: Math.round(a.x), y: Math.round(a.y) }),
     ...(isTacNew(a.type) ? { [a.type]: () => ({ type: a.type, x: Math.round(a.x), y: Math.round(a.y) }) } : {}),
     research: () => ({ type: "research", key: a.key }),
+    star: () => ({ type: "star", key: a.key }),
     strike: () => ({ type: "strike", x: Math.round(a.x), y: Math.round(a.y), ...(a.x2 !== undefined ? { x2: Math.round(a.x2), y2: Math.round(a.y2) } : {}) }),
     gunship: () => ({ type: "gunship" }),
     nuke: () => ({ type: "nuke", x: Math.round(a.x), y: Math.round(a.y) }),

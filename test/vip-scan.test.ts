@@ -5,7 +5,7 @@ import { createRt, rtApply, rtStep } from "../public/rt.js";
 import { enterBoss } from "../public/houses.js";
 import { WEAPONS } from "../public/sim.js";
 import { alertStep, alertText } from "../public/alerts.js";
-import { vipAt, vipsSeen } from "../public/vip-scan.js";
+import { vipArrows, vipAt, vipsSeen } from "../public/vip-scan.js";
 
 /** Terra Magnum (0) against Krasny Vektor (1), whose Oil baron stands alone in the middle of the field. */
 function match() {
@@ -17,6 +17,14 @@ function match() {
 }
 const scan = (b, t, x, y) => { expect(rtApply(b, t, { type: "recon", x, y })).toBeNull(); rtStep(b); };
 const looks = () => { const a = {}, o = {}; return (b) => [alertStep(a, b, 0), alertStep(o, b, 1)].map((l) => l.filter((x) => x.kind === "vip").map((x) => x.own)); };
+
+it("the golden arrow: over every VIP one can see, over a hideout only for its own side (Bene 02.01.2027)", () => {
+  const { b, vip } = match(), see = () => false, ps = (me, hid = see) => vipArrows(b, me, hid).map((v) => v.p);
+  expect(ps(0)).toEqual([0, 1]); expect(ps(0, (u) => u === vip)).toEqual([0]); // in the fog: nothing
+  const k = b.hz.bb.findIndex((q) => q[0] > 9000); b.hz.own[k] = 1; enterBoss(b, vip, k); b.units = b.units.filter((u) => u !== vip);
+  expect(ps(0)).toEqual([0]); expect(ps(1)).toEqual([0, 1]); expect(ps(-1)).toEqual([0, 1]);
+  b.alt = false; expect(ps(-1)).toEqual([]);
+});
 
 describe("a radar scan finds the VIP", () => {
   it("in the open: a mark, a warning for both sides, once for every scan", () => {

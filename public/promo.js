@@ -6,8 +6,8 @@ import { faceInto, faceOf } from './commander-ui.js';
 
 export const PROMO = { show: 3600, out: 400, hit: 1090 }; // ms: how long it stands, how long it fades, when the number strikes
 const T = {
-  de: { up: 'Commander befördert', lv: 'Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}`, use: 'Für eine Einheitenstufe', top: 'Einheiten-Stufe III ist jetzt möglich' },
-  en: { up: 'Commander promoted', lv: 'Level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}`, use: 'For a unit level', top: 'Unit level III is now possible' },
+  de: { up: 'Commander befördert', lv: 'Stufe', pts: (n) => `${n} ${n === 1 ? 'freier Punkt' : 'freie Punkte'}`, use: 'Für Einheiten oder Forschung', top: 'Einheiten-Stufe III ist jetzt möglich' },
+  en: { up: 'Commander promoted', lv: 'Level', pts: (n) => `${n} free ${n === 1 ? 'point' : 'points'}`, use: 'For units or research', top: 'Unit level III is now possible' },
 };
 /** What the window says about the new level; pure, for the tests. */
 export function promoModel(b, p, lv, lang) {

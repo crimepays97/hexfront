@@ -43,6 +43,10 @@ export function targetOf(b, id) {
   if (id[0] === "d") return b.drop?.at === n ? round(id, "crate", b.drop, PROBE.drop.r, -1) : null;
   return house(b, n);
 }
+/** The residential areas side can send units to (more than one house, not all its own): they are framed while the goal is chosen. */
+export const areaGoals = (b, side) => blocks(b).list.map((bl, n) => (bl.ks.length > 1 ? block(b, n) : null)).filter((g) => g && g.own !== side);
+/** The area under a point of the field, its streets and yards included (the smaller one where two rectangles meet), or null. */
+export const areaAt = (b, side, x, y) => areaGoals(b, side).filter((g) => x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1).sort((a, c) => (a.x1 - a.x0) * (a.y1 - a.y0) - (c.x1 - c.x0) * (c.y1 - c.y0))[0] ?? null;
 /** The marked goals side can send units to now: everything that is there and not its own, without the ordinary houses (those: houseGoalAt, or targetOf by name). */
 export function goalsOf(b, side) {
   const ids = [...(b.drop ? ["d" + b.drop.at] : []), ...(b.hz?.mem ?? []).flatMap((_, k) => (house(b, k)?.kind !== "house" ? ["h" + k] : [])), ...(b.posts ?? []).map((_, i) => "p" + i), "sq"];

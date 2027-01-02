@@ -87,6 +87,7 @@ html:root body.cu.ui2.laycl #unitbox#unitbox.empty{background:var(--cu-plate) !i
 html:root body.cu #unitbox#unitbox .ub-main{display:contents}
 html:root body.cu #unitbox#unitbox .ub-head{grid-area:head;display:flex;align-items:center;height:26px;box-sizing:border-box;padding:0 9px !important;border:0 !important;border-radius:7px;background:var(--cu-head) !important;color:var(--cu-head-ink) !important;min-width:0}
 html:root body.cu #unitbox#unitbox .ub-name{flex:1;font-size:15px;line-height:19px;text-transform:none;letter-spacing:.02em;color:inherit;text-shadow:none}
+html:root body.cu #unitbox#unitbox .ub-note{flex:none;font-size:14px;line-height:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 html:root body.cu #unitbox#unitbox :is(.ub-x,.ub-ren){color:inherit}
 html:root body.cu #unitbox#unitbox .ub-view,html:root body.cu #unitbox#unitbox.card .ub-view{grid-area:view;width:112px !important;height:167px !important;border:0 !important;border-radius:8px;overflow:hidden;background:radial-gradient(120% 90% at 50% 70%,#fffef9,#e9dfc2) !important}
 html:root body.cu.cu-night #unitbox#unitbox .ub-view{background:radial-gradient(120% 70% at 50% 8%,#c6c6c6,#999 70%,#7d7d7d) !important}
@@ -311,13 +312,13 @@ html:root body.cu.ui2.laycl:not(.cu-night) #tmbar#tmbar#tmbar :is(.tb-head,.tb-b
 html:root body.cu.ui2.laycl:not(.cu-night) #tmbar#tmbar#tmbar .tb-head{border:1px solid #2c3611 !important}
 
 /* ---- the signs on the four buttons at the top, drawn as in the target picture: thin arrow, two triangles, speaker, three hair lines ---- */
-html:root body.cu.ui2 :is(#menubtn#menubtn#menubtn,#spd#spd#spd,#sn#sn#sn,#optBtn#optBtn#optBtn) svg{display:none !important}
-html:root body.cu.ui2 :is(#menubtn#menubtn#menubtn,#spd#spd#spd,#sn#sn#sn,#optBtn#optBtn#optBtn)::before{content:'';display:inline-block;flex:none;vertical-align:middle;background:var(--cu-ink);-webkit-mask:var(--sg) center/100% 100% no-repeat;mask:var(--sg) center/100% 100% no-repeat}
+html:root body.cu.ui2 :is(#menubtn#menubtn#menubtn,#spd#spd#spd,#sn#sn#sn,#optBtn#optBtn#optBtn) svg,html:root body.cu-tug :is(#menubtn#menubtn#menubtn,#spd#spd#spd,#sn#sn#sn,#optBtn#optBtn#optBtn) svg{display:none !important}
+html:root body.cu.ui2 :is(#menubtn#menubtn#menubtn,#spd#spd#spd,#sn#sn#sn,#optBtn#optBtn#optBtn)::before,html:root body.cu-tug :is(#menubtn#menubtn#menubtn,#spd#spd#spd,#sn#sn#sn,#optBtn#optBtn#optBtn)::before{content:'';display:inline-block;flex:none;vertical-align:middle;background:var(--cu-ink);-webkit-mask:var(--sg) center/100% 100% no-repeat;mask:var(--sg) center/100% 100% no-repeat}
 html:root body.cu.ui2 #menubtn#menubtn#menubtn::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 8'%3E%3Cpath d='M1 4H19' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M5 .6L1.2 4L5 7.4' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E");width:9.5px;height:4px}
 html:root body.cu.ui2 #spd#spd#spd::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 21'%3E%3Cpath d='M0 0L21 10.5L0 21zM24 0L45 10.5L24 21z'/%3E%3C/svg%3E");width:23px;height:10.5px}
-html:root body.cu.ui2 #sn#sn#sn::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M1.5 8.5H7.5L15 2V24L7.5 17.5H1.5z' fill='none' stroke='%23000' stroke-width='2.8' stroke-linejoin='round'/%3E%3Cpath d='M19.5 9Q24 13 19.5 17' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");width:12px;height:13px}
-html:root body.cu.ui2 #sn#sn#sn:has(.ui-mute)::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M1.5 8.5H7.5L15 2V24L7.5 17.5H1.5z' fill='none' stroke='%23000' stroke-width='2.8' stroke-linejoin='round'/%3E%3Cpath d='M19.5 9Q24 13 19.5 17' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round'/%3E%3Cpath d='M2 2L22 24' stroke='%23000' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E")}
-html:root body.cu.ui2 #optBtn#optBtn#optBtn::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 14'%3E%3Cpath d='M0 0h13v2H0zM0 6h13v2H0zM0 12h13v2H0z'/%3E%3C/svg%3E");width:6.5px;height:7px}
+html:root body.cu.ui2 #sn#sn#sn::before,html:root body.cu-tug #sn#sn#sn::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M1.5 8.5H7.5L15 2V24L7.5 17.5H1.5z' fill='none' stroke='%23000' stroke-width='2.8' stroke-linejoin='round'/%3E%3Cpath d='M19.5 9Q24 13 19.5 17' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");width:12px;height:13px}
+html:root body.cu.ui2 #sn#sn#sn:has(.ui-mute)::before,html:root body.cu-tug #sn#sn#sn:has(.ui-mute)::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M1.5 8.5H7.5L15 2V24L7.5 17.5H1.5z' fill='none' stroke='%23000' stroke-width='2.8' stroke-linejoin='round'/%3E%3Cpath d='M19.5 9Q24 13 19.5 17' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round'/%3E%3Cpath d='M2 2L22 24' stroke='%23000' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E")}
+html:root body.cu.ui2 #optBtn#optBtn#optBtn::before,html:root body.cu-tug #optBtn#optBtn#optBtn::before{--sg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 14'%3E%3Cpath d='M0 0h13v2H0zM0 6h13v2H0zM0 12h13v2H0z'/%3E%3C/svg%3E");width:6.5px;height:7px}
 /* speed: at 1x the sign alone; from 2x the factor stands under it, faded while it still waits for the opponent (data-k = running/wanted) */
 html:root body.cu.ui2 #spd#spd#spd{position:relative}
 html:root body.cu.ui2 #spd#spd#spd[data-k="1/2"]::before,html:root body.cu.ui2 #spd#spd#spd[data-k="1/3"]::before,html:root body.cu.ui2 #spd#spd#spd[data-k="2/1"]::before,html:root body.cu.ui2 #spd#spd#spd[data-k="2/2"]::before,html:root body.cu.ui2 #spd#spd#spd[data-k="2/3"]::before,html:root body.cu.ui2 #spd#spd#spd[data-k="3/1"]::before,html:root body.cu.ui2 #spd#spd#spd[data-k="3/2"]::before,html:root body.cu.ui2 #spd#spd#spd[data-k="3/3"]::before{margin-bottom:9px}
@@ -462,3 +463,27 @@ html:root body.cu #unitbox#unitbox.menu .im2 .im-r :is(b,em){font-size:.92em}
 html:root body.cu #unitbox#unitbox.menu .im2 .im-r>i svg{width:1.3em;height:1.3em}
 html:root body.cu #unitbox#unitbox.menu .im-oil .tw-tile span{font-size:.76em}
 html:root body.cu #unitbox#unitbox.multi .ub-tiles[style*="--tc:5"] .ub-tile span{font-size:8.5px;padding-inline:0}
+
+/* The strategy symbols are coloured again (Bene 02.01.2027), from top to bottom: white, red, green, orange, blue, yellow, pink; on a dark key, so that white and yellow can be read by day too. */
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm]{--tc:#f4f4f2;background:#24272d !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm='2']{--tc:#ff4d42}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm='3']{--tc:#4fd06f}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm='4']{--tc:#ff9a3c}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm='5']{--tc:#4f9dff}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm='6']{--tc:#ffd21f}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm='7']{--tc:#ff6fc4}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b[data-tm]::before{background:var(--tc) !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar .tb-b.tb-on{background:#3b414b !important;box-shadow:0 0 0 3px var(--cu-select) !important}
+
+/* The button that unlocks a tier stands out from the locked cards, with too little money as well (Bene 02.01.2027): gold with a light edge; what is missing only shows in the red price. */
+html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup{height:32px !important;padding:0 14px !important;font-size:13px !important;color:#231903 !important;background:linear-gradient(180deg,#ffdf6b,#f2ab1c) !important;border:2px solid #fff3c4 !important;box-shadow:0 0 0 2px #1a1408,0 0 14px rgba(255,196,64,.65),0 8px 16px rgba(0,0,0,.55) !important}
+html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup:hover{background:linear-gradient(180deg,#fff0a8,#ffc233) !important;box-shadow:0 0 0 2px #1a1408,0 0 22px rgba(255,214,90,.95),0 8px 16px rgba(0,0,0,.55) !important}
+html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup svg{fill:#231903 !important}
+html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup.hb-tpoor{filter:none;background:linear-gradient(180deg,#f6dc8e,#d9ad52) !important}
+html:root body.cu.ui2 #bars#bars#bars #hotbar .hb-tup.hb-tpoor small{color:#9c1206 !important}
+
+/* The strategies as a flat row over the units menu (Bene 02.01.2027); where it stands from left to right is the player's (tactic-bar.js). */
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar{display:flex;flex-direction:row;align-items:center;width:max-content !important;height:auto !important;bottom:calc(159px * var(--cu-r,1)) !important;padding:6px 10px 6px 6px !important;gap:8px;border-radius:16px !important;cursor:ew-resize;touch-action:none;user-select:none}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar[hidden]{display:none !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar .tb-head{width:auto !important;min-width:0;height:30px;min-height:30px;margin:0 !important;padding:0 10px !important}
+html:root body.cu.ui2.laycl #tmbar#tmbar#tmbar#tmbar .tb-btns{flex-direction:row;width:auto !important;gap:6px !important}

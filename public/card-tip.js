@@ -1,11 +1,12 @@
 // card-tip.js - hologram pop above a card of the unit bar or the fortification bar: damage per shot, health, attack interval,
 // and which targets it can hit. Pure data + HTML string, no DOM (game.js shows it). Numbers come straight from sim.js.
 import { SPW } from './spawn-truck.js';
-import { rangeUp, HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
+import { rangeUp, RANGE_ALT, HELI_SIGHT, statsFor, FORT_KINDS, FORT_LV, FORT_STATS, FORT_STATS_ALT, HP_ALT, fuelOf, STRIKE, EMP, MAS_SPLASH, BMB, BTR, TANK_SPLASH, UNITS, WEAPONS, armorOf, paxArmor, penOf, GUNSHIP, NUKE, BOSS, C4, FIRE, MOUNT, LAZ } from './sim.js';
 import { bossBonusText } from './houses.js';
 import { UP as HOUSE_UP } from './house-up.js';
 import { TUN } from './tunnel.js';
 import { nodesOf } from './research-tree.js';
+import { starVal } from './research-star.js';
 import { HELIS } from './heli-sway.js';
 import { statIcon, statTag } from './stat-icons.js';
 import { VIP_W } from './vip.js';
@@ -18,7 +19,7 @@ import { fitExtras, fitFx, fitParts, modName, statName } from './fits.js';
 import { levelCost } from './type-levels.js';
 import { esc, num, priceK } from './hotbar.js';
 import { facMods } from './factions.js';
-import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost } from './rt.js';
+import { extortPer, oilCostOf, oilRatesOf, oilSellOf, RT, VEHICLE, workerPrice, hpFactor, FORT_UP_PRICE, fortUpCost, BASE_GUN } from './rt.js';
 import { yardText } from './yard.js';
 import { kmh, metres } from './metres.js';
 
@@ -39,10 +40,21 @@ export function levelNote(level, lang, key, fac) {
 /** Numbers of one card (unit or fortification) with what the own team has researched. */
 export function cardStats(key, research = {}, faction, level = 1) { // level: of an emplacement or of a unit (1 to 3)
   const s = plainStats(key, research, faction, level), f = s && research.fit?.[key] ? fitFx(research.fit[key]) : null; // fit: the modules of the workshop (fits.js), as putCard, statsFor and damage apply them
+  if (s && research.st) starCard(s, key, research);
   if (!f) return s;
   s.dmg *= f.dm; s.cd /= f.rof; if (s.range > 0) s.range *= f.rm; s.speed *= f.sm; s.hp = Math.round(s.hp * f.hp); if (s.fuel) s.fuel *= f.fuel;
   s.armorVal = (s.armorVal ?? 0) + f.pz; s.penVal = (s.penVal ?? 0) + f.pen;
   return s;
+}
+/** The research star (new "Classic") on a card, as sim.js and rt.js apply it: units only; health is already in hpFactor. */
+function starCard(s, key, research) {
+  if (UNITS[key]?.immobile || UNITS[key]?.bld) return;
+  s.dmg *= 1 + starVal(research, 'dmg');
+  if (s.range > 0) s.range += starVal(research, 'rng') * 34;
+  if (s.speed > 0) s.speed += starVal(research, 'spd') * 34 / 3.6;
+  if (s.fuel) s.fuel *= 1 - starVal(research, 'oil');
+  s.armorVal = (s.armorVal ?? 0) + starVal(research, 'arm');
+  s.penVal = (s.penVal ?? 0) + starVal(research, 'pen');
 }
 function plainStats(key, research, faction, level) {
   if (level > 1 && unitLevels(key)) { const s = plainStats(key, research, faction, 1), n = level - 1; return s && { ...s, hp: s.hp * (1 + XP.hp * n), dmg: s.dmg * (1 + XP.dmg * n), speed: s.speed * (1 + XP.spd * n) }; } // the XP levels of the new "Classic" (xp.js), as probe-army.js and sim.js give them
@@ -274,7 +286,7 @@ export function cardTip(key, lang, research = {}, faction, iconsOnly = false, le
   // a row of one of the card's own numbers, with the base value behind it when something changed it
   const m = (v) => metres(v, l), val = (v, k) => (k === 'range' ? m(v) : k === 'speed' ? kmh(v, l) : fmt(v, l)); // lengths in metres, speeds in km/h
   const up = (label, k, unit = '') => row(label, `${val(s[k], k)}${unit}`, `${val(base[k], k)}${unit}`, k, k);
-  const pen = () => row(t.pen, fmt(s.penVal, l), research.fit?.[key] ? fmt(base.penVal, l) : undefined, 'pen', 'penVal');
+  const pen = () => row(t.pen, fmt(s.penVal, l), research.fit?.[key] || research.st ? fmt(base.penVal, l) : undefined, 'pen', 'penVal');
   // the workshop (fits.js): the modules by name, and what no main number shows
   const fitCode = research.fit?.[key], fitRows = fitCode ? row(l === 'de' ? 'Werkstatt' : 'Workshop', Object.values(fitParts(key, fitCode)).map((id) => modName(id, l, key)).join(' · '), undefined, 'fit') + fitExtras(fitCode).map(([k, v]) => `<div class="ct-row" data-i="${k}"><span>${iconsOnly ? statTag(k, l, statName(k, l)) : statIcon(k) + esc(statName(k, l))}</span><b class="ct-up">${esc(v)}</b></div>`).join('') : '';
   const armor = () => row(t.armor, fmt(s.armorVal, l), fmt(base.armorVal, l), 'armor', 'armorVal'); // a main value: shown even at 0, directly under the health
@@ -341,13 +353,15 @@ export function buildTip(key, lang, ctx = {}) {
   const l = lang === "de" ? "de" : "en", b = B[l], y = yardText(l);
   const row = (k, v) => `<div class="ct-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
   if (key === "hq") return `<div class="ct-name">${esc(y.hqName)}</div><div class="ct-desc">${l === "de" ? "Klick öffnet die Forschung." : "Click to open the research."}</div>`;
-  const name = (key === "worker" ? y.worker : y[key]);
+  const name = (key === "worker" ? y.worker : y[key]); // (the base artillery is one of them: y.gun)
   if (!name) return "";
   const head = `<div class="ct-name">${esc(name)}</div>`;
   if (key === "worker") {
     const n = ctx.workers || 0;
     return head + row(b.pay, facMods(ctx.faction).workerOil ? `+${Math.round(facMods(ctx.faction).workerOil * 100)} % ${l === "de" ? "Öl" : "oil"}` : `+${num((ctx.alt ? RT.altWorkerPay[ctx.faction] : undefined) ?? RT.workerPay, l)} ${b.unitMoney}`) + row(b.count, `${n}/${RT.maxWorkers}`) + (n >= RT.maxWorkers ? "" : row(b.next, `${num(workerPrice(n - (ctx.free || 0), ctx.faction, !!ctx.alt), l)} $`)) + row(b.step, `${(Math.round(((facMods(ctx.faction).workerStep || RT.workerStep) - 1) * 1000) / 10).toLocaleString(l)} ${b.pct}`);
   }
+  if (key === 'gun') return `<div class="ct-name">${esc(y.gun)}</div>` + row(l === 'de' ? 'Preis' : 'Price', `${num(BASE_GUN.cost, l)} $`) + row(l === 'de' ? 'Gebaut' : 'Built', `${ctx.guns || 0}/${BASE_GUN.max}`) + row(l === 'de' ? 'Schutz' : 'Protection', l === 'de' ? 'unverwundbar' : 'cannot be hurt') +
+    row(l === 'de' ? 'Schaden' : 'Damage', `${UNITS.mor.d}`) + row(l === 'de' ? 'Reichweite' : 'Range', metres(RANGE_ALT.mor * 34, l)) + `<div class="ct-desc">${l === 'de' ? 'Artillerie an deiner Basis. Sie ist unverwundbar und schießt auf Gegner, die dein Lager sieht. Auf kurze Entfernung schießt sie nicht.' : 'Artillery at your base. It cannot be hurt and fires at enemies your side sees. It does not fire at short range.'}</div>`;
   if (key === "oil") {
     const lv = ctx.oilLv || 0, cost = lv < facMods(ctx.faction).oilMax ? oilCostOf(ctx.faction, ctx.alt)[lv] : undefined, rates = oilRatesOf(ctx.faction, ctx.alt);
     return head + row(b.level, lv > 0 ? `${lv}/${facMods(ctx.faction).oilMax}` : "0") + row(b.out, `${lv > 0 ? rates[lv] : 0} ${b.unitOil}`) + row(b.outAll, rates.slice(1, facMods(ctx.faction).oilMax + 1).join(" / ") + " " + b.unitOil) +

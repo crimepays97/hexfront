@@ -701,6 +701,12 @@
    ]
   },
   {
+   "file": "search-start.mp3",
+   "bytes": 49581,
+   "seconds": null,
+   "usedBy": []
+  },
+  {
    "file": "shell-shock.m4a",
    "bytes": 75014,
    "seconds": null,
@@ -823,6 +829,14 @@
    "bytes": 24288,
    "seconds": null,
    "usedBy": []
+  },
+  {
+   "file": "unit-hover.mp3",
+   "bytes": 36909,
+   "seconds": null,
+   "usedBy": [
+    "units-menu.js"
+   ]
   },
   {
    "file": "upgrade-en.m4a",

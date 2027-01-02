@@ -98,14 +98,21 @@ export function createComboHud(colors, me, sfx) {
   function series(n, sum, calm) {
     ink(banner.querySelector('.tch-serie'), seriesText(de, n)); ink(banner.querySelector('.tch-sum'), `+${spaced(sum)}`);
     if (!calm) banner.querySelector('.tch-bits').animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1)', opacity: 1, offset: 0.5 }, { transform: 'scale(1.2)', opacity: 0 }], { duration: 1000, easing: 'ease-out' });
-    const x = width / 2, y = height * 0.3;
+    let x = width / 2, y = height * 0.3, lift = 30;
+    const frame = el.parentNode.classList.contains('cu-tug') && el.parentNode.querySelector('.tg-frame');
+    if (frame) { // PC: one line beside the top box, never over the field; below the corner buttons if the window is narrow
+      const r = frame.getBoundingClientRect(), o = el.getBoundingClientRect(), b = banner.querySelector('.tch-bn').getBoundingClientRect(), k = r.width / 770;
+      x = r.right - o.left + 14 + b.width / 2;
+      y = r.top - o.top + (x + b.width / 2 > width - 200 * k ? 96 : 34) * k; lift = 8;
+      x = Math.min(x, width - b.width / 2 - 8);
+    }
     bannerFx?.cancel(); banner.style.visibility = 'visible';
     bannerFx = banner.animate([
-      { transform: shift(x, y, calm ? 1 : 1.9), opacity: 0 },
+      { transform: shift(x, y, calm || frame ? 1 : 1.9), opacity: 0 },
       { transform: shift(x, y, 0.94), opacity: 1, offset: 0.09 },
       { transform: shift(x, y, 1), opacity: 1, offset: 0.14 },
       { transform: shift(x, y, 1), opacity: 1, offset: 0.82 },
-      { transform: shift(x, y - 30, 1), opacity: 0 },
+      { transform: shift(x, y - lift, 1), opacity: 0 },
     ], { duration: SHOW, fill: 'forwards' });
     bannerFx.onfinish = () => { banner.style.visibility = 'hidden'; };
     sfx.series(n);
