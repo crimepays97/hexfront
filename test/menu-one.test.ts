@@ -31,6 +31,17 @@ describe('one section of the menu at a time', () => {
     await Promise.all(all.map((s) => s.took));
     expect(open).toEqual(['editor']);
   });
+  it('counts the playtest button as an entry: it closes the others and they close it', () => {
+    const start = readFileSync('public/start.js', 'utf8'), pt = readFileSync('public/playtest.js', 'utf8');
+    expect(MENU_ENTRIES).toContain('[data-pt]');
+    expect(pt).toContain("b.dataset.pt = '1'");
+    expect(pt).not.toContain('stopPropagation(); book()'); // the click must reach the menu
+    expect(pt).toContain("b.addEventListener('hf-open', book)");
+    expect(pt).toContain("box.addEventListener('hf-close', close)");
+    expect(start).toContain("b.dispatchEvent(new Event('hf-open'))");
+    expect(start).toContain(".pt-back')");
+    expect(pt).toContain('if (m) m.click(); else book();'); // F8 in the menu goes the same way
+  });
   it('covers every entry of the menu, and the menu uses it', () => {
     const start = readFileSync('public/start.js', 'utf8');
     for (const a of start.matchAll(/class="mb-(?:t|f)[^"]*"[^>]*?(data-[a-z]+)=/g)) expect(MENU_ENTRIES).toContain(`[${a[1]}]`);

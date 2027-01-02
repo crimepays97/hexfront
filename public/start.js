@@ -212,7 +212,7 @@ function buildStart() {
     // one section at a time: taking an entry of the menu closes what is open and drops a section that is still loading
     const menu = oneAtATime(() => {
       el.querySelector('.st-rk')?.remove();
-      for (const v of document.querySelectorAll('#units, #changes')) v.dispatchEvent(new Event('hf-close'));
+      for (const v of document.querySelectorAll('#units, #changes, .pt-back')) v.dispatchEvent(new Event('hf-close'));
       window.hfOptions?.close();
     });
     el.addEventListener('click', (e) => {
@@ -247,6 +247,7 @@ function buildStart() {
       else if (b && b.dataset.changes) menu.take(import('./changelog-menu.js'), (m, wanted) => m.openChangelog(lang(), el.dataset.test === '1', wanted));
       else if (b && b.dataset.units) menu.take(import('./units-menu.js'), (m) => m.openUnits(lang(), b));
       else if (b && b.dataset.editor) { b.disabled = true; menu.take(import('./map-editor.js'), (m) => m.openMapEditor(lang(), () => b.focus(), true)).finally(() => { b.disabled = false; }); }
+      else if (b && b.dataset.pt) b.dispatchEvent(new Event('hf-open')); // the notebook of the playtests (playtest.js, test system)
       else if (b && b.dataset.mode) pick(b);
     });
     function onKey(e) {

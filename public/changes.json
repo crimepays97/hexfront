@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-02T00:31:42Z",
+  "updated": "2027-01-02T00:58:35Z",
   "note": "Von Hand gepflegt (CLAUDE.md, Abschnitt Admin-Seite). status: test = nur auf dem Testsystem, live = auf Live. commits = {sha,text}: Kurz-Hash und ein Satz in Alltagssprache; die Seite verlinkt sie auf GitHub. Zustimmungen stehen in der Datenbank des Servers, nicht hier.",
   "items": [
 {"id":"menuebilder-scherzbilder-837","status":"test","stufe":"klein","version":838,"created":"2027-01-02T00:31:42Z","updated":"2027-01-02T00:31:42Z","theme":"Grafik","icon":"🖼️","title":"Menü-Diashow: 15 Scherzbilder nach berühmten Vorlagen","what":"15 neue Menübilder stellen berühmte Fotos und Gemälde mit eigenen Figuren, eigenen Flaggen und eigener Stadt nach.","try":"Hauptmenü offen lassen, bis die neuen Bilder kommen; der Schriftzug oben links muss überall lesbar bleiben.","why":"Wunsch von Bene (02.01.2027).","details":["krasny29: Zebrastreifen (die vier VIPs); krasny30: Schiefer Turm (Rekrut stützt den Funkturm); krasny31: Börsenparkett (nur das Öl steigt); krasny32: Luftschiff am Mast; krasny33: Alpenüberquerung (Ölbaron zu Pferd); aegis35: Absturz im Sperrgebiet; aegis36: Mondlandung; aegis37: Kuss am Siegestag; freedom29: Quer im Kanal; freedom30: Mittagspause auf dem Stahlträger; freedom31: Konferenz der Sieger; cartel39: Boss taucht nach dem Geldschein; cartel40: Der Schrei; cartel41: Nachtschwärmer im Café La Paloma; cartel42: Erschaffung mit Geldbündel.","Von der KI gewählt: Aufbau, Orte, Kamera und Licht; grünes Wasser statt blau (Regel: kein Blau), Schild mit Piktogramm statt Text, Schiffsname „NUNCA VOLTAR“, Verteilung auf die Fraktionen.","Szenen in tools/faction-scenes/hero-defs20.js und hero-defs21.js."],"commits":[]},
@@ -35,15 +35,15 @@
 {"id":"tempo-ganze-kmh-828","status":"test","stufe":"mittel","version":828,"created":"2027-01-01T22:32:04Z","updated":"2027-01-01T22:32:04Z","theme":"Balance","icon":"🏃","title":"Neuer Classic: ganze km/h","what":"Jede Einheit bewegt sich im neuen Classic mit ganzen km/h.","try":"Tempo in den Kartenfenstern ansehen.","details":["Karte nachgetragen aus Feature-Blatt und Patchnotes: V828 kam ohne Karten auf staging."],"commits":[{"sha":"3eed1008","text":"V828."}]},
 {"id":"luftschlag-warnung-828","status":"test","stufe":"mittel","version":828,"created":"2027-01-01T22:32:04Z","updated":"2027-01-01T22:32:04Z","theme":"Balance","icon":"✈️","title":"Luftschlag: 8 s Vorwarnung","what":"Der Luftschlag trifft 8 s statt 5,5 s nach dem Befehl (nicht im Tauziehen).","try":"Luftschlag einsetzen und die Zeit bis zum Einschlag ansehen.","details":["Karte nachgetragen aus Feature-Blatt und Patchnotes: V828 kam ohne Karten auf staging."],"commits":[{"sha":"3eed1008","text":"V828."}]},
 {"id":"oberflaeche-828","status":"test","stufe":"klein","version":828,"created":"2027-01-01T22:32:04Z","updated":"2027-01-01T22:32:04Z","theme":"Menü","icon":"🖥️","title":"V828: Oberfläche und Fehler","what":"Hohe Kartenbilder, lesbares Infofenster, einstellbare Oberflächengröße, Banner beim Erobern, weichere Kommandozentrale, kürzere Karteninfos. Infanterie hängt nicht mehr an Bodenwellen, Musikknöpfe und Hover-Klicks gehen wieder.","try":"Am PC eine Partie und die Kommandozentrale ansehen.","details":["Karte nachgetragen aus Feature-Blatt und Patchnotes: V828 kam ohne Karten auf staging."],"commits":[{"sha":"3eed1008","text":"V828."}]},
-{"id":"menue-ein-bereich-827","status":"test","stufe":"klein","version":827,"created":"2027-01-01T17:16:54Z","updated":"2027-01-01T17:16:54Z","theme":"Menü","icon":"🗂️","title":"Menü am PC: ein Bereich zur Zeit","what":"Im Hauptmenü ist immer nur ein Bereich offen. Die Seiten der Kommandozentrale öffnen am PC neben der Liste, unter dem Titel, bis zum rechten und unteren Rand.","try":"Am PC Kommandozentrale öffnen, eine Seite wählen, dann Optionen und Neuigkeiten anklicken: der vorige Bereich geht zu.","why":"Offene Bereiche lagen übereinander.","details":["Nur Bedienung und Darstellung, keine Spielwerte geändert."],"commits":[{"sha":"424f5f95","text":"Nur ein Bereich im Menü offen, Seiten der Kommandozentrale neben der Liste"}]},
+{"id":"menue-ein-bereich-827","status":"test","stufe":"klein","version":839,"created":"2027-01-01T17:16:54Z","updated":"2027-01-02T00:58:35Z","theme":"Menü","icon":"🗂️","title":"Menü am PC: ein Bereich zur Zeit","what":"Im Hauptmenü ist immer nur ein Bereich offen. Die Seiten der Kommandozentrale öffnen am PC neben der Liste, unter dem Titel, bis zum rechten und unteren Rand.","try":"Am PC Kommandozentrale öffnen, eine Seite wählen, dann Optionen und Neuigkeiten anklicken: der vorige Bereich geht zu.","why":"Offene Bereiche lagen übereinander.","details":["Nur Bedienung und Darstellung, keine Spielwerte geändert."],"commits":[{"sha":"424f5f95","text":"Nur ein Bereich im Menü offen, Seiten der Kommandozentrale neben der Liste"}],"history":[{"theme":"Menü","version":839,"icon":"📋","title":"Hauptmenü: Playtest schließt andere Bereiche","what":"Auch der Playtest-Eintrag (und F8 im Hauptmenü) schließt den offenen Bereich, und jeder andere Eintrag schließt das Playtest-Fenster.","try":"Im Hauptmenü Optionen öffnen, dann Playtest wählen oder F8 drücken, danach Neuigkeiten anklicken.","why":"Playtest lag über dem offenen Bereich.","details":["Nur Bedienung und Darstellung, keine Spielwerte geändert."],"commits":[]}]},
 {"id":"playtest-notizbuch","status":"test","stufe":"neu","version":826,"created":"2027-01-01T17:08:02Z","updated":"2027-01-01T17:08:02Z","theme":"Playtest","icon":"📋","title":"Playtest-Notizbuch (bleibt immer auf dem Testsystem)","what":"Nach jedem Match kommt ein kurzer Bogen, F8 schreibt im Match eine Notiz. Version, Zeit, Dauer, Karte und Fraktionen werden von selbst gespeichert, alles steht im Hauptmenü unter „Playtest“.","details":"Nur für Bene und Ben. Live bleibt es gesperrt: Datei und Schnittstelle antworten dort mit 404, das Spiel lädt nichts davon. Im Tauziehen kommt der Bogen noch nicht."},
   {
    "id": "tauziehen-stil-824",
    "status": "test",
    "stufe": "mittel",
-   "version": 824,
+   "version": 839,
    "created": "2027-01-01T16:41:36Z",
-   "updated": "2027-01-01T16:41:36Z",
+   "updated": "2027-01-02T00:58:35Z",
    "theme": "Tauziehen",
    "icon": "🖥️",
    "title": "Tauziehen am PC im neuen Stil",
@@ -74,6 +74,21 @@
     {
      "sha": "8806b1ed",
      "text": "Abstände der Stufen-Reiter wie gezeichnet"
+    }
+   ],
+   "history": [
+    {
+     "theme": "Tauziehen",
+     "version": 839,
+     "icon": "🪢",
+     "title": "Tauziehen am PC: schlankere Oberfläche",
+     "what": "Die Leiste ist schlanker, die Stufen stehen hochkant, ab 2560 px Breite liegen die Karten in einer Reihe. Die Knöpfe oben sind so groß wie in Classic, die Serie steht neben der Anzeige oben.",
+     "try": "Am PC ein Tauziehen starten, Fensterbreite ändern und eine Serie auslösen.",
+     "why": "Die Oberfläche nahm zu viel vom Spielfeld ein.",
+     "details": [
+      "Nur Bedienung und Darstellung, keine Spielwerte geändert."
+     ],
+     "commits": []
     }
    ]
   },
