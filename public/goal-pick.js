@@ -2,8 +2,8 @@
 // that bobs up and down. Over the goal under the mouse a small banner says what the units will do there (Bene 01.01.2027; no other words over the field); what it gives stands in the info window. Only a display; the rules are in conquer.js.
 import { BOONS, boonTitle } from './boons.js';
 const NAMES = {
-  de: { square: 'Stadtplatz', fuel: 'Tankstelle', mast: 'Funkmast', tower: 'Großer Funkturm', crate: 'Vorratsabwurf', house: 'Haus', block: 'Häuserblock' },
-  en: { square: 'Town square', fuel: 'Filling station', mast: 'Radio mast', tower: 'Great radio tower', crate: 'Supply drop', house: 'House', block: 'City block' },
+  de: { square: 'Stadtplatz', fuel: 'Tankstelle', mast: 'Funkmast', tower: 'Großer Funkturm', crate: 'Vorratsabwurf', house: 'Haus', block: 'Wohngebiet' },
+  en: { square: 'Town square', fuel: 'Filling station', mast: 'Radio mast', tower: 'Great radio tower', crate: 'Supply drop', house: 'House', block: 'Residential area' },
 };
 export const goalName = (kind, lang) => BOONS[kind] ? boonTitle(kind, lang) : NAMES[lang === 'de' ? 'de' : 'en'][kind];
 

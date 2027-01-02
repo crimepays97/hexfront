@@ -5,7 +5,7 @@ import { BOONS } from "../public/boons.js";
 
 describe("what the units will do there", () => {
   it("says it as Bene asked", () => {
-    expect(goalTask({ kind: "block" }, false, "de")).toBe("Häuserblock einnehmen");
+    expect(goalTask({ kind: "block" }, false, "de")).toBe("Wohngebiet einnehmen");
     expect(goalTask({ kind: "factory" }, true, "de")).toBe("Fabrik erobern");
     expect(goalTask({ kind: "crate" }, false, "de")).toBe("Vorratsabwurf sichern");
     expect(goalTask({ kind: "hospital" }, false, "en")).toBe("Take hospital");

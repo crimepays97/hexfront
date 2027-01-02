@@ -1666,6 +1666,9 @@ Regeln und Zahlen: docs/features/classic-alternativ.md.
 - **15 Scherzbilder nach berühmten Vorlagen (Bene 02.01.2027, V838):** krasny29 bis 33, aegis35 bis 37, freedom29 bis 31, cartel39 bis 42 (Zebrastreifen, Schiefer Turm, Börse, Luftschiff, Alpenpass, Absturz im Sperrgebiet, Mondlandung, Kuss, Schiff im Kanal, Stahlträger, Konferenz, Unterwasser-Geldschein, Schrei, Nachtschwärmer, Erschaffung); Szenen in `hero-defs20.js` und `hero-defs21.js`, zusammen 88 Bilder. Nur Anspielungen mit eigenen Figuren, Flaggen und eigener Stadt, keine echten Personen oder Marken. Wasser ist dort grün, weil `warm` Blau umfärbt. Aufbau von der KI.
 - **Café La Paloma auf Citadel (Bene 02.01.2027, V841):** Gebäude `paloma` neben dem großen Funkturm, Bonus `cafe` in `boons.js`: +500 $/s für den Halter, 20 s Einnahmezeit, zählt als Haus. Der Platz steht in `tools/map-citadel.mjs` (`PALOMA`, ganz am Ende eingefügt, damit kein anderes Stück der Karte sich ändert); `citadel.json` nie von Hand ändern, immer das Werkzeug laufen lassen. Blatt `docs/features/cafe-la-paloma.md`. Einnahmezeit, Wertung als Haus und Aussehen von der KI gewählt.
 
+## Erobern: Wohngebiete statt Häuserblocks (Bene 02.01.2027, V845; gilt vor „Häuserblocks“ vom 31.12.2026)
+- `blocks.js` fasst die kleinen Blocks nach ihrer Lage zu Wohngebieten zusammen (`DISTRICT`: bis 26 Häuser, nie über die Feldmitte; Werte von der KI gewählt). Beim Wählen sind alle umrandet (`areaGoals`), ein Klick irgendwo hinein genügt (`areaAt`). Sichtbar heißt das Ziel „Wohngebiet“, im Code weiter `block`.
+
 ## Strategie-Leiste im neuen Classic (Bene 02.01.2027; gilt vor „neutral grau“ bei V624)
 
 - Flach über dem Einheitenmenü, seitlich verschiebbar (`tactic-bar.js`, Platz in `wf_tmx`). Zeichen farbig, in Reihenfolge weiß, rot, grün, orange, blau, gelb, rosa auf dunkler Taste (Ende von `classic-bar.css`). Von der KI gewählt: Griff ist alles außer den Tasten.

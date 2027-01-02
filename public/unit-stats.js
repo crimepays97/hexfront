@@ -1,5 +1,5 @@
 import { statTag, initStatHint } from './stat-icons.js';
-import { sceneUrl, priceK } from './hotbar.js';
+import { sceneUrl, tallUrl, priceK } from './hotbar.js';
 import { cardName } from './rt-cards.js';
 import { UNITS } from './sim.js';
 import { metres } from './metres.js';
@@ -114,7 +114,7 @@ function groupView({ group, faction, lang }) {
   onFocus = null;
   fill(parts.head, `<div class="ub-name">${n} ${lang === 'de' ? 'Einheiten' : 'units'}</div>`);
   for (const k of ['time', 'stats', 'actions']) fill(parts[k], '');
-  fill(parts.boosts, `<div class="ub-tiles" style="--tc:${group.length > 8 ? 5 : 4};--tr:${Math.ceil(group.length / (group.length > 8 ? 5 : 4))}">${group.map((g) => `<div class="ub-tile" title="${esc(cardName(g.key, lang))}"><i style="background-image:url(${sceneUrl(PIC[g.key] ?? g.key, faction)})"></i><b>${g.n}×</b><span>${esc(cardName(g.key, lang))}</span><u><s></s></u></div>`).join('')}</div>`);
+  fill(parts.boosts, `<div class="ub-tiles" style="--tc:${group.length > 8 ? 5 : 4};--tr:${Math.ceil(group.length / (group.length > 8 ? 5 : 4))}">${group.map((g) => `<div class="ub-tile${tallUrl(PIC[g.key] ?? g.key, faction) ? ' tall' : ''}" title="${esc(cardName(g.key, lang))}"><i style="background-image:url(${tallUrl(PIC[g.key] ?? g.key, faction) ?? sceneUrl(PIC[g.key] ?? g.key, faction)})"></i><b>${g.n}×</b><span>${esc(cardName(g.key, lang))}</span><u><s></s></u></div>`).join('')}</div>`);
   parts.boosts.querySelectorAll('.ub-tile s').forEach((e, i) => { const w = Math.round((100 * group[i].hp) / (group[i].mh || 1)) + '%'; if (e.style.width !== w) e.style.width = w; });
   if (box.hidden || !document.body.classList.contains('ub-open')) { box.hidden = false; open(true); }
   if (shown) { model?.hide(); shown = ''; }
